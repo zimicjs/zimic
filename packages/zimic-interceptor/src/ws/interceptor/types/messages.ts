@@ -98,6 +98,22 @@ export type WebSocketInterceptorConnectionAuth<Schema extends WebSocketSchema, P
   WebSocketPathConnectionAuth<Schema[DeclaredWebSocketInterceptorPath<Schema, Path>]>
 >;
 
+type WebSocketPathConnectionError<PathSchema extends WebSocketPathSchema> = PathSchema extends {
+  connection: { error: infer Error };
+}
+  ? Error
+  : never;
+
+/**
+ * The error declared for rejected connections to a handler path, as in Socket.IO schemas. `never` if the schema
+ * declares none, including in schema-erased types.
+ */
+export type WebSocketInterceptorConnectionError<Schema extends WebSocketSchema, Path extends string> = IfAny<
+  Schema,
+  never,
+  WebSocketPathConnectionError<Schema[DeclaredWebSocketInterceptorPath<Schema, Path>]>
+>;
+
 /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerwith `handler.with()` API reference} */
 export type WebSocketInterceptorConnectionRequest<
   Schema extends WebSocketSchema = WebSocketSchema,

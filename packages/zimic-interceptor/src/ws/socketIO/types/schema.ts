@@ -63,7 +63,7 @@ export type SocketIOSchema<
   '/': {
     // Socket.IO clients request no subprotocols. Declaring none also makes the connection share a key with
     // `WebSocketConnectionSchema`, whose keys are all optional, so TypeScript accepts it.
-    connection: { auth: Auth; protocols?: never };
+    connection: { auth: Auth; error: { message: string; data?: unknown }; protocols?: never };
     message:
       | SocketIOServerEventMessages<ServerToClientEvents>
       | SocketIOClientEventMessages<ClientToServerEvents>

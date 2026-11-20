@@ -58,8 +58,11 @@ export interface WebSocketInterceptorProtocolClientOptions<Message> {
   onOpen: (client: WebSocketInterceptorProtocolOpenedClient<Message>) => void;
 }
 
+// A rejection carries the `error` declared by the rejecting handler, if any, which comes from user code that may bypass
+// the schema types, so the protocol validates it before sending it.
 /** `aborted` means the signal was aborted while the connection handlers decided the client. */
-export type WebSocketInterceptorProtocolOpenClientResult = 'accepted' | 'rejected' | 'aborted';
+export type WebSocketInterceptorProtocolOpenClientResult =
+  { result: 'accepted' } | { result: 'rejected'; error?: unknown } | { result: 'aborted' };
 
 export interface WebSocketInterceptorProtocolContext<Message> {
   interceptor: {
