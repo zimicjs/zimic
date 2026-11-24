@@ -511,7 +511,7 @@ The connection attempts that matched this handler, whether accepted or rejected.
 
 **Type**: `readonly WebSocketInterceptorConnectionRequest<Schema, Path>[]`
 
-Each attempt is a [connection request](#handlerwith), with its `url`, `protocols`, `searchParams`, and `pathParams`.
+Each attempt is a [connection request](#handlerwith).
 
 Calling [`handler.clear()`](#handlerclear), [`handler.respond()`](#handlerrespond), or [`handler.effect()`](#handlereffect) empties `handler.connections`.
 
