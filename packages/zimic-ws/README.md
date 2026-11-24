@@ -50,7 +50,7 @@ A [WebSocket schema](https://zimic.dev/docs/ws/guides/schemas) declares the mess
 
 - :star: **WebSocket schemas**
 
-  Declare the messages of your WebSocket connections in a [WebSocket schema](https://zimic.dev/docs/ws/guides/schemas) and use it to type your clients, servers, and messages. Share the schema between both sides to keep them in sync.
+  Declare the messages of your WebSocket connections in a [WebSocket schema](https://zimic.dev/docs/ws/guides/schemas) and use it to type your clients, servers, and messages. Share the schema between client and server to keep them in sync.
 
 - :zap: **Typed clients**
 
