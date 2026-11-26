@@ -6,6 +6,7 @@ import type { WebSocket as Socket } from 'isomorphic-ws';
 import { WebSocket as ClientSocket } from 'ws';
 import * as z from 'zod';
 
+import { logUnhandledConnectionError } from '@/utils/logging';
 import { isURLUnderBaseURL } from '@/utils/urls';
 import { WebSocketMessageAbortError } from '@/utils/webSocket';
 import InvalidWebSocketMessageError from '@/utils/webSocket/errors/InvalidWebSocketMessageError';
@@ -103,11 +104,13 @@ interface PendingUserWebSocketConnection extends UserWebSocketConnection {
 interface WebSocketInterceptorServerRuntimeOptions {
   webSocketServer: WebSocketServer<InterceptorServerWebSocketSchema>;
   isWebSocketWorkerSocket: (socket: Socket) => boolean;
+  shouldLogUnhandledConnections: () => boolean;
 }
 
 class WebSocketInterceptorServerRuntime {
   private webSocketServer: WebSocketInterceptorServerRuntimeOptions['webSocketServer'];
   private isWebSocketWorkerSocket: WebSocketInterceptorServerRuntimeOptions['isWebSocketWorkerSocket'];
+  private shouldLogUnhandledConnections: WebSocketInterceptorServerRuntimeOptions['shouldLogUnhandledConnections'];
 
   // Workers are kept in the order of their first reset, which registers their first interceptor and decides the worker
   // that holds a connection. Each worker keeps that position until its socket disconnects, even if all of its
@@ -119,6 +122,7 @@ class WebSocketInterceptorServerRuntime {
   constructor(options: WebSocketInterceptorServerRuntimeOptions) {
     this.webSocketServer = options.webSocketServer;
     this.isWebSocketWorkerSocket = options.isWebSocketWorkerSocket;
+    this.shouldLogUnhandledConnections = options.shouldLogUnhandledConnections;
 
     this.webSocketServer.onChannel('event', 'interceptors/ws/workers/reset', this.resetWorker);
     this.webSocketServer.onChannel('event', 'interceptors/ws/messages/send', this.sendMessage);
@@ -241,6 +245,7 @@ class WebSocketInterceptorServerRuntime {
     const connectionTarget = this.findConnectionTargetByRequest(request);
 
     if (!connectionTarget) {
+      await this.logUnhandledConnectionIfNecessary(request);
       return false;
     }
 
@@ -292,12 +297,16 @@ class WebSocketInterceptorServerRuntime {
       if (reply.action === 'claim') {
         connection.isClaimedByProtocol = true;
       } else {
+        // Unlike unhandled HTTP requests, connections accepted by an interceptor without a matching connection handler
+        // are handled and not logged. Connections are accepted by default, so logging them would warn on every
+        // connection to interceptors that declare no connection handlers.
         connection.holders = connection.holders.filter((holder) => reply.acceptedInterceptorIds.includes(holder.id));
 
         // Local interceptors let connections that no holder accepts pass through to the network, but the interceptor
         // server is the endpoint of remote connections, so it refuses them as if no interceptor were running.
         if (connection.holders.length === 0) {
           connection.termination ??= 'refuse';
+          await this.logUnhandledConnectionIfNecessary(request);
         }
       }
     } catch (error) {
@@ -307,6 +316,9 @@ class WebSocketInterceptorServerRuntime {
       }
 
       connection.termination ??= 'refuse';
+
+      // The reply was not received or cannot be trusted, so the connection is logged as if no interceptor held it.
+      await this.logUnhandledConnectionIfNecessary(request);
     }
 
     // A client that goes away has already removed the pending connection and told the worker to forget it.
@@ -487,6 +499,17 @@ class WebSocketInterceptorServerRuntime {
     // the newest worker with a running interceptor whose base URL is a prefix of the connection URL, even if that
     // interceptor has no handlers, as HTTP requests do.
     return workers.findLast((target) => target.holders.length > 0);
+  }
+
+  private async logUnhandledConnectionIfNecessary(request: IncomingMessage) {
+    if (!this.shouldLogUnhandledConnections()) {
+      return;
+    }
+
+    await logUnhandledConnectionError(
+      this.getWebSocketRequestURL(request).href,
+      this.getWebSocketRequestProtocols(request),
+    );
   }
 
   private getWebSocketRequestURL(request: IncomingMessage) {
