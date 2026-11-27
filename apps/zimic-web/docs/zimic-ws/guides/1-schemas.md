@@ -30,7 +30,7 @@ export type ChatSchema = WebSocketSchema<{
 
 ## Declaring messages
 
-The required `message` property defines the messages exchanged between clients and the server. Declare messages sent in either direction as a union.
+The `message` property defines the messages that both clients and the server send. Declare multiple messages as a union.
 
 ```ts
 import { WebSocketSchema } from '@zimic/ws';
@@ -42,6 +42,27 @@ type Schema = WebSocketSchema<{
   '/': {
     // highlight-next-line
     message: TextMessage | TypingMessage;
+  };
+}>;
+```
+
+### Declaring message directions
+
+Messages that only one side sends are declared in the `serverMessage` and `clientMessage` properties. The server sends `message` and `serverMessage`, and clients send `message` and `clientMessage`. All three properties are optional, and a path without any of them has no messages.
+
+```ts
+import { WebSocketSchema } from '@zimic/ws';
+
+type Schema = WebSocketSchema<{
+  '/': {
+    // Sent by the server and the clients
+    message: { type: 'typing'; data: { username: string } };
+    // Sent only by the server
+    // highlight-next-line
+    serverMessage: { type: 'presence'; data: { username: string; online: boolean } };
+    // Sent only by the clients
+    // highlight-next-line
+    clientMessage: { type: 'message'; data: { text: string } };
   };
 }>;
 ```
@@ -72,7 +93,7 @@ type Schema = WebSocketSchema<{
 
 ## Using schemas with clients
 
-Pass the schema as a type argument when creating a [`WebSocketClient`](/docs/zimic-ws/api/2-websocket-client.mdx). The schema types the messages the client sends and receives.
+Pass the schema as a type argument when creating a [`WebSocketClient`](/docs/zimic-ws/api/2-websocket-client.mdx). The schema types the messages the client sends and receives. The client sends `message` and `clientMessage`, and receives `message` and `serverMessage`.
 
 ```ts
 import { WebSocketClient } from '@zimic/ws';
@@ -94,7 +115,7 @@ URLs are plain strings, so they are not checked against the schema.
 
 ## Using schemas with servers
 
-Pass the same schema to [`WebSocketServer`](/docs/zimic-ws/api/3-websocket-server.mdx) to type clients accepted by the server.
+Pass the same schema to [`WebSocketServer`](/docs/zimic-ws/api/3-websocket-server.mdx) to type clients accepted by the server. Each client of the server sends `message` and `serverMessage`, and receives `message` and `clientMessage`.
 
 ```ts
 import { createServer } from 'node:http';
