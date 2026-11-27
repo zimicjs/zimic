@@ -407,9 +407,9 @@ abstract class WebSocketInterceptorWorker {
   }
 
   // As with a pending WebSocket connection, an interceptor that lets the client go while it is decided does not list it.
-  async openProtocolClient<Message>(
+  async openProtocolClient<ServerMessage, ClientMessage>(
     interceptor: AnyWebSocketInterceptorImplementation,
-    options: WebSocketInterceptorProtocolClientOptions<Message>,
+    options: WebSocketInterceptorProtocolClientOptions<ServerMessage, ClientMessage>,
   ): Promise<WebSocketInterceptorProtocolOpenClientResult> {
     function isHolding(candidate: AnyWebSocketInterceptorImplementation) {
       return candidate === interceptor && !options.signal.aborted;
@@ -436,7 +436,7 @@ abstract class WebSocketInterceptorWorker {
       send: (message) => {
         if (interceptor.clients.includes(client)) {
           // Clients are schema-erased and user code may bypass types, so protocols validate what they send.
-          options.send(message as Message);
+          options.send(message as ServerMessage);
         }
       },
       close: (code, reason) => {

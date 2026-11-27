@@ -17,10 +17,8 @@ interface WebSocketInterceptorMessageRecord<Schema extends WebSocketSchema> {
 export interface WebSocketInterceptorMessageHandlerIndex<
   Schema extends WebSocketSchema,
   Path extends string = string,
-  RestrictedMessage extends WebSocketInterceptorPathMessage<Schema, Path> = WebSocketInterceptorPathMessage<
-    Schema,
-    Path
-  >,
+  RestrictedMessage extends WebSocketInterceptorPathMessage.Client<Schema, Path> =
+    WebSocketInterceptorPathMessage.Client<Schema, Path>,
 > {
   messages: InterceptedWebSocketInterceptorMessage<Schema, Path, RestrictedMessage>[];
   records: Set<WebSocketInterceptorMessageRecord<Schema>>;
@@ -29,7 +27,7 @@ export interface WebSocketInterceptorMessageHandlerIndex<
 export function createWebSocketInterceptorMessageHandlerIndex<
   Schema extends WebSocketSchema,
   Path extends string,
-  RestrictedMessage extends WebSocketInterceptorPathMessage<Schema, Path>,
+  RestrictedMessage extends WebSocketInterceptorPathMessage.Client<Schema, Path>,
 >(): WebSocketInterceptorMessageHandlerIndex<Schema, Path, RestrictedMessage> {
   return { messages: [], records: new Set() };
 }
@@ -42,7 +40,7 @@ class WebSocketInterceptorMessageStore<Schema extends WebSocketSchema> {
 
   constructor(private getSafeLimit: () => number) {}
 
-  save<Path extends string, RestrictedMessage extends WebSocketInterceptorPathMessage<Schema, Path>>(
+  save<Path extends string, RestrictedMessage extends WebSocketInterceptorPathMessage.Client<Schema, Path>>(
     handlerIndex: WebSocketInterceptorMessageHandlerIndex<Schema, Path, RestrictedMessage>,
     data: WebSocketInterceptorMessageData<RestrictedMessage>,
     context: {
@@ -74,7 +72,7 @@ class WebSocketInterceptorMessageStore<Schema extends WebSocketSchema> {
     }
   }
 
-  clearHandler<Path extends string, RestrictedMessage extends WebSocketInterceptorPathMessage<Schema, Path>>(
+  clearHandler<Path extends string, RestrictedMessage extends WebSocketInterceptorPathMessage.Client<Schema, Path>>(
     handlerIndex: WebSocketInterceptorMessageHandlerIndex<Schema, Path, RestrictedMessage>,
   ) {
     for (const record of handlerIndex.records) {

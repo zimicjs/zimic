@@ -36,10 +36,8 @@ type UnparsedWebSocketJSONPrimitiveText<Message extends UnparsedWebSocketJSONPri
 export interface InterceptedWebSocketInterceptorMessage<
   Schema extends WebSocketSchema,
   Path extends string = string,
-  RestrictedMessage extends WebSocketInterceptorPathMessage<Schema, Path> = WebSocketInterceptorPathMessage<
-    Schema,
-    Path
-  >,
+  RestrictedMessage extends WebSocketInterceptorPathMessage.Client<Schema, Path> =
+    WebSocketInterceptorPathMessage.Client<Schema, Path>,
 > {
   /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlermessages `handler.messages` API reference} */
   sender: WebSocketInterceptorClient<Schema, Path>;
@@ -173,8 +171,8 @@ export interface WebSocketInterceptorClient<
   /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor-client#clientsend `client.send()` API reference} */
   send: (
     data:
-      | WebSocketInterceptorPathMessage<Schema, Path>
-      | WebSocketMessageData<WebSocketInterceptorPathMessage<Schema, Path>>,
+      | WebSocketInterceptorPathMessage.Server<Schema, Path>
+      | WebSocketMessageData<WebSocketInterceptorPathMessage.Server<Schema, Path>>,
   ) => void;
 
   /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor-client#clientclose `client.close()` API reference} */
@@ -203,7 +201,7 @@ export interface WebSocketInterceptorServer<Schema extends WebSocketSchema = Web
 
   /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor#interceptorserver `interceptor.server` API reference} */
   send: (
-    data: WebSocketSchemaMessage<Schema> | WebSocketMessageData<WebSocketSchemaMessage<Schema>>,
+    data: WebSocketSchemaMessage.Server<Schema> | WebSocketMessageData<WebSocketSchemaMessage.Server<Schema>>,
     options?: WebSocketInterceptorServerSendOptions<Schema>,
   ) => void;
 }
