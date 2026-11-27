@@ -8,6 +8,8 @@ slug: /ws/api/websocket-server
 
 A typed WebSocket server attached to an existing Node.js HTTP or HTTPS server. Available in Node.js from `@zimic/ws/server`.
 
+The clients a server receives are on the `'server'` [side](/docs/zimic-ws/api/2-websocket-client.mdx#constructor), so they send server messages and receive client messages.
+
 ```ts
 import { createServer } from 'node:http';
 import { WebSocketSchema } from '@zimic/ws';
@@ -121,7 +123,7 @@ server.addEventListener(type, listener);
    | Type | Parameters |
    | --- | --- |
    | `listening` | None |
-   | `connection` | `client` is a [`WebSocketClient`](/docs/zimic-ws/api/2-websocket-client.mdx) typed with the messages of the schema. `request` is the `http.IncomingMessage` of the handshake. |
+   | `connection` | `client` is a [`WebSocketClient`](/docs/zimic-ws/api/2-websocket-client.mdx) on the `'server'` side, typed with the messages of the schema. `request` is the `http.IncomingMessage` of the handshake. |
    | `error` | `error` is the `Error` that occurred. |
    | `close` | None |
 
