@@ -47,7 +47,7 @@ export interface SharedWebSocketInterceptorOptions<Schema extends WebSocketSchem
    * @see {@link https://zimic.dev/docs/interceptor/api/create-websocket-interceptor `createWebSocketInterceptor()` API reference}
    * @see {@link https://zimic.dev/docs/interceptor/guides/ws/socket-io Mocking Socket.IO servers}
    */
-  protocol?: WebSocketInterceptorProtocol<WebSocketSchemaMessage<Schema>>;
+  protocol?: WebSocketInterceptorProtocol<WebSocketSchemaMessage.Server<Schema>, WebSocketSchemaMessage.Client<Schema>>;
 
   /** @see {@link https://zimic.dev/docs/interceptor/guides/ws/unhandled-messages Unhandled messages} */
   onUnhandledMessage?: UnhandledMessageStrategy;

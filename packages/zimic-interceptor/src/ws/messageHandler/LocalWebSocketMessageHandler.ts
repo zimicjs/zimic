@@ -19,10 +19,8 @@ import WebSocketMessageHandlerImplementation from './WebSocketMessageHandlerImpl
 class LocalWebSocketMessageHandler<
   Schema extends WebSocketSchema,
   Path extends string = string,
-  RestrictedMessage extends WebSocketInterceptorPathMessage<Schema, Path> = WebSocketInterceptorPathMessage<
-    Schema,
-    Path
-  >,
+  RestrictedMessage extends WebSocketInterceptorPathMessage.Client<Schema, Path> =
+    WebSocketInterceptorPathMessage.Client<Schema, Path>,
 > implements PublicLocalWebSocketMessageHandler<Schema, Path, RestrictedMessage> {
   readonly type = 'local';
 
