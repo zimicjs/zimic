@@ -59,7 +59,7 @@ type Schema = WebSocketSchema<{
 
 Messages that are not strings or binary data are sent as JSON text. Top-level `null` is not a valid message.
 
-JSON-compatible messages are the most common choice when using Zimic with [`@zimic/interceptor`](/docs/zimic-interceptor/1-index.md), because they let handlers type parsed message objects.
+JSON-compatible messages are the most common choice when using Zimic with [`@zimic/interceptor`](/docs/zimic-interceptor/1-index.md), because they let handlers type parsed message objects. To mix JSON and binary messages on the same path, declare them as a union.
 
 ```ts
 import { WebSocketSchema } from '@zimic/ws';
