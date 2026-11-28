@@ -209,6 +209,8 @@ import {
   type WebSocketSchema,
   type WebSocketSchemaMessage,
   type WebSocketSchemaPath,
+  type JSONValue as WebSocketJSONValue,
+  type HttpSearchParamsSchema as WebSocketHttpSearchParamsSchema,
 } from '@zimic/ws';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
@@ -406,6 +408,8 @@ describe('Exports', () => {
       expectTypeOf<LiteralWebSocketSchemaPathFromNonLiteral<never, never>>().not.toBeAny();
       expectTypeOf<WebSocketConnectionSearchParamsSchema<never>>().not.toBeAny();
       expectTypeOf<WebSocketConnectionProtocolSchema<never>>().not.toBeAny();
+      expectTypeOf<WebSocketJSONValue>().not.toBeAny();
+      expectTypeOf<WebSocketHttpSearchParamsSchema>().not.toBeAny();
       expectTypeOf<WebSocketSchema.Path<never>>().not.toBeAny();
       expectTypeOf<WebSocketSchema.Connection<never>>().not.toBeAny();
       expectTypeOf<WebSocketSchema.Message<never>>().not.toBeAny();
