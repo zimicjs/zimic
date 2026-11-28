@@ -86,7 +86,7 @@ await client.open();
 client.send(JSON.stringify({ type: 'typing', data: { username: 'diego' } }));
 ```
 
-:::tip TIP: <span>URLs are not checked</span>
+:::info INFO: <span>URLs are not checked</span>
 
 URLs are plain strings, so they are not checked against the schema.
 

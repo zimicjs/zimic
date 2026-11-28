@@ -78,7 +78,7 @@ type Schema = WebSocketSchema<{
 const client = new WebSocketClient<Schema, '/rooms/:roomId'>('ws://localhost:3000/rooms/1');
 ```
 
-:::tip TIP: <span>URLs are not checked</span>
+:::info INFO: <span>URLs are not checked</span>
 
 URLs are plain strings, so they are not checked against the `Path` type argument or the connection schema.
 
