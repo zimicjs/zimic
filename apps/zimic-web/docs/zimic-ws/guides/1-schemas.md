@@ -178,7 +178,7 @@ A server accepts connections to any path of its schema, so its clients are typed
 
 ## Declaring connections
 
-Each path can have a `connection` property, which defines the handshake of the connections to that path. Search params and subprotocols not declared in the schema are type errors in [`@zimic/interceptor`](/docs/zimic-interceptor/1-index.md) connection handlers.
+Each path can have a `connection` property, which defines the handshake of the connections to that path.
 
 ### Declaring connections with search params
 
