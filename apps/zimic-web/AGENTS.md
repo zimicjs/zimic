@@ -14,10 +14,11 @@ The [zimic.dev](https://zimic.dev) documentation website, built with Docusaurus.
 - Name only concepts that exist in the API, so readers build a correct model of the library. Call a capability by the construct that provides it, such as a WebSocket interceptor with the Socket.IO protocol, not a Socket.IO interceptor.
 - Use one term for each concept across pages, matching the names in the API and its errors.
 - Use "interceptor server" only for `InterceptorServer` and the `zimic-interceptor server` CLI. Call `interceptor.server` a server handle.
+- Present the common case first. Use the root path `'/'` and a minimal schema in examples, and introduce paths, connections, restrictions, and other options only in the sections or pages about them.
 - Integrate new capabilities into the existing narrative instead of appending sections or notes.
 - Mirror the analogous pages between packages and protocols.
 - Document each rule on one page and link to it from others. State runtime requirements only on the getting started page.
 - Keep core behavior in body text. Use admonitions only for skippable prerequisites, warnings, or tips.
-- Leave out implementation details users cannot act on.
+- Leave out implementation details users cannot act on. Do not mention internal dependencies, such as the `ws` package behind `WebSocketServer`. Name a library only when users may use it themselves.
 - Write one rule per sentence, without semicolons or colon-joined clauses. Keep example lists short.
 - Make code examples type-check against the schema on the same page, and match URLs to the schema paths.
