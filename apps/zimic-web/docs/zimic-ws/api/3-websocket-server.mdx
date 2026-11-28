@@ -30,6 +30,11 @@ httpServer.listen(3000, '127.0.0.1');
 await server.open();
 ```
 
+**Related**:
+
+- [Guides - Declaring schemas](/docs/zimic-ws/guides/1-schemas.md)
+- [API - `WebSocketClient`](/docs/zimic-ws/api/2-websocket-client.mdx)
+
 ## `constructor()`
 
 Creates a new `WebSocketServer` instance. The server does not handle connections until [`server.open()`](#serveropen) is called.
@@ -116,8 +121,8 @@ server.addEventListener(type, listener);
    | Type | Parameters |
    | --- | --- |
    | `listening` | None |
-   | `connection` | `client`: a [`WebSocketClient`](/docs/zimic-ws/api/2-websocket-client.mdx) typed with the messages of the schema; `request`: `http.IncomingMessage` |
-   | `error` | `error`: `Error` |
+   | `connection` | `client` is a [`WebSocketClient`](/docs/zimic-ws/api/2-websocket-client.mdx) typed with the messages of the schema. `request` is the `http.IncomingMessage` of the handshake. |
+   | `error` | `error` is the `Error` that occurred. |
    | `close` | None |
 
 ```ts
@@ -178,7 +183,7 @@ The base URL of the server, such as `ws://127.0.0.1:3000`. Throws an error if th
 
 ## `server.protocol`
 
-The protocol of the server: `wss` for HTTPS servers and `ws` for HTTP servers.
+The protocol of the server. It is `wss` for HTTPS servers and `ws` for HTTP servers.
 
 **Type**: `'ws' | 'wss'`
 
@@ -193,8 +198,3 @@ The hostname of the HTTP or HTTPS server, or `undefined` if it listens on a pipe
 The port of the HTTP or HTTPS server, or `undefined` if it listens on a pipe or Unix socket. Throws an error if the server is not open.
 
 **Type**: `number | undefined`
-
-**Related**:
-
-- [Guides - Declaring schemas](/docs/zimic-ws/guides/1-schemas.md)
-- [API - `WebSocketClient`](/docs/zimic-ws/api/2-websocket-client.mdx)

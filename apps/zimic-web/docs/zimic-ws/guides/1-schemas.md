@@ -167,8 +167,18 @@ In actual URLs, do not include the backslashes. They are only used to escape the
 When a schema has multiple paths, pass the path a client connects to as the second type argument of `WebSocketClient`. The path types the messages the client sends and receives. Omitting it is a type error.
 
 ```ts
-import { WebSocketClient } from '@zimic/ws';
+import { WebSocketClient, WebSocketSchema } from '@zimic/ws';
 
+type Schema = WebSocketSchema<{
+  '/notifications': {
+    message: { type: 'notification' };
+  };
+  '/rooms/:roomId': {
+    message: { type: 'message' };
+  };
+}>;
+
+// highlight-next-line
 const client = new WebSocketClient<Schema, '/rooms/:roomId'>('ws://localhost:3000/rooms/1');
 ```
 

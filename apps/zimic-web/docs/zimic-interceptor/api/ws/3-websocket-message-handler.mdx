@@ -41,6 +41,13 @@ Handlers receive client messages parsed as described in [Default message parsing
 If you are using a remote interceptor, `await` the handler before opening clients or sending messages, because [remote interceptor operations are asynchronous](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md#mocking-messages). A single `await` is enough, even if you are making multiple declarations, as `WebSocketMessageHandler` automatically batches changes.
 
 ```ts
+// Instead of awaiting each operation separately:
+const handler = interceptor.message('/');
+await handler.with({ type: 'message' });
+await handler.respond({ type: 'presence', data: { online: true } });
+await handler.times(1);
+
+// You can await the handler once:
 const handler = await interceptor
   .message('/')
   .with({ type: 'message' })
@@ -99,12 +106,12 @@ await handler.with((message) => matchesMessage);
    - A text, matching text messages that include it. Numbers and booleans are [matched by their text](/docs/zimic-interceptor/guides/ws/3-messages.mdx#plain-text-client-message).
    - Binary data, as a `Blob`, an `ArrayBuffer`, or an `ArrayBufferView`, matching binary messages with the same bytes.
 
-   A text restriction must fit a text member of the schema. For example, if the schema declares the literal members `'ping'` and `'pong'`, `handler.with('pi')` is a type error, even though it would match `'ping'` at runtime. To match part of a literal member, use a computed restriction, such as `handler.with((message) => message.includes('pi'))`.
+   A text restriction must fit a text member of the schema. For example, with a schema whose messages are the literal texts `'ping'` and `'pong'`, instead of the schema above, `handler.with('pi')` is a type error, even though it would match `'ping'` at runtime. To match part of a literal member, use a computed restriction, such as `handler.with((message) => message.includes('pi'))`.
 
    Restrictions can also be [computed](/docs/zimic-interceptor/guides/ws/5-declarative-assertions.mdx#computed-restrictions), declared as a function to dynamically decide whether the message matches:
 
    **Arguments**:
-   1. **message**: `ReceivedWebSocketMessageData<RestrictedMessage>`
+   1. **message**: `WebSocketInterceptorMessageData<RestrictedMessage>`
 
       The intercepted message data to check against the restriction.
 
@@ -180,7 +187,7 @@ Restricts the handler to messages sent by a specific connected client.
   <TabItem value="local" label="Local interceptor">
 
 ```ts
-handler.from(client);
+handler.from(sender);
 ```
 
   </TabItem>
@@ -188,7 +195,7 @@ handler.from(client);
   <TabItem value="remote" label="Remote interceptor">
 
 ```ts
-await handler.from(client);
+await handler.from(sender);
 ```
 
   </TabItem>
@@ -196,7 +203,7 @@ await handler.from(client);
 
 **Arguments**:
 
-1. **client**: `WebSocketInterceptorClient<Schema>`
+1. **sender**: `WebSocketInterceptorClient<Schema>`
 
    The connected client that must send the message for this handler to match.
 
@@ -289,7 +296,7 @@ await handler.respond((message, context) => declaration);
    A declaration can also be a function to dynamically decide how to respond to the message:
 
    **Arguments**:
-   1. **message**: `ReceivedWebSocketMessageData<RestrictedMessage>`
+   1. **message**: `WebSocketInterceptorMessageData<RestrictedMessage>`
 
       The data of the matched message.
 
@@ -311,6 +318,8 @@ await handler.respond((message, context) => declaration);
 The same handler, now including the declared response.
 
 If the interceptor is local, the response declaration is immediately applied to the handler. If the interceptor is remote, the declaration is asynchronously sent to the [interceptor server](/docs/zimic-interceptor/cli/1-server.md). Because of the asynchronous nature of remote interceptors, make sure to await the handler before sending messages.
+
+If a [computed restriction](#handlerwith), a [delay factory](#handlerdelay), an [effect](#handlereffect), or a computed response throws, the interceptor logs the error and the message is [unhandled](/docs/zimic-interceptor/guides/ws/8-unhandled-messages.md#when-a-message-is-unhandled).
 
 **Related**:
 
@@ -349,7 +358,7 @@ await handler.effect((message, context) => {
    The callback to run when the handler matches.
 
    **Arguments**:
-   1. **message**: `ReceivedWebSocketMessageData<RestrictedMessage>`
+   1. **message**: `WebSocketInterceptorMessageData<RestrictedMessage>`
 
       The data of the matched message.
 
@@ -483,7 +492,7 @@ The same handler, now cleared of any declaration and saved messages. Its message
 
 ## `handler.messages`
 
-The client-to-server messages that matched this handler, along with sender and receiver handles. Prefer [declarative assertions](/docs/zimic-interceptor/guides/ws/5-declarative-assertions.mdx), and read the saved messages only for [checks that a restriction cannot express](/docs/zimic-interceptor/guides/ws/5-declarative-assertions.mdx#inspecting-messages-and-connections).
+The client-to-server messages that matched this handler, along with sender and receiver handles. Prefer [declarative assertions](/docs/zimic-interceptor/guides/ws/5-declarative-assertions.mdx), and read the saved messages only for [checks that a restriction cannot express](/docs/zimic-interceptor/guides/ws/5-declarative-assertions.mdx#inspecting-intercepted-messages-and-connections).
 
 **Type**: `readonly InterceptedWebSocketInterceptorMessage<Schema, Path, RestrictedMessage>[]`
 
@@ -497,7 +506,7 @@ Each message has the following properties:
 
   The [server handle](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorserver) of the interceptor that received the message.
 
-- **data**: `ReceivedWebSocketMessageData<RestrictedMessage>`
+- **data**: `WebSocketInterceptorMessageData<RestrictedMessage>`
 
   The message data, as matched by the handler and [parsed by default](/docs/zimic-interceptor/guides/ws/3-messages.mdx#default-message-parsing).
 

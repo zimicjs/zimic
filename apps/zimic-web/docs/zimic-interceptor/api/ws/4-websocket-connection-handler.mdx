@@ -43,6 +43,13 @@ type Schema = WebSocketSchema<{
 If you are using a remote interceptor, `await` the handler before opening clients, because [remote interceptor operations are asynchronous](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md#mocking-messages). A single `await` is enough, even if you are making multiple declarations, as `WebSocketConnectionHandler` automatically batches changes.
 
 ```ts
+// Instead of awaiting each operation separately:
+const handler = interceptor.connection('/');
+await handler.with({ searchParams: { token: 'invalid' } });
+await handler.respond({ action: 'reject' });
+await handler.times(1);
+
+// You can await the handler once:
 const handler = await interceptor
   .connection('/')
   .with({ searchParams: { token: 'invalid' } })
@@ -307,7 +314,11 @@ await interceptor.connection('/').respond((request) => {
   </TabItem>
 </Tabs>
 
-A rejected connection never dispatches `open` and is not added to [`interceptor.clients`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorclients). Its client receives the same events as when a real server refuses the handshake. Browsers and Node.js 24 or later dispatch `error`, then `close` with code `1006`. Node.js 22 dispatches only `error`. Remote interceptors refuse the handshake with an HTTP `403` response. Local interceptors dispatch a `close` event with `wasClean: true`, unlike a real server.
+A rejected connection never dispatches `open` and is not added to [`interceptor.clients`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorclients).
+
+Remote interceptors refuse the handshake with an HTTP `403` response, so the client receives the same events as when a real server refuses it. Browsers and Node.js 24 or later dispatch `error`, then `close` with code `1006`. Node.js 22 dispatches only `error`.
+
+Local interceptors dispatch `error`, then `close` with code `1006` and `wasClean: true`, unlike a real server.
 
 If a [computed restriction](#handlerwith), a [delay factory](#handlerdelay), or a computed response throws, the interceptor logs the error with `console.error` and accepts the connection. Older handlers are not tried after an error.
 
@@ -484,7 +495,7 @@ The same handler, now cleared of any declaration and saved connections.
 
 ## `handler.connections`
 
-The connection attempts that matched this handler, whether accepted or rejected. Prefer [declarative assertions](/docs/zimic-interceptor/guides/ws/5-declarative-assertions.mdx), and read the saved connections only for [checks that a restriction cannot express](/docs/zimic-interceptor/guides/ws/5-declarative-assertions.mdx#inspecting-messages-and-connections).
+The connection attempts that matched this handler, whether accepted or rejected. Prefer [declarative assertions](/docs/zimic-interceptor/guides/ws/5-declarative-assertions.mdx), and read the saved connections only for [checks that a restriction cannot express](/docs/zimic-interceptor/guides/ws/5-declarative-assertions.mdx#inspecting-intercepted-messages-and-connections).
 
 **Type**: `readonly WebSocketInterceptorConnectionRequest<Schema, Path>[]`
 

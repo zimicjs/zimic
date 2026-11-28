@@ -24,6 +24,11 @@ client.send(JSON.stringify({ type: 'ping', data: { id: '1' } }));
 await client.close();
 ```
 
+**Related**:
+
+- [Guides - Declaring schemas](/docs/zimic-ws/guides/1-schemas.md)
+- [API - `WebSocketServer`](/docs/zimic-ws/api/3-websocket-server.mdx)
+
 ## `constructor()`
 
 Creates a new `WebSocketClient` instance, from a URL or from an existing native `WebSocket`.
@@ -36,17 +41,15 @@ new WebSocketClient<Schema, Path>(socket);
 
 **Arguments**:
 
-1. **url**: `string`
+1. **url** or **socket**: `string | WebSocket`
 
    The WebSocket URL to connect to when [`client.open()`](#clientopen) is called.
 
+   Alternatively, an existing native `WebSocket` to wrap. The client uses it until [`client.close()`](#clientclose) or [`client.open()`](#clientopen) replaces it.
+
 2. **protocols**: `string | string[] | undefined`
 
-   Optional subprotocols to request when connecting.
-
-3. **socket**: `WebSocket`
-
-   An existing native `WebSocket` to wrap. The client uses it until [`client.close()`](#clientclose) or [`client.open()`](#clientopen) replaces it.
+   Optional subprotocols to request when connecting. Accepted only with a URL.
 
 **Type arguments**:
 
@@ -91,7 +94,7 @@ URLs are plain strings, so they are not checked against the `Path` type argument
 
 ## `client.open()`
 
-Connects the client with a new native `WebSocket`. If the client is already open, the method returns without reconnecting. Otherwise, it closes the current socket, if any, and creates a new one with the URL and protocols of the client. Listeners and the [binary type](#clientbinarytype) of the client are applied to the new socket. Await each call before calling the method again, because a call made while another is pending creates a separate socket.
+Connects the client with a new native `WebSocket`. Unlike a native `WebSocket`, the method is async and accepts a timeout, so you can await the connection. If the client is already open, the method returns without reconnecting. Otherwise, it closes the current socket, if any, and creates a new one with the URL and protocols of the client. Listeners and the [binary type](#clientbinarytype) of the client are applied to the new socket. Await each call before calling the method again, because a call made while another is pending creates a separate socket.
 
 ```ts
 client.open();
@@ -115,7 +118,7 @@ await client.open({ timeout: 5000 });
 
 ## `client.close()`
 
-Closes the connection and waits for the socket to close. If the client has no socket, such as while [`client.open()`](#clientopen) is pending, the method returns without throwing.
+Closes the connection and waits for the socket to close. Unlike a native `WebSocket`, the method is async and accepts a timeout, so you can await the disconnection. If the client has no socket, such as while [`client.open()`](#clientopen) is pending, the method returns without throwing.
 
 ```ts
 client.close();
@@ -141,7 +144,7 @@ client.close(code, reason, options);
 
 **Returns**: `Promise<void>`
 
-The promise rejects with a [`WebSocketCloseTimeoutError`](#websocketclosetimeouterror) if the connection does not close before the timeout. If the client is open, it also rejects with the `error` event of the socket if closing fails. Like the native `WebSocket.close()`, it rejects with a `DOMException` for an invalid code or reason.
+The promise rejects with a [`WebSocketCloseTimeoutError`](#websocketclosetimeouterror) if the connection does not close before the timeout. If the client has a socket that is not closed, the promise also rejects with the `error` event of the socket if closing fails. In that state, it also rejects with a `DOMException` for an invalid code or reason, like the native `WebSocket.close()`.
 
 ```ts
 await client.close(1000, 'Done');
@@ -177,7 +180,7 @@ client.send(JSON.stringify({ type: 'ping', data: { id: '1' } }));
 
 ## `client.addEventListener()`
 
-Adds a listener for an `open`, `message`, `close`, or `error` event. The listener is added to the current socket and to the sockets created by later calls to [`client.open()`](#clientopen). Inside the listener, `this` is the client.
+Adds a listener for an `open`, `message`, `close`, or `error` event. The listener is added to the current socket and to the sockets created by later calls to [`client.open()`](#clientopen). Unlike a native `WebSocket`, `this` is the client inside the listener.
 
 ```ts
 client.addEventListener(type, listener);
@@ -260,7 +263,7 @@ The result of dispatching the event on the socket, or `false` if the client has 
 
 ## `client.onopen`
 
-The listener called when the socket opens, or `null`. Like listeners added with [`client.addEventListener()`](#clientaddeventlistener), it is kept across calls to [`client.open()`](#clientopen).
+The listener called when the socket opens, or `null`. Like listeners added with [`client.addEventListener()`](#clientaddeventlistener), it is kept across calls to [`client.open()`](#clientopen) and receives the client as `this`.
 
 **Type**: `WebSocketClient.EventListener<Schema, 'open', Path> | null`
 
@@ -270,7 +273,7 @@ The listener called when the socket opens, or `null`. Like listeners added with 
 
 ## `client.onmessage`
 
-The listener called when the socket receives a message, or `null`. Like listeners added with [`client.addEventListener()`](#clientaddeventlistener), it is kept across calls to [`client.open()`](#clientopen).
+The listener called when the socket receives a message, or `null`. Like listeners added with [`client.addEventListener()`](#clientaddeventlistener), it is kept across calls to [`client.open()`](#clientopen) and receives the client as `this`.
 
 **Type**: `WebSocketClient.EventListener<Schema, 'message', Path> | null`
 
@@ -286,7 +289,7 @@ client.onmessage = (event) => {
 
 ## `client.onclose`
 
-The listener called when the socket closes, or `null`. Like listeners added with [`client.addEventListener()`](#clientaddeventlistener), it is kept across calls to [`client.open()`](#clientopen).
+The listener called when the socket closes, or `null`. Like listeners added with [`client.addEventListener()`](#clientaddeventlistener), it is kept across calls to [`client.open()`](#clientopen) and receives the client as `this`.
 
 **Type**: `WebSocketClient.EventListener<Schema, 'close', Path> | null`
 
@@ -302,7 +305,7 @@ client.onclose = (event) => {
 
 ## `client.onerror`
 
-The listener called when the socket has an error, or `null`. Like listeners added with [`client.addEventListener()`](#clientaddeventlistener), it is kept across calls to [`client.open()`](#clientopen).
+The listener called when the socket has an error, or `null`. Like listeners added with [`client.addEventListener()`](#clientaddeventlistener), it is kept across calls to [`client.open()`](#clientopen) and receives the client as `this`.
 
 **Type**: `WebSocketClient.EventListener<Schema, 'error', Path> | null`
 
@@ -427,8 +430,3 @@ Thrown by [`client.open()`](#clientopen) and [`server.open()`](/docs/zimic-ws/ap
 ## `WebSocketCloseTimeoutError`
 
 Thrown by [`client.close()`](#clientclose) and [`server.close()`](/docs/zimic-ws/api/3-websocket-server.mdx#serverclose) when the client or server does not close before the timeout. Extends [`WebSocketTimeoutError`](#websockettimeouterror).
-
-**Related**:
-
-- [Guides - Declaring schemas](/docs/zimic-ws/guides/1-schemas.md)
-- [API - `WebSocketServer`](/docs/zimic-ws/api/3-websocket-server.mdx)

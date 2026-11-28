@@ -165,6 +165,14 @@ await interceptor
   </TabItem>
 </Tabs>
 
+## Sharing connections
+
+A connection is intercepted by every running interceptor [whose base URL matches the connection URL](/docs/zimic-interceptor/api/ws/1-create-websocket-interceptor.mdx) when it opens. Interceptors started after the connection opens do not receive it. A base URL with a trailing slash does not match the same URL without it.
+
+After [connection handlers](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#declaring-connection-handlers) accept the connection, each of these interceptors lists the client in [`interceptor.clients`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorclients) and can send server messages to it. Clearing an interceptor releases only its own hold on the connection. The connection stays open until every interceptor sharing it is cleared or stopped.
+
+An interceptor created with a [`protocol`](/docs/zimic-interceptor/api/ws/1-create-websocket-interceptor.mdx) holds only the connections its protocol claims. With [remote interceptors](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md), only the interceptors of one process and authentication token share a connection, as described in [When a message is unhandled](/docs/zimic-interceptor/guides/ws/8-unhandled-messages.md#when-a-message-is-unhandled).
+
 ## Closing connections
 
 Use [`client.close()`](/docs/zimic-interceptor/api/ws/5-websocket-interceptor-client.mdx#clientclose) to close a connection as if the server closed it, optionally with a close code and reason. Messages sent before closing are delivered first, and the client is removed from `interceptor.clients`.

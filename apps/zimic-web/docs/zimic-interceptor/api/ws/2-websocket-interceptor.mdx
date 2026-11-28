@@ -42,7 +42,7 @@ The base URL used by the interceptor.
 
 Stopped interceptors can be pointed to another valid `ws:` or `wss:` URL, including changes to the protocol, host, port, and path. Running interceptors throw a `RunningWebSocketInterceptorError` on `baseURL` changes, so stop the interceptor before changing it. For remote interceptors, the next [`interceptor.start()`](#interceptorstart) uses the current `baseURL` and [authentication options](#interceptorauth).
 
-A connection is intercepted by every running interceptor [whose base URL matches the connection URL](/docs/zimic-interceptor/api/ws/1-create-websocket-interceptor.mdx) when it opens. Interceptors started after the connection opens do not receive it. A base URL with a trailing slash does not match the same URL without it. After [connection handlers](#declaring-connection-handlers) accept the connection, each of these interceptors lists the client in [`interceptor.clients`](#interceptorclients) and can send server messages to it. Clearing an interceptor releases only its own hold on the connection. The connection stays open until every interceptor sharing it is cleared or stopped. An interceptor created with a [`protocol`](/docs/zimic-interceptor/api/ws/1-create-websocket-interceptor.mdx) holds only the connections its protocol claims. With [remote interceptors](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md), only the interceptors of one process and authentication token share a connection, as described in [Managing concurrency](/docs/zimic-interceptor/guides/ws/6-testing.mdx#remote-interceptors).
+Every running interceptor whose base URL matches a connection URL when the connection opens shares that connection, as described in [Sharing connections](/docs/zimic-interceptor/guides/ws/4-connections.mdx#sharing-connections).
 
 ## `interceptor.messageSaving`
 
@@ -68,7 +68,7 @@ Configures if intercepted messages are saved and how they are handled.
 
 **Related**:
 
-- [Testing](/docs/zimic-interceptor/guides/ws/6-testing.mdx#saving-messages-and-connections)
+- [Testing](/docs/zimic-interceptor/guides/ws/6-testing.mdx)
 
 ## `interceptor.connectionSaving`
 
@@ -94,7 +94,7 @@ Configures if intercepted connections are saved and how they are handled.
 
 **Related**:
 
-- [Testing](/docs/zimic-interceptor/guides/ws/6-testing.mdx#saving-messages-and-connections)
+- [Testing](/docs/zimic-interceptor/guides/ws/6-testing.mdx)
 
 ## `interceptor.onUnhandledMessage`
 
@@ -295,7 +295,7 @@ interceptor.server.send({ type: 'presence', data: { online: true } }, { to: clie
 
 **Arguments**:
 
-1. **message**: `WebSocketSchemaMessage<Schema> | WebSocketMessageData<WebSocketSchemaMessage<Schema>>`
+1. **data**: `WebSocketSchemaMessage<Schema> | WebSocketMessageData<WebSocketSchemaMessage<Schema>>`
 
    The message to send, as a message of the schema or as serialized data, sent as in [`client.send()`](/docs/zimic-interceptor/api/ws/5-websocket-interceptor-client.mdx#clientsend).
 

@@ -16,13 +16,7 @@ WebSocket interceptors allow you to handle client messages and send custom serve
 
 In `@zimic/interceptor`, WebSocket interceptors are available in two types: `local` (default) and `remote`. When an interceptor is `local`, Zimic uses [MSW](https://github.com/mswjs/msw) to intercept WebSocket connections _in the same process_ as your application. This is the simplest way to start mocking WebSocket messages and does not require any server setup.
 
-Local interceptors intercept only connections opened with `globalThis.WebSocket`.
-
-:::info INFO: <span>WebSocket libraries in Node.js</span>
-
-Libraries that open their own sockets in Node.js, such as [`ws`](https://github.com/websockets/ws) and [`isomorphic-ws`](https://github.com/heineiuo/isomorphic-ws), connect directly to the network and are not intercepted by local interceptors. Use [remote interceptors](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md) to mock connections opened by these libraries.
-
-:::
+Local interceptors intercept only connections opened with `globalThis.WebSocket`. Libraries that open their own sockets in Node.js, such as [`ws`](https://github.com/websockets/ws) and [`isomorphic-ws`](https://github.com/heineiuo/isomorphic-ws), connect directly to the network and are not intercepted. Use [remote interceptors](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md) to mock connections opened by these libraries.
 
 ## When to use local WebSocket interceptors
 
@@ -96,4 +90,4 @@ test('example', () => {
 
 Handler declarations, [`interceptor.clear()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorclear), and [`interceptor.checkTimes()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorchecktimes) are synchronous in local interceptors because they do not communicate with an external server. In [remote interceptors](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md#mocking-messages), they are asynchronous instead.
 
-For checks that a restriction cannot express, see [inspecting messages and connections](/docs/zimic-interceptor/guides/ws/5-declarative-assertions.mdx#inspecting-messages-and-connections).
+For checks that a restriction cannot express, see [inspecting intercepted messages and connections](/docs/zimic-interceptor/guides/ws/5-declarative-assertions.mdx#inspecting-intercepted-messages-and-connections).

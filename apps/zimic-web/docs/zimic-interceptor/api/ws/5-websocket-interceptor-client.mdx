@@ -95,12 +95,12 @@ Messages are saved only if [`messageSaving.enabled`](/docs/zimic-interceptor/api
 Sends a server message to this client. The message type is statically validated against the schema of the client path.
 
 ```ts
-client.send(message);
+client.send(data);
 ```
 
 **Arguments**:
 
-1. **message**: `WebSocketInterceptorPathMessage<Schema, Path> | WebSocketMessageData<WebSocketInterceptorPathMessage<Schema, Path>>`
+1. **data**: `WebSocketInterceptorPathMessage<Schema, Path> | WebSocketMessageData<WebSocketInterceptorPathMessage<Schema, Path>>`
 
    The message to send, as a message of the schema or as serialized data, sent as described in [Using server messages](/docs/zimic-interceptor/guides/ws/3-messages.mdx#using-server-messages).
 

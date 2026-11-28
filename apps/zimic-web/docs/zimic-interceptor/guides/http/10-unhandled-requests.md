@@ -88,6 +88,7 @@ If you expected a request to be handled, but it was not, make sure that:
 2. The [base URL](/docs/zimic-interceptor/api/http/2-http-interceptor.mdx#interceptorbaseurl) of the interceptor [matches](/docs/zimic-interceptor/api/http/1-create-http-interceptor.mdx) the request URL;
 3. The [path and method](/docs/zimic-interceptor/api/http/2-http-interceptor.mdx#declaring-request-handlers) of the handler are correct;
 4. The [restrictions](/docs/zimic-interceptor/api/http/3-http-request-handler.mdx#handlerwith) of the handler, if present, correctly match the request;
-5. No errors occurred while creating the response.
+5. The handler has not already matched the maximum number of requests declared with [`handler.times()`](/docs/zimic-interceptor/api/http/3-http-request-handler.mdx#handlertimes);
+6. No errors occurred while creating the response.
 
 :::

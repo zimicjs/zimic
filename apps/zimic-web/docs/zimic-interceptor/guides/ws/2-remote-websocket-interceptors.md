@@ -176,7 +176,7 @@ If you are using [`typescript-eslint`](https://typescript-eslint.io), a handy ru
 
 :::
 
-For checks that a restriction cannot express, see [inspecting messages and connections](/docs/zimic-interceptor/guides/ws/5-declarative-assertions.mdx#inspecting-messages-and-connections).
+For checks that a restriction cannot express, see [inspecting intercepted messages and connections](/docs/zimic-interceptor/guides/ws/5-declarative-assertions.mdx#inspecting-intercepted-messages-and-connections).
 
 ## Interceptor server authentication
 

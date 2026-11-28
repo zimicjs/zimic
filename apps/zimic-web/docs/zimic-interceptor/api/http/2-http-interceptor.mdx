@@ -17,6 +17,8 @@ The base URL used by the interceptor.
 
 **Type**: `string`
 
+Stopped interceptors can be pointed to another valid `http:` or `https:` URL, including changes to the protocol, host, port, and path. Running interceptors throw a `RunningHttpInterceptorError` on `baseURL` changes, so stop the interceptor before changing it. For remote interceptors, the next [`interceptor.start()`](#interceptorstart) uses the current `baseURL` and [authentication options](#interceptorauth).
+
 ## `interceptor.requestSaving`
 
 Configures if the intercepted requests are saved and how they are handled.
@@ -70,6 +72,8 @@ The options to authenticate a remote interceptor when connecting to an [intercep
 - **token**: `string`
 
   The authentication token to use.
+
+This property is available only on remote interceptors. Replacing the auth object or changing `auth.token` is allowed while the interceptor is stopped. While it is running, these changes throw a `RunningHttpInterceptorError`.
 
 **Related**:
 

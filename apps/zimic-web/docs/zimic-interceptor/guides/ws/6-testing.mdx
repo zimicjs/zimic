@@ -15,7 +15,7 @@ WebSocket interceptors are available from `@zimic/interceptor/experimental/ws`. 
 
 :::
 
-`@zimic/interceptor` is designed with testing in mind and provides utilities to give you confidence in your tests. Using [declarative assertions](/docs/zimic-interceptor/guides/ws/5-declarative-assertions.mdx), you can write your expectations in a readable way that makes it clear how many messages and connections the application should send and open, what data they should have, and what responses they will receive. For checks that a restriction cannot express, see [inspecting messages and connections](/docs/zimic-interceptor/guides/ws/5-declarative-assertions.mdx#inspecting-messages-and-connections).
+`@zimic/interceptor` is designed with testing in mind and provides utilities to give you confidence in your tests. Using [declarative assertions](/docs/zimic-interceptor/guides/ws/5-declarative-assertions.mdx), you can write your expectations in a readable way that makes it clear how many messages and connections the application should send and open, what data they should have, and what responses they will receive. For checks that a restriction cannot express, see [inspecting intercepted messages and connections](/docs/zimic-interceptor/guides/ws/5-declarative-assertions.mdx#inspecting-intercepted-messages-and-connections).
 
 ## Configuration
 
@@ -100,26 +100,6 @@ The remote example awaits [`interceptor.clear()`](/docs/zimic-interceptor/api/ws
 
 For more information on the available interceptor methods, check the [`WebSocketInterceptor` API reference](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx).
 
-### Saving messages and connections
-
-[`handler.messages`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlermessages) and [`handler.connections`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlerconnections) are available only when [`messageSaving.enabled`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptormessagesaving) and [`connectionSaving.enabled`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorconnectionsaving) are `true`, respectively. Otherwise, accessing them throws a `DisabledMessageSavingError` or a `DisabledConnectionSavingError`. When enabled, the `WebSocketTimesCheckError` errors thrown by `checkTimes()` also list each unmatched message or connection with a diff of the expected and received data.
-
-Both options are enabled by default when `process.env.NODE_ENV` is `test` in Node.js, and disabled by default in browsers. To configure them explicitly, use the `messageSaving` and `connectionSaving` options of [`createWebSocketInterceptor`](/docs/zimic-interceptor/api/ws/1-create-websocket-interceptor.mdx).
-
-```ts
-import { createWebSocketInterceptor } from '@zimic/interceptor/experimental/ws';
-
-const interceptor = createWebSocketInterceptor<Schema>({
-  baseURL: 'ws://localhost:3000',
-  // highlight-start
-  messageSaving: { enabled: true },
-  connectionSaving: { enabled: true },
-  // highlight-end
-});
-```
-
-Saved messages and connections stay in memory until the interceptor or the handler is cleared. Make sure to clear the interceptor between tests, as in the [lifecycle example](#interceptor-lifecycle), to keep them from accumulating. If the number of saved messages or connections exceeds `safeLimit`, the interceptor logs a warning in the console.
-
 ### Managing concurrency
 
 Running tests in parallel may cause your interceptors to start interfering with each other and result in flaky tests. How to avoid this depends on the type of interceptor you are using.
@@ -134,7 +114,7 @@ Instead, consider splitting your tests into smaller files. By doing this, your t
 
 #### Remote interceptors
 
-[Remote interceptors](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md) use an [interceptor server](/docs/zimic-interceptor/cli/1-server.md) to handle connections and messages. They are especially useful when your application and your test runner run in _separate_ processes, such as in end-to-end tests. If you are sharing the same interceptor server between multiple parallel test workers, you may run into race conditions. The interceptor server gives each connection to a single process and authentication token. It picks the most recently connected one with a running interceptor whose base URL matches the connection. Starting an interceptor in an older process or with an older token does not move new connections to it. As a result, a worker can receive the connections opened for another one. In this case, some solutions include:
+[Remote interceptors](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md) use an [interceptor server](/docs/zimic-interceptor/cli/1-server.md) to handle connections and messages. They are especially useful when your application and your test runner run in _separate_ processes, such as in end-to-end tests. If you are sharing the same interceptor server between multiple parallel test workers, you may run into race conditions. In this case, some solutions include:
 
 1. **Using a [path discriminator](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md#path-discriminators)**:
 
@@ -144,6 +124,6 @@ Instead, consider splitting your tests into smaller files. By doing this, your t
 
    In this approach, you can start your interceptor server and run a script that populates a set of default mocks. When your tests start, the mocks will already be loaded and no race conditions will occur. It's important that individual tests do not create new mocks that may override the default ones and affect others. Instead, declare the default mocks in such a way that they can be reused by all tests, such as with [computed restrictions](/docs/zimic-interceptor/guides/ws/5-declarative-assertions.mdx#computed-restrictions) and [computed responses](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlerrespond).
 
-#### Message order
+### Message order
 
 Messages arrive in the order the client sent them. Zimic handles each message independently, so asynchronous restrictions, delays, effects, and responses can overlap and complete in any order. Local and remote interceptors handle messages in the same way.

@@ -196,7 +196,9 @@ yarn add @zimic/ws@canary
   </TabItem>
 </Tabs>
 
-## Declaring a schema
+## Your first WebSocket schema
+
+### Declaring a WebSocket schema
 
 Declare a [`WebSocketSchema`](/docs/zimic-ws/api/1-websocket-schema.md) with the messages your connection can exchange.
 
@@ -211,7 +213,7 @@ type ChatMessage = TextMessage | TypingMessage;
 export type ChatSchema = WebSocketSchema<{ '/': { message: ChatMessage } }>;
 ```
 
-## Using the schema
+### Using the WebSocket schema
 
 Use the schema to type a client, a server, or both. A `WebSocketClient` can connect to any WebSocket server, and a `WebSocketServer` accepts any WebSocket client.
 
@@ -250,21 +252,21 @@ import { WebSocketServer } from '@zimic/ws/server';
 import { ChatSchema } from './schema';
 
 const httpServer = createServer();
-const webSocketServer = new WebSocketServer<ChatSchema>({ httpServer });
+const server = new WebSocketServer<ChatSchema>({ httpServer });
 
-webSocketServer.addEventListener('connection', (client) => {
+server.addEventListener('connection', (client) => {
   client.addEventListener('message', (event) => {
     client.send(event.data);
   });
 });
 
 httpServer.listen(3000, '127.0.0.1');
-await webSocketServer.open();
+await server.open();
 
-console.log(webSocketServer.baseURL);
+console.log(server.baseURL);
 ```
 
-If the HTTP or HTTPS server is not listening yet, [`webSocketServer.open()`](/docs/zimic-ws/api/3-websocket-server.mdx#serveropen) waits until it starts listening, up to its `timeout` option.
+If the HTTP or HTTPS server is not listening yet, [`server.open()`](/docs/zimic-ws/api/3-websocket-server.mdx#serveropen) waits until it starts listening, up to its `timeout` option.
 
   </TabItem>
 </Tabs>

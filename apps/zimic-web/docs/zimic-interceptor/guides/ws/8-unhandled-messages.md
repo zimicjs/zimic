@@ -65,7 +65,9 @@ If the function throws an error, the error is logged and the default strategy is
 
 ## When a message is unhandled
 
-A client message is tried against the handlers of every running interceptor [sharing its connection](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorbaseurl), from the last handler created to the first. If a restriction, delay, effect, or response of a handler throws an error, the error is logged, the message is unhandled, and older handlers are not tried. An unhandled message uses the strategy of the last started interceptor sharing the connection, or the default strategy if that interceptor defines none.
+A client message is tried against the handlers of every running interceptor [sharing its connection](/docs/zimic-interceptor/guides/ws/4-connections.mdx#sharing-connections), from the last handler created to the first. If a restriction, delay, effect, or response of a handler throws an error, the error is logged, the message is unhandled, and older handlers are not tried. An unhandled message uses the strategy of the last started interceptor sharing the connection, or the default strategy if that interceptor defines none.
+
+[Remote interceptors](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md) follow the same rules. Interceptors in separate processes or with different authentication tokens can share an interceptor server, which gives each connection to the interceptors of only one process and token. Among the groups with a running interceptor whose [base URL matches](/docs/zimic-interceptor/api/ws/1-create-websocket-interceptor.mdx) the connection URL, the server picks the group that connected most recently. Starting an interceptor in an older process or with an older token does not move new connections to it. Handlers of other processes and tokens are not tried.
 
 If no running interceptor matches the connection URL, the connection is not intercepted and its messages are not logged. In local interceptors, the connection reaches the real network. If the connection was targeted to an interceptor server, the server closes it with a protocol error.
 
@@ -75,8 +77,10 @@ If you expected a message to be handled, but it was not, make sure that:
 
 1. The interceptor is running before the connection is opened (see [`interceptor.start()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorstart));
 2. The [base URL](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorbaseurl) of the interceptor matches the connection URL;
-3. The [restrictions](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlerwith) of the handler, if present, correctly match the message;
-4. The [sender](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlerfrom) of the handler, if present, is the client that sent the message;
-5. The handler has not already matched the maximum number of messages declared with [`handler.times()`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlertimes).
+3. The [path](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#declaring-message-handlers) of the handler matches the connection URL;
+4. The [restrictions](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlerwith) of the handler, if present, correctly match the message;
+5. The [sender](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlerfrom) of the handler, if present, is the client that sent the message;
+6. The handler has not already matched the maximum number of messages declared with [`handler.times()`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlertimes);
+7. No errors occurred while running the handler.
 
 :::

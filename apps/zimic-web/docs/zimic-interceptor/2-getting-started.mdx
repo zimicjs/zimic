@@ -602,9 +602,9 @@ const interceptor = createWebSocketInterceptor<Schema>({
   </TabItem>
 </Tabs>
 
-When an interceptor is `local`, Zimic uses [MSW](https://github.com/mswjs/msw) to intercept connections opened with `globalThis.WebSocket` _in the same process_ as your application. This is the simplest way to start mocking WebSocket messages and does not require any server setup.
+When an interceptor is `local`, Zimic uses [MSW](https://github.com/mswjs/msw) to intercept connections _in the same process_ as your application. This is the simplest way to start mocking WebSocket messages and does not require any server setup.
 
-Interceptors with type `remote` use a dedicated [interceptor server](/docs/zimic-interceptor/cli/1-server.md) to handle connections and messages. This opens up more possibilities for mocking, such as handling connections from multiple applications or from WebSocket libraries that do not use `globalThis.WebSocket`.
+Interceptors with type `remote` use a dedicated [interceptor server](/docs/zimic-interceptor/cli/1-server.md) to handle connections and messages. This opens up more possibilities for mocking, such as handling connections from multiple applications or from [WebSocket libraries that local interceptors do not intercept](/docs/zimic-interceptor/guides/ws/1-local-websocket-interceptors.md).
 
 Learn more about [local interceptors](/docs/zimic-interceptor/guides/ws/1-local-websocket-interceptors.md) and [remote interceptors](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md) to see which one fits your needs. We recommend starting with local interceptors, as they are easier to get started with, and moving to remote interceptors if your use case is best served by them.
 
