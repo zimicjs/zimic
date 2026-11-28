@@ -15,7 +15,7 @@ WebSocket interceptors are available from `@zimic/interceptor/experimental/ws`, 
 
 :::
 
-WebSocket interceptors support [Socket.IO](https://socket.io) through a protocol. There is no separate Socket.IO interceptor. Passing `createSocketIOProtocol()` to a WebSocket interceptor enables Socket.IO in it. The protocol implements the Engine.IO and Socket.IO handshakes, pings, namespaces, and acknowledgements, so your handlers receive and send Socket.IO events. It supports clients using Engine.IO protocol 4, such as [`socket.io-client`](https://socket.io/docs/v4/client-api) v3 and v4.
+WebSocket interceptors support [Socket.IO](https://socket.io) through a protocol. Passing `createSocketIOProtocol()` to a WebSocket interceptor enables Socket.IO in it. The protocol implements the Engine.IO and Socket.IO handshakes, pings, namespaces, and acknowledgements, so your handlers receive and send Socket.IO events. It supports clients using Engine.IO protocol 4, such as [`socket.io-client`](https://socket.io/docs/v4/client-api) v3 and v4.
 
 ## Installation
 
