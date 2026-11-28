@@ -1,13 +1,9 @@
-import {
-  createWebSocketInterceptor,
-  RemoteWebSocketInterceptor,
-  WebSocketInterceptorClient,
-} from '@zimic/interceptor/experimental/ws';
+import { createWebSocketInterceptor, WebSocketInterceptorClient } from '@zimic/interceptor/experimental/ws';
 import { createPromiseWithResolvers } from '@zimic/utils/data';
 import { waitFor, waitForNot } from '@zimic/utils/time';
 import { joinURL } from '@zimic/utils/url';
 import { WebSocketCloseTimeoutError, WebSocketOpenTimeoutError } from '@zimic/utils/ws';
-import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import { JSONStringified } from '@/types/json';
 import { WebSocketSchema, WebSocketSchemaMessage } from '@/types/schema';
@@ -36,18 +32,20 @@ describe('WebSocketClient', () => {
     };
   }>;
 
-  let baseURL: string;
-  let interceptor: RemoteWebSocketInterceptor<Schema>;
+  // Remote interceptors serve sockets through a real server in both Node and browsers, so the clients use native
+  // sockets. The Node and browser runs share the server, so each run uses its own path.
+  const baseURL = joinURL(INTERCEPTOR_SERVER_URL, `path-${crypto.randomUUID()}`).replace(/^http/, 'ws');
+  const interceptor = createWebSocketInterceptor<Schema>({ type: 'remote', baseURL });
+
   let webSocketClient: WebSocketClient<Schema> | undefined;
 
-  beforeEach(async () => {
-    // Remote interceptors serve sockets through a real server in both Node and browsers, so the clients use native
-    // sockets. Each test uses its own path to isolate its connections.
-    baseURL = joinURL(INTERCEPTOR_SERVER_URL, `path-${crypto.randomUUID()}`).replace(/^http/, 'ws');
-    interceptor = createWebSocketInterceptor<Schema>({ type: 'remote', baseURL });
-
+  beforeAll(async () => {
     await interceptor.start();
     expect(interceptor.isRunning).toBe(true);
+  });
+
+  beforeEach(async () => {
+    await interceptor.clear();
   });
 
   afterEach(async () => {
@@ -56,6 +54,10 @@ describe('WebSocketClient', () => {
     await webSocketClient?.close();
     webSocketClient = undefined;
 
+    await interceptor.checkTimes();
+  });
+
+  afterAll(async () => {
     await interceptor.stop();
   });
 
@@ -85,14 +87,11 @@ describe('WebSocketClient', () => {
     it('should open one socket if opened concurrently', async () => {
       webSocketClient = new WebSocketClient<Schema>(baseURL);
 
-      // The interceptor decides each connection before its handshake finishes, so every socket is counted once open.
-      const connectionListener = vi.fn(() => ({ action: 'accept' as const }));
-      await interceptor.connection().respond(connectionListener);
+      await interceptor.connection().times(1);
 
       await Promise.all([webSocketClient.open(), webSocketClient.open()]);
 
       expect(webSocketClient.readyState).toBe(webSocketClient.OPEN);
-      expect(connectionListener).toHaveBeenCalledTimes(1);
     });
 
     it('should fail opening if closed while connecting', async () => {
@@ -195,6 +194,7 @@ describe('WebSocketClient', () => {
 
       await closePromise;
       await reopenPromise;
+
       expect(webSocketClient.readyState).toBe(webSocketClient.OPEN);
     });
 
@@ -428,19 +428,16 @@ describe('WebSocketClient', () => {
     it('should open a new socket if opened after the server closed the connection', async () => {
       webSocketClient = new WebSocketClient<Schema>(baseURL);
 
-      const serverWebSocketClients: WebSocketInterceptorClient<Schema>[] = [];
-
-      await interceptor.connection().effect((serverWebSocketClient) => {
-        serverWebSocketClients.push(serverWebSocketClient);
-      });
+      await interceptor.connection().times(2);
 
       await webSocketClient.open();
 
       await waitFor(() => {
-        expect(serverWebSocketClients).toHaveLength(1);
+        expect(interceptor.clients).toHaveLength(1);
       });
 
-      serverWebSocketClients[0].close();
+      const [serverWebSocketClient] = interceptor.clients;
+      serverWebSocketClient.close();
 
       await waitFor(() => {
         expect(webSocketClient!.readyState).toBe(webSocketClient!.CLOSED);
@@ -449,28 +446,19 @@ describe('WebSocketClient', () => {
       await webSocketClient.open();
 
       expect(webSocketClient.readyState).toBe(webSocketClient.OPEN);
-
-      await waitFor(() => {
-        expect(serverWebSocketClients).toHaveLength(2);
-      });
     });
 
     it('should fail opening if closed while reopening after the server closed the connection', async () => {
       webSocketClient = new WebSocketClient<Schema>(baseURL);
 
-      const serverWebSocketClients: WebSocketInterceptorClient<Schema>[] = [];
-
-      await interceptor.connection().effect((serverWebSocketClient) => {
-        serverWebSocketClients.push(serverWebSocketClient);
-      });
-
       await webSocketClient.open();
 
       await waitFor(() => {
-        expect(serverWebSocketClients).toHaveLength(1);
+        expect(interceptor.clients).toHaveLength(1);
       });
 
-      serverWebSocketClients[0].close();
+      const [serverWebSocketClient] = interceptor.clients;
+      serverWebSocketClient.close();
 
       await waitFor(() => {
         expect(webSocketClient!.readyState).toBe(webSocketClient!.CLOSED);

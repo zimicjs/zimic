@@ -4,19 +4,19 @@ import { vi } from 'vitest';
 // Holds the next listener added to a socket until released.
 export function delayWebSocketListenerTrigger() {
   const originalWebSocketAddEventListener = WebSocket.prototype.addEventListener;
-  const released = createPromiseWithResolvers<void>();
+  const releasePromise = createPromiseWithResolvers<void>();
 
   const delayedWebSocketAddEventListener = vi
     .spyOn(WebSocket.prototype, 'addEventListener')
     .mockImplementationOnce(function (this: WebSocket, type, listener, options) {
-      void released.then(() => {
+      void releasePromise.then(() => {
         originalWebSocketAddEventListener.call(this, type, listener, options);
       });
     });
 
   return {
     release() {
-      released.resolve();
+      releasePromise.resolve();
     },
     restore() {
       delayedWebSocketAddEventListener.mockRestore();
@@ -28,7 +28,7 @@ export function delayWebSocketListenerTrigger() {
 // close natively.
 export function delayWebSocketClose() {
   const originalWebSocketAddEventListener = WebSocket.prototype.addEventListener;
-  const released = createPromiseWithResolvers<void>();
+  const releasePromise = createPromiseWithResolvers<void>();
 
   const delayedWebSocketAddEventListener = vi
     .spyOn(WebSocket.prototype, 'addEventListener')
@@ -36,7 +36,7 @@ export function delayWebSocketClose() {
       const delayedListener =
         type === 'close'
           ? (event: Event) => {
-              void released.then(() => {
+              void releasePromise.then(() => {
                 (listener as EventListener)(event);
               });
             }
@@ -47,7 +47,7 @@ export function delayWebSocketClose() {
 
   return {
     release() {
-      released.resolve();
+      releasePromise.resolve();
     },
     restore() {
       delayedWebSocketAddEventListener.mockRestore();
