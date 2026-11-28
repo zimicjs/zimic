@@ -19,6 +19,24 @@ WebSocket interceptors are available from `@zimic/interceptor/experimental/ws`. 
 
 [`handler.delay()`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlerdelay) allows you to add declarative delays to your intercepted messages. The delay runs before the effects and the response of the handler.
 
+```ts title='schema.ts'
+import { WebSocketSchema } from '@zimic/ws';
+
+type ChatMessage =
+  | { type: 'message'; data: { text: string } }
+  | { type: 'typing'; data: { username: string } }
+  | { type: 'presence'; data: { online: boolean } };
+
+type Schema = WebSocketSchema<{
+  '/': {
+    connection: {
+      searchParams: { slow?: 'true' };
+    };
+    message: ChatMessage;
+  };
+}>;
+```
+
 <Tabs groupId="zimic-websocket-interceptor-type">
   <TabItem value="local" label="Local interceptor">
 

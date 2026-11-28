@@ -13,6 +13,27 @@ import TabItem from '@theme/TabItem';
 
 [`handler.delay()`](/docs/zimic-interceptor/api/http/3-http-request-handler.mdx#handlerdelay) allows you to add declarative delays to your intercepted requests.
 
+```ts title='schema.ts'
+import { HttpSchema } from '@zimic/http';
+
+interface User {
+  username: string;
+}
+
+type Schema = HttpSchema<{
+  '/users': {
+    GET: {
+      request: {
+        searchParams: { slow?: 'true' };
+      };
+      response: {
+        200: { body: User[] };
+      };
+    };
+  };
+}>;
+```
+
 <Tabs groupId="zimic-http-interceptor-type">
   <TabItem value="local" label="Local interceptor">
 
