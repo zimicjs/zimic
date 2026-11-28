@@ -196,7 +196,7 @@ yarn add @zimic/ws@canary
   </TabItem>
 </Tabs>
 
-## Your first WebSocket schema
+## Declaring a schema
 
 Declare a [`WebSocketSchema`](/docs/zimic-ws/api/1-websocket-schema.md) with the messages your connection can exchange.
 
@@ -211,7 +211,12 @@ type ChatMessage = TextMessage | TypingMessage;
 export type ChatSchema = WebSocketSchema<{ '/chat': { message: ChatMessage } }>;
 ```
 
-## Your first WebSocket client
+## Using the schema
+
+Use the schema to type a client, a server, or both. A `WebSocketClient` can connect to any WebSocket server, and a `WebSocketServer` accepts any WebSocket client.
+
+<Tabs groupId="runtime-environments">
+  <TabItem value="client" label="Client side">
 
 Create a [`WebSocketClient`](/docs/zimic-ws/api/2-websocket-client.mdx) with the schema as a type argument.
 
@@ -220,7 +225,7 @@ import { WebSocketClient } from '@zimic/ws';
 
 import { ChatSchema } from './schema';
 
-const client = new WebSocketClient<ChatSchema>('ws://localhost:3000/chat');
+const client = new WebSocketClient<ChatSchema>('wss://example.com/chat');
 
 client.addEventListener('message', (event) => {
   const message = JSON.parse(event.data);
@@ -233,7 +238,8 @@ client.send(JSON.stringify({ type: 'message', data: { text: 'Hello!' } }));
 await client.close();
 ```
 
-## Your first WebSocket server
+  </TabItem>
+  <TabItem value="server" label="Server side">
 
 In Node.js, attach a [`WebSocketServer`](/docs/zimic-ws/api/3-websocket-server.mdx) to an existing HTTP or HTTPS server.
 
@@ -259,6 +265,9 @@ console.log(webSocketServer.baseURL);
 ```
 
 If the HTTP or HTTPS server is not listening yet, [`webSocketServer.open()`](/docs/zimic-ws/api/3-websocket-server.mdx#serveropen) waits until it starts listening, up to its `timeout` option.
+
+  </TabItem>
+</Tabs>
 
 ## Next steps
 
