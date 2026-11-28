@@ -69,49 +69,7 @@ You can also set other options, such as how [unhandled messages](/docs/zimic-int
 
 ## WebSocket interceptor lifecycle
 
-### Starting an interceptor
-
-To intercept connections and messages, an interceptor must be started with [`interceptor.start()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorstart). This is usually done in a `beforeAll` hook in your test suite.
-
-```ts
-beforeAll(async () => {
-  // highlight-next-line
-  await interceptor.start();
-});
-```
-
-### Clearing an interceptor
-
-When using an interceptor in tests, it's important to clear it between tests to avoid that one test affects another. This is done with [`interceptor.clear()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorclear), which resets the interceptor and handlers to their initial states.
-
-```ts
-beforeEach(() => {
-  // highlight-next-line
-  interceptor.clear();
-});
-```
-
-### Checking expectations
-
-After each test, you can check if your application has sent all of the expected messages and opened all of the expected connections with [`interceptor.checkTimes()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorchecktimes). Learn more about how interceptors support [declarative assertions](/docs/zimic-interceptor/guides/ws/5-declarative-assertions.mdx) to keep your tests clean and readable.
-
-```ts
-afterEach(() => {
-  // highlight-next-line
-  interceptor.checkTimes();
-});
-```
-
-### Stopping an interceptor
-
-After the interceptor is no longer needed, such as at the end of your test suite, you can stop it with [`interceptor.stop()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorstop).
-
-```ts
-afterAll(async () => {
-  // highlight-next-line
-  await interceptor.stop();
-});
-```
+Start, clear, and stop local interceptors, and check their expectations, as described in the [interceptor lifecycle](/docs/zimic-interceptor/2-getting-started.mdx#websocket-interceptor-lifecycle). The [testing guide](/docs/zimic-interceptor/guides/ws/6-testing.mdx#interceptor-lifecycle) shows a complete setup with test hooks.
 
 ### Mocking messages
 

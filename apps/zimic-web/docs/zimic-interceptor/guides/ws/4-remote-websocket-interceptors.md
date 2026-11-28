@@ -143,38 +143,7 @@ beforeAll(async () => {
 
 During the start up, the interceptor will connect to the server and get ready to handle WebSocket connections and messages.
 
-### Clearing an interceptor
-
-When using an interceptor in tests, it's important to clear it between tests to avoid that one test affects another. This is performed with [`interceptor.clear()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorclear), which resets the interceptor and handlers to their initial states.
-
-```ts
-beforeEach(async () => {
-  // highlight-next-line
-  await interceptor.clear();
-});
-```
-
-### Checking expectations
-
-After each test, you can check if your application has sent all of the expected messages and opened all of the expected connections with [`interceptor.checkTimes()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorchecktimes). Learn more about how interceptors support [declarative assertions](/docs/zimic-interceptor/guides/ws/5-declarative-assertions.mdx) to keep your tests clean and readable.
-
-```ts
-afterEach(async () => {
-  // highlight-next-line
-  await interceptor.checkTimes();
-});
-```
-
-### Stopping an interceptor
-
-After the interceptor is no longer needed, such as at the end of your test suite, you can stop it with [`interceptor.stop()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorstop).
-
-```ts
-afterAll(async () => {
-  // highlight-next-line
-  await interceptor.stop();
-});
-```
+Clear and stop remote interceptors, and check their expectations, as described in the [interceptor lifecycle](/docs/zimic-interceptor/2-getting-started.mdx#websocket-interceptor-lifecycle), awaiting each call. The [testing guide](/docs/zimic-interceptor/guides/ws/6-testing.mdx#interceptor-lifecycle) shows a complete setup with test hooks.
 
 ### Mocking messages
 
