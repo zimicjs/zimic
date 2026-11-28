@@ -143,3 +143,7 @@ Instead, consider splitting your tests into smaller files. By doing this, your t
 2. **Applying default mocks before your tests start**:
 
    In this approach, you can start your interceptor server and run a script that populates a set of default mocks. When your tests start, the mocks will already be loaded and no race conditions will occur. It's important that individual tests do not create new mocks that may override the default ones and affect others. Instead, declare the default mocks in such a way that they can be reused by all tests, such as with [computed restrictions](/docs/zimic-interceptor/guides/ws/5-declarative-assertions.mdx#computed-restrictions) and [computed responses](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlerrespond).
+
+#### Message order
+
+Messages arrive in the order the client sent them. Zimic handles each message independently, so asynchronous restrictions, delays, effects, and responses can overlap and complete in any order. Local and remote interceptors handle messages in the same way.

@@ -61,7 +61,7 @@ const interceptor = createWebSocketInterceptor<Schema>({
 });
 ```
 
-You can also set other options, such as the interceptor type and how unhandled messages should be treated. Refer to the [`createWebSocketInterceptor` API reference](/docs/zimic-interceptor/api/ws/1-create-websocket-interceptor.mdx) for more details.
+You can also set other options, such as how [unhandled messages](/docs/zimic-interceptor/guides/ws/7-unhandled-messages.md) should be treated. Refer to the [`createWebSocketInterceptor` API reference](/docs/zimic-interceptor/api/ws/1-create-websocket-interceptor.mdx) for more details.
 
 ### Path discriminators
 
@@ -198,8 +198,6 @@ test('example', async () => {
   // Run the application and send messages...
 });
 ```
-
-Remote interceptors handle messages in the same [order as local interceptors](/docs/zimic-interceptor/guides/ws/1-local-websocket-interceptors.md#mocking-messages).
 
 Remote interceptor operations are asynchronous because they communicate with an [interceptor server](/docs/zimic-interceptor/cli/1-server.md). Await each handler declaration, [`interceptor.clear()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorclear), and [`interceptor.checkTimes()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorchecktimes) before opening clients or sending messages that depend on them. In [local interceptors](/docs/zimic-interceptor/guides/ws/1-local-websocket-interceptors.md#mocking-messages), these operations are synchronous instead.
 
