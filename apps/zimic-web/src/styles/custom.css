@@ -38,6 +38,9 @@
   --ifm-color-primary-darker: var(--color-primary-800);
   --ifm-color-primary-darkest: var(--color-primary-900);
 
+  /* Fit long API names, such as WebSocketConnectionHandler, without wrapping. */
+  --doc-sidebar-width: 340px !important;
+
   --ifm-background-color: var(--color-white-light);
   --ifm-background-surface-color: var(--ifm-background-color);
 
