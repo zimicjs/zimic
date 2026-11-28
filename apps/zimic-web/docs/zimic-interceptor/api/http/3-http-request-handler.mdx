@@ -13,7 +13,7 @@ An HTTP request handler to declare responses for intercepted requests. When mult
 
 :::tip TIP: <span>Awaiting remote `HttpRequestHandler` operations</span>
 
-If you are using a remote interceptor, `await` the handler before making requests, because [remote interceptor operations are asynchronous](/docs/zimic-interceptor/guides/http/2-remote-http-interceptors.md#mocking-requests). A single `await` is enough, even if you are making multiple declarations, as `HttpRequestHandler` automatically batches all changes.
+If you are using a remote interceptor, `await` the handler before making requests, because [remote interceptor operations are asynchronous](/docs/zimic-interceptor/guides/http/6-remote-http-interceptors.md#mocking-requests). A single `await` is enough, even if you are making multiple declarations, as `HttpRequestHandler` automatically batches all changes.
 
 ```ts
 // Instead of awaiting each operation separately:
@@ -158,7 +158,7 @@ The same handler, now including the configured delay.
 
 **Related**:
 
-- [Declarative delays](/docs/zimic-interceptor/guides/http/8-declarative-delays.mdx)
+- [Declarative delays](/docs/zimic-interceptor/guides/http/9-declarative-delays.mdx)
 
 ## `handler.respond()`
 
@@ -208,7 +208,7 @@ await handler.respond((request) => declaration);
    If you need to bypass or reject the request instead of responding with a mock response, you can use the special `action` property:
    - **action** (optional): `'bypass' | 'reject'`
 
-     If set to `'bypass'`, the request will be sent to the actual server instead of being mocked. On the other hand, setting it to `'reject'` will make the request fail with a network error. This behavior is similar to [unhandled request actions](/docs/zimic-interceptor/guides/http/9-unhandled-requests.md).
+     If set to `'bypass'`, the request will be sent to the actual server instead of being mocked. On the other hand, setting it to `'reject'` will make the request fail with a network error. This behavior is similar to [unhandled request actions](/docs/zimic-interceptor/guides/http/10-unhandled-requests.md).
 
      `reject` is supported by both local and remote interceptors. However, only local interceptors can bypass requests.
 

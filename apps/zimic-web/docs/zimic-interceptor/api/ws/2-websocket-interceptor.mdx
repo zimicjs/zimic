@@ -42,7 +42,7 @@ The base URL used by the interceptor.
 
 Stopped interceptors can be pointed to another valid `ws:` or `wss:` URL, including changes to the protocol, host, port, and path. Running interceptors throw a `RunningWebSocketInterceptorError` on `baseURL` changes, so stop the interceptor before changing it. For remote interceptors, the next [`interceptor.start()`](#interceptorstart) uses the current `baseURL` and [authentication options](#interceptorauth).
 
-A connection is intercepted by every running interceptor [whose base URL matches the connection URL](/docs/zimic-interceptor/api/ws/1-create-websocket-interceptor.mdx) when it opens. Interceptors started after the connection opens do not receive it. A base URL with a trailing slash does not match the same URL without it. After [connection handlers](#declaring-connection-handlers) accept the connection, each of these interceptors lists the client in [`interceptor.clients`](#interceptorclients) and can send server messages to it. Clearing an interceptor releases only its own hold on the connection. The connection stays open until every interceptor sharing it is cleared or stopped. An interceptor created with a [`protocol`](/docs/zimic-interceptor/api/ws/1-create-websocket-interceptor.mdx) holds only the connections its protocol claims. With [remote interceptors](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md), only the interceptors of one process and authentication token share a connection, as described in [Managing concurrency](/docs/zimic-interceptor/guides/ws/8-testing.mdx#remote-interceptors).
+A connection is intercepted by every running interceptor [whose base URL matches the connection URL](/docs/zimic-interceptor/api/ws/1-create-websocket-interceptor.mdx) when it opens. Interceptors started after the connection opens do not receive it. A base URL with a trailing slash does not match the same URL without it. After [connection handlers](#declaring-connection-handlers) accept the connection, each of these interceptors lists the client in [`interceptor.clients`](#interceptorclients) and can send server messages to it. Clearing an interceptor releases only its own hold on the connection. The connection stays open until every interceptor sharing it is cleared or stopped. An interceptor created with a [`protocol`](/docs/zimic-interceptor/api/ws/1-create-websocket-interceptor.mdx) holds only the connections its protocol claims. With [remote interceptors](/docs/zimic-interceptor/guides/ws/4-remote-websocket-interceptors.md), only the interceptors of one process and authentication token share a connection, as described in [Managing concurrency](/docs/zimic-interceptor/guides/ws/6-testing.mdx#remote-interceptors).
 
 ## `interceptor.messageSaving`
 
@@ -68,7 +68,7 @@ Configures if intercepted messages are saved and how they are handled.
 
 **Related**:
 
-- [Testing](/docs/zimic-interceptor/guides/ws/8-testing.mdx#saving-messages-and-connections)
+- [Testing](/docs/zimic-interceptor/guides/ws/6-testing.mdx#saving-messages-and-connections)
 
 ## `interceptor.connectionSaving`
 
@@ -94,11 +94,11 @@ Configures if intercepted connections are saved and how they are handled.
 
 **Related**:
 
-- [Testing](/docs/zimic-interceptor/guides/ws/8-testing.mdx#saving-messages-and-connections)
+- [Testing](/docs/zimic-interceptor/guides/ws/6-testing.mdx#saving-messages-and-connections)
 
 ## `interceptor.onUnhandledMessage`
 
-The strategy to use for [unhandled messages](/docs/zimic-interceptor/guides/ws/7-unhandled-messages.md). If a client message reaches the interceptor, but no matching handler exists, this strategy will be used. If a function is provided, it will be called with the unhandled message.
+The strategy to use for [unhandled messages](/docs/zimic-interceptor/guides/ws/8-unhandled-messages.md). If a client message reaches the interceptor, but no matching handler exists, this strategy will be used. If a function is provided, it will be called with the unhandled message.
 
 **Type**: `UnhandledMessageStrategy | undefined`
 
@@ -108,7 +108,7 @@ The strategy to use for [unhandled messages](/docs/zimic-interceptor/guides/ws/7
 
 **Related**:
 
-- [Unhandled messages](/docs/zimic-interceptor/guides/ws/7-unhandled-messages.md)
+- [Unhandled messages](/docs/zimic-interceptor/guides/ws/8-unhandled-messages.md)
 
 ## `interceptor.auth`
 
@@ -124,7 +124,7 @@ This property is available only on remote interceptors. Replacing the auth objec
 
 **Related**:
 
-- [Interceptor server authentication](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md#interceptor-server-authentication)
+- [Interceptor server authentication](/docs/zimic-interceptor/guides/ws/4-remote-websocket-interceptors.md#interceptor-server-authentication)
 
 ## `interceptor.type`
 
@@ -156,7 +156,7 @@ await interceptor.start();
 
 :::info INFO: <span>Remote interceptors and interceptor servers</span>
 
-If you are using a [remote interceptor](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md), the `baseURL` should point to a running [interceptor server](/docs/zimic-interceptor/cli/1-server.md), which is configured by the interceptor to handle WebSocket connections and messages. Learn more about [starting remote WebSocket interceptors](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md#starting-an-interceptor).
+If you are using a [remote interceptor](/docs/zimic-interceptor/guides/ws/4-remote-websocket-interceptors.md), the `baseURL` should point to a running [interceptor server](/docs/zimic-interceptor/cli/1-server.md), which is configured by the interceptor to handle WebSocket connections and messages. Learn more about [starting remote WebSocket interceptors](/docs/zimic-interceptor/guides/ws/4-remote-websocket-interceptors.md#starting-an-interceptor).
 
 :::
 
@@ -176,12 +176,12 @@ After a client message is intercepted, Zimic tries to find a handler that matche
 
 The handlers are checked from the **last** one created to the first one, so new handlers have preference over older ones. This allows you to declare generic and specific handlers based on their order of creation. For example, a generic handler for `/` can respond to every message, while a specific handler in a test case can respond only to messages of type `message`. In this case, the specific handler will be considered first as long as it is created **after** the generic one.
 
-This order spans the handlers of all interceptors holding the connection, regardless of the order in which they started or the paths of the handlers. A handler whose restrictions are not met or whose [`handler.times()`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlertimes) limit is exhausted is skipped in favor of older handlers. If no handler matches, the message is [unhandled](/docs/zimic-interceptor/guides/ws/7-unhandled-messages.md). A handler created after [`interceptor.clear()`](#interceptorclear) is the newest one.
+This order spans the handlers of all interceptors holding the connection, regardless of the order in which they started or the paths of the handlers. A handler whose restrictions are not met or whose [`handler.times()`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlertimes) limit is exhausted is skipped in favor of older handlers. If no handler matches, the message is [unhandled](/docs/zimic-interceptor/guides/ws/8-unhandled-messages.md). A handler created after [`interceptor.clear()`](#interceptorclear) is the newest one.
 
 **Related**:
 
 - [Using local WebSocket interceptors](/docs/zimic-interceptor/guides/ws/1-local-websocket-interceptors.md)
-- [Using remote WebSocket interceptors](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md)
+- [Using remote WebSocket interceptors](/docs/zimic-interceptor/guides/ws/4-remote-websocket-interceptors.md)
 
 ### `interceptor.message()`
 
@@ -232,7 +232,7 @@ The handlers are checked in the same [order as message handlers](#declaring-mess
 **Related**:
 
 - [Using local WebSocket interceptors](/docs/zimic-interceptor/guides/ws/1-local-websocket-interceptors.md)
-- [Using remote WebSocket interceptors](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md)
+- [Using remote WebSocket interceptors](/docs/zimic-interceptor/guides/ws/4-remote-websocket-interceptors.md)
 
 ### `interceptor.connection()`
 
@@ -311,7 +311,7 @@ Messages sent with `interceptor.server.send()` are delivered to connected client
 
 **Related**:
 
-- [Sending server messages](/docs/zimic-interceptor/guides/ws/4-connections-and-sends.mdx#sending-server-messages)
+- [Sending server messages](/docs/zimic-interceptor/guides/ws/3-connections-and-sends.mdx#sending-server-messages)
 
 ## `interceptor.clients`
 
@@ -323,7 +323,7 @@ Learn more about the members of each client in the [`WebSocketInterceptorClient`
 
 **Related**:
 
-- [Using connected clients](/docs/zimic-interceptor/guides/ws/4-connections-and-sends.mdx#using-connected-clients)
+- [Using connected clients](/docs/zimic-interceptor/guides/ws/3-connections-and-sends.mdx#using-connected-clients)
 
 ## `interceptor.checkTimes()`
 
@@ -390,7 +390,7 @@ await interceptor.clear();
 **Related**:
 
 - [Using local WebSocket interceptors](/docs/zimic-interceptor/guides/ws/1-local-websocket-interceptors.md)
-- [Using remote WebSocket interceptors](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md)
+- [Using remote WebSocket interceptors](/docs/zimic-interceptor/guides/ws/4-remote-websocket-interceptors.md)
 - [`createWebSocketInterceptor`](/docs/zimic-interceptor/api/ws/1-create-websocket-interceptor.mdx)
 - [`WebSocketMessageHandler`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx)
 - [`WebSocketConnectionHandler`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx)

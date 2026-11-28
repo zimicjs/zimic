@@ -40,7 +40,7 @@ type Schema = WebSocketSchema<{
 
 :::tip TIP: <span>Awaiting remote `WebSocketConnectionHandler` operations</span>
 
-If you are using a remote interceptor, `await` the handler before opening clients, because [remote interceptor operations are asynchronous](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md#mocking-messages). A single `await` is enough, even if you are making multiple declarations, as `WebSocketConnectionHandler` automatically batches changes.
+If you are using a remote interceptor, `await` the handler before opening clients, because [remote interceptor operations are asynchronous](/docs/zimic-interceptor/guides/ws/4-remote-websocket-interceptors.md#mocking-messages). A single `await` is enough, even if you are making multiple declarations, as `WebSocketConnectionHandler` automatically batches changes.
 
 ```ts
 const handler = await interceptor
@@ -229,7 +229,7 @@ The same handler, now including the configured delay.
 
 **Related**:
 
-- [Declarative delays](/docs/zimic-interceptor/guides/ws/6-declarative-delays.mdx)
+- [Declarative delays](/docs/zimic-interceptor/guides/ws/7-declarative-delays.mdx)
 
 ## `handler.respond()`
 
@@ -313,7 +313,7 @@ If a [computed restriction](#handlerwith), a [delay factory](#handlerdelay), or 
 
 **Related**:
 
-- [Rejecting connections](/docs/zimic-interceptor/guides/ws/4-connections-and-sends.mdx#rejecting-connections)
+- [Rejecting connections](/docs/zimic-interceptor/guides/ws/3-connections-and-sends.mdx#rejecting-connections)
 
 ## `handler.effect()`
 
@@ -368,7 +368,7 @@ The effect of a handler that [rejects](#handlerrespond) a connection does not ru
 
 **Related**:
 
-- [Running effects on connection](/docs/zimic-interceptor/guides/ws/4-connections-and-sends.mdx#running-effects-on-connection)
+- [Running effects on connection](/docs/zimic-interceptor/guides/ws/3-connections-and-sends.mdx#running-effects-on-connection)
 
 ## `handler.times()`
 
@@ -497,7 +497,7 @@ Accessing `handler.connections` throws a `DisabledConnectionSavingError` unless 
 **Related**:
 
 - [Using local WebSocket interceptors](/docs/zimic-interceptor/guides/ws/1-local-websocket-interceptors.md)
-- [Using remote WebSocket interceptors](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md)
+- [Using remote WebSocket interceptors](/docs/zimic-interceptor/guides/ws/4-remote-websocket-interceptors.md)
 - [`WebSocketInterceptor`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx)
 - [`WebSocketMessageHandler`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx)
 - [WebSocket schemas](/docs/zimic-ws/guides/1-schemas.md)

@@ -319,7 +319,7 @@ When an interceptor is `local`, Zimic uses [MSW](https://github.com/mswjs/msw) t
 
 Interceptors with type `remote` use a dedicated [interceptor server](/docs/zimic-interceptor/cli/1-server.md) to handle requests. This opens up more possibilities for mocking, such as handling requests from multiple applications. It is also more robust because it uses a regular HTTP server and does not depend on local interception algorithms.
 
-Learn more about [local interceptors](/docs/zimic-interceptor/guides/http/1-local-http-interceptors.md) and [remote interceptors](/docs/zimic-interceptor/guides/http/2-remote-http-interceptors.md) to see which one fits your needs. We recommend starting with local interceptors, as they are easier to get started with, and moving to remote interceptors if your use case is best served by them.
+Learn more about [local interceptors](/docs/zimic-interceptor/guides/http/1-local-http-interceptors.md) and [remote interceptors](/docs/zimic-interceptor/guides/http/6-remote-http-interceptors.md) to see which one fits your needs. We recommend starting with local interceptors, as they are easier to get started with, and moving to remote interceptors if your use case is best served by them.
 
 :::
 
@@ -344,7 +344,7 @@ If you are using a [local interceptor](/docs/zimic-interceptor/guides/http/1-loc
 
 :::info INFO: <span>Remote interceptors and interceptor servers</span>
 
-If you are using a [remote interceptor](/docs/zimic-interceptor/guides/http/2-remote-http-interceptors.md), the `baseURL` should point to a running [interceptor server](/docs/zimic-interceptor/cli/1-server.md), which is configured by the interceptor to handle requests. Learn more about [starting remote HTTP interceptors](/docs/zimic-interceptor/guides/http/2-remote-http-interceptors.md#starting-an-interceptor).
+If you are using a [remote interceptor](/docs/zimic-interceptor/guides/http/6-remote-http-interceptors.md), the `baseURL` should point to a running [interceptor server](/docs/zimic-interceptor/cli/1-server.md), which is configured by the interceptor to handle requests. Learn more about [starting remote HTTP interceptors](/docs/zimic-interceptor/guides/http/6-remote-http-interceptors.md#starting-an-interceptor).
 
 :::
 
@@ -472,7 +472,7 @@ test('example', async () => {
   </TabItem>
 </Tabs>
 
-The remote example awaits each handler declaration because [remote interceptor operations are asynchronous](/docs/zimic-interceptor/guides/http/2-remote-http-interceptors.md#mocking-requests).
+The remote example awaits each handler declaration because [remote interceptor operations are asynchronous](/docs/zimic-interceptor/guides/http/6-remote-http-interceptors.md#mocking-requests).
 
 For checks that a restriction cannot express, see [inspecting intercepted requests](/docs/zimic-interceptor/guides/http/7-declarative-assertions.mdx#inspecting-intercepted-requests).
 
@@ -614,7 +614,7 @@ When an interceptor is `local`, Zimic uses [MSW](https://github.com/mswjs/msw) t
 
 Interceptors with type `remote` use a dedicated [interceptor server](/docs/zimic-interceptor/cli/1-server.md) to handle connections and messages. This opens up more possibilities for mocking, such as handling connections from multiple applications or from WebSocket libraries that do not use `globalThis.WebSocket`.
 
-Learn more about [local interceptors](/docs/zimic-interceptor/guides/ws/1-local-websocket-interceptors.md) and [remote interceptors](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md) to see which one fits your needs. We recommend starting with local interceptors, as they are easier to get started with, and moving to remote interceptors if your use case is best served by them.
+Learn more about [local interceptors](/docs/zimic-interceptor/guides/ws/1-local-websocket-interceptors.md) and [remote interceptors](/docs/zimic-interceptor/guides/ws/4-remote-websocket-interceptors.md) to see which one fits your needs. We recommend starting with local interceptors, as they are easier to get started with, and moving to remote interceptors if your use case is best served by them.
 
 :::
 
@@ -639,7 +639,7 @@ If you are using a [local interceptor](/docs/zimic-interceptor/guides/ws/1-local
 
 :::info INFO: <span>Remote interceptors and interceptor servers</span>
 
-If you are using a [remote interceptor](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md), the `baseURL` should point to a running [interceptor server](/docs/zimic-interceptor/cli/1-server.md), which is configured by the interceptor to handle connections and messages. Learn more about [starting remote WebSocket interceptors](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md#starting-an-interceptor).
+If you are using a [remote interceptor](/docs/zimic-interceptor/guides/ws/4-remote-websocket-interceptors.md), the `baseURL` should point to a running [interceptor server](/docs/zimic-interceptor/cli/1-server.md), which is configured by the interceptor to handle connections and messages. Learn more about [starting remote WebSocket interceptors](/docs/zimic-interceptor/guides/ws/4-remote-websocket-interceptors.md#starting-an-interceptor).
 
 :::
 
@@ -713,7 +713,7 @@ afterAll(async () => {
 
 You can now use the interceptor to handle client messages and send mock server messages. All paths, messages, restrictions, and responses are typed by default based on the schema.
 
-Use [`interceptor.message()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptormessage) to create a [message handler](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx), which responds to client messages. To handle connections, use [`interceptor.connection()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorconnection), as described in [Using connections and server sends](/docs/zimic-interceptor/guides/ws/4-connections-and-sends.mdx).
+Use [`interceptor.message()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptormessage) to create a [message handler](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx), which responds to client messages. To handle connections, use [`interceptor.connection()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorconnection), as described in [Using connections and server sends](/docs/zimic-interceptor/guides/ws/3-connections-and-sends.mdx).
 
 <Tabs groupId="zimic-websocket-interceptor-type">
   <TabItem value="local" label="Local interceptor">
@@ -759,7 +759,7 @@ test('example', async () => {
   </TabItem>
 </Tabs>
 
-The remote example awaits each handler declaration because [remote interceptor operations are asynchronous](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md#mocking-messages).
+The remote example awaits each handler declaration because [remote interceptor operations are asynchronous](/docs/zimic-interceptor/guides/ws/4-remote-websocket-interceptors.md#mocking-messages).
 
 For checks that a restriction cannot express, see [inspecting messages and connections](/docs/zimic-interceptor/guides/ws/5-declarative-assertions.mdx#inspecting-messages-and-connections).
 

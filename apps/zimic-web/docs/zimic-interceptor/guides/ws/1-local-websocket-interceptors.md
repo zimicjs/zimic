@@ -20,7 +20,7 @@ Local interceptors intercept only connections opened with `globalThis.WebSocket`
 
 :::info INFO: <span>WebSocket libraries in Node.js</span>
 
-Libraries that open their own sockets in Node.js, such as [`ws`](https://github.com/websockets/ws) and [`isomorphic-ws`](https://github.com/heineiuo/isomorphic-ws), connect directly to the network and are not intercepted by local interceptors. Use [remote interceptors](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md) to mock connections opened by these libraries.
+Libraries that open their own sockets in Node.js, such as [`ws`](https://github.com/websockets/ws) and [`isomorphic-ws`](https://github.com/heineiuo/isomorphic-ws), connect directly to the network and are not intercepted by local interceptors. Use [remote interceptors](/docs/zimic-interceptor/guides/ws/4-remote-websocket-interceptors.md) to mock connections opened by these libraries.
 
 :::
 
@@ -65,7 +65,7 @@ const interceptor = createWebSocketInterceptor<Schema>({
 });
 ```
 
-You can also set other options, such as how [unhandled messages](/docs/zimic-interceptor/guides/ws/7-unhandled-messages.md) should be treated. Refer to the [`createWebSocketInterceptor` API reference](/docs/zimic-interceptor/api/ws/1-create-websocket-interceptor.mdx) for more details.
+You can also set other options, such as how [unhandled messages](/docs/zimic-interceptor/guides/ws/8-unhandled-messages.md) should be treated. Refer to the [`createWebSocketInterceptor` API reference](/docs/zimic-interceptor/api/ws/1-create-websocket-interceptor.mdx) for more details.
 
 ## WebSocket interceptor lifecycle
 
@@ -117,7 +117,7 @@ afterAll(async () => {
 
 You can now use the interceptor to handle client messages and send mock server messages. All paths, messages, restrictions, and responses are typed by default based on the schema.
 
-Use [`interceptor.message()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptormessage) to create a [message handler](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx). To handle connections, use [`interceptor.connection()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorconnection), as described in [Using connections and server sends](/docs/zimic-interceptor/guides/ws/4-connections-and-sends.mdx).
+Use [`interceptor.message()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptormessage) to create a [message handler](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx). To handle connections, use [`interceptor.connection()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorconnection), as described in [Using connections and server sends](/docs/zimic-interceptor/guides/ws/3-connections-and-sends.mdx).
 
 ```ts
 test('example', () => {
@@ -136,6 +136,6 @@ test('example', () => {
 });
 ```
 
-Handler declarations, [`interceptor.clear()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorclear), and [`interceptor.checkTimes()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorchecktimes) are synchronous in local interceptors because they do not communicate with an external server. In [remote interceptors](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md#mocking-messages), they are asynchronous instead.
+Handler declarations, [`interceptor.clear()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorclear), and [`interceptor.checkTimes()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorchecktimes) are synchronous in local interceptors because they do not communicate with an external server. In [remote interceptors](/docs/zimic-interceptor/guides/ws/4-remote-websocket-interceptors.md#mocking-messages), they are asynchronous instead.
 
 For checks that a restriction cannot express, see [inspecting messages and connections](/docs/zimic-interceptor/guides/ws/5-declarative-assertions.mdx#inspecting-messages-and-connections).
