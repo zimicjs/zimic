@@ -208,7 +208,7 @@ type TypingMessage = { type: 'typing'; data: { username: string } };
 
 type ChatMessage = TextMessage | TypingMessage;
 
-export type ChatSchema = WebSocketSchema<{ '/chat': { message: ChatMessage } }>;
+export type ChatSchema = WebSocketSchema<{ '/': { message: ChatMessage } }>;
 ```
 
 ## Using the schema
@@ -225,7 +225,7 @@ import { WebSocketClient } from '@zimic/ws';
 
 import { ChatSchema } from './schema';
 
-const client = new WebSocketClient<ChatSchema>('wss://example.com/chat');
+const client = new WebSocketClient<ChatSchema>('wss://example.com');
 
 client.addEventListener('message', (event) => {
   const message = JSON.parse(event.data);

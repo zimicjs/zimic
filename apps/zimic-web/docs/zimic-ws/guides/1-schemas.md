@@ -19,29 +19,105 @@ type ChatMessage =
   | { type: 'typing'; data: { username: string } }
   | { type: 'presence'; data: { online: boolean } };
 
-interface Notification {
-  type: 'notification';
-  data: { id: string; read: boolean };
-}
-
 // Declaring the schema
 // highlight-next-line
 export type ChatSchema = WebSocketSchema<{
-  '/rooms/:roomId': {
+  '/': {
     message: ChatMessage;
-  };
-
-  '/notifications': {
-    message: Notification;
   };
 }>;
 ```
 
-This example contains two paths, `/rooms/:roomId` and `/notifications`, each with their own messages. Paths can also [declare their connections](#declaring-connections), such as required search params and subprotocols.
+This example declares the messages of the root path, `/`. Services with multiple endpoints can [declare more paths](#declaring-paths), and paths can [declare their connections](#declaring-connections), such as required search params and subprotocols.
+
+## Declaring messages
+
+Each path has a required `message` property, which defines the messages exchanged by the clients connected to that path. Declare messages sent in either direction as a union.
+
+```ts
+import { WebSocketSchema } from '@zimic/ws';
+
+type TextMessage = { type: 'message'; data: { text: string } };
+type TypingMessage = { type: 'typing'; data: { username: string } };
+
+type Schema = WebSocketSchema<{
+  '/': {
+    // highlight-next-line
+    message: TextMessage | TypingMessage;
+  };
+}>;
+```
+
+### Supported message data
+
+`message` accepts values compatible with native WebSocket message data:
+
+- JSON-compatible values
+- `string`
+- [`Blob`](https://developer.mozilla.org/docs/Web/API/Blob)
+- [`BufferSource`](https://developer.mozilla.org/docs/Web/API/BufferSource)
+
+Messages that are not strings or binary data are sent as JSON text. Top-level `null` is not a valid message.
+
+JSON-compatible messages are the most common choice when using Zimic with [`@zimic/interceptor`](/docs/zimic-interceptor/1-index.md), because they let handlers type parsed message objects.
+
+```ts
+import { WebSocketSchema } from '@zimic/ws';
+
+type Schema = WebSocketSchema<{
+  '/': {
+    // highlight-next-line
+    message: { type: 'upload'; data: { name: string } } | Blob;
+  };
+}>;
+```
+
+## Using schemas with clients
+
+Pass the schema as a type argument when creating a [`WebSocketClient`](/docs/zimic-ws/api/2-websocket-client.mdx). The schema types the messages the client sends and receives.
+
+```ts
+import { WebSocketClient } from '@zimic/ws';
+
+import { ChatSchema } from './schema';
+
+const client = new WebSocketClient<ChatSchema>('ws://localhost:3000');
+
+await client.open();
+
+client.send(JSON.stringify({ type: 'typing', data: { username: 'diego' } }));
+```
+
+:::tip TIP: <span>URLs are not checked</span>
+
+URLs are plain strings, so they are not checked against the schema.
+
+:::
+
+## Using schemas with servers
+
+Pass the same schema to [`WebSocketServer`](/docs/zimic-ws/api/3-websocket-server.mdx) to type clients accepted by the server.
+
+```ts
+import { createServer } from 'node:http';
+import { WebSocketServer } from '@zimic/ws/server';
+
+import { ChatSchema } from './schema';
+
+const httpServer = createServer();
+const server = new WebSocketServer<ChatSchema>({ httpServer });
+
+server.addEventListener('connection', (client) => {
+  client.send(JSON.stringify({ type: 'presence', data: { online: true } }));
+});
+
+httpServer.listen(3000, '127.0.0.1');
+await server.open();
+```
 
 ## Declaring paths
 
-At the root of the schema, you declare the paths of the service as keys, relative to its base URL.
+If your service accepts connections on more than one path, declare each path as a key at the root of the schema, relative to the base URL of the service.
 
 Path parameters start with a colon (`:`) followed by an identifier, such as `:roomId`. You can make a path parameter optional by suffixing it with a question mark (`?`), as in `:roomId?`.
 
@@ -88,47 +164,17 @@ In actual URLs, do not include the backslashes. They are only used to escape the
 
 :::
 
-## Declaring messages
+### Using paths with clients and servers
 
-Each path has a required `message` property, which defines the messages exchanged by the clients connected to that path. Declare messages sent in either direction as a union.
-
-```ts
-import { WebSocketSchema } from '@zimic/ws';
-
-type TextMessage = { type: 'message'; data: { text: string } };
-type TypingMessage = { type: 'typing'; data: { username: string } };
-
-type Schema = WebSocketSchema<{
-  '/rooms/:roomId': {
-    // highlight-next-line
-    message: TextMessage | TypingMessage;
-  };
-}>;
-```
-
-### Supported message data
-
-`message` accepts values compatible with native WebSocket message data:
-
-- JSON-compatible values
-- `string`
-- [`Blob`](https://developer.mozilla.org/docs/Web/API/Blob)
-- [`BufferSource`](https://developer.mozilla.org/docs/Web/API/BufferSource)
-
-Messages that are not strings or binary data are sent as JSON text. Top-level `null` is not a valid message.
-
-JSON-compatible messages are the most common choice when using Zimic with [`@zimic/interceptor`](/docs/zimic-interceptor/1-index.md), because they let handlers type parsed message objects.
+When a schema has multiple paths, pass the path a client connects to as the second type argument of `WebSocketClient`. The path types the messages the client sends and receives. Omitting it is a type error.
 
 ```ts
-import { WebSocketSchema } from '@zimic/ws';
+import { WebSocketClient } from '@zimic/ws';
 
-type Schema = WebSocketSchema<{
-  '/files': {
-    // highlight-next-line
-    message: { type: 'upload'; data: { name: string } } | Blob;
-  };
-}>;
+const client = new WebSocketClient<Schema, '/rooms/:roomId'>('ws://localhost:3000/rooms/1');
 ```
+
+A server accepts connections to any path of its schema, so its clients are typed with the messages of all paths.
 
 ## Declaring connections
 
@@ -141,16 +187,16 @@ Search parameters (query) of the connection URL are declared in the `searchParam
 ```ts
 import { WebSocketSchema } from '@zimic/ws';
 
-interface RoomSearchParams {
+interface SearchParams {
   token: string;
   limit?: `${number}`;
 }
 
 type Schema = WebSocketSchema<{
-  '/rooms/:roomId': {
+  '/': {
     connection: {
       // highlight-next-line
-      searchParams: RoomSearchParams;
+      searchParams: SearchParams;
     };
     message: { type: 'message'; data: { text: string } };
   };
@@ -165,7 +211,7 @@ The subprotocols that clients can request are declared in the `protocols` proper
 import { WebSocketSchema } from '@zimic/ws';
 
 type Schema = WebSocketSchema<{
-  '/rooms/:roomId': {
+  '/': {
     connection: {
       // highlight-next-line
       protocols: 'chat' | 'json';
@@ -173,47 +219,4 @@ type Schema = WebSocketSchema<{
     message: { type: 'message'; data: { text: string } };
   };
 }>;
-```
-
-## Using schemas with clients
-
-Pass the schema as a type argument when creating a [`WebSocketClient`](/docs/zimic-ws/api/2-websocket-client.mdx). The second type argument is the path the client connects to, which types the messages it sends and receives. It is optional if the schema has a single path. If the schema has multiple paths, omitting it is a type error.
-
-```ts
-import { WebSocketClient } from '@zimic/ws';
-
-import { ChatSchema } from './schema';
-
-const client = new WebSocketClient<ChatSchema, '/rooms/:roomId'>('ws://localhost:3000/rooms/1');
-
-await client.open();
-
-client.send(JSON.stringify({ type: 'typing', data: { username: 'diego' } }));
-```
-
-:::tip TIP: <span>URLs are not checked</span>
-
-URLs are plain strings, so they are not checked against the path type argument or the connection schema.
-
-:::
-
-## Using schemas with servers
-
-Pass the same schema to [`WebSocketServer`](/docs/zimic-ws/api/3-websocket-server.mdx) to type clients accepted by the server. A server accepts connections to any path of its schema, so its clients are typed with the messages of all paths.
-
-```ts
-import { createServer } from 'node:http';
-import { WebSocketServer } from '@zimic/ws/server';
-
-import { ChatSchema } from './schema';
-
-const httpServer = createServer();
-const server = new WebSocketServer<ChatSchema>({ httpServer });
-
-server.addEventListener('connection', (client) => {
-  client.send(JSON.stringify({ type: 'presence', data: { online: true } }));
-});
-
-httpServer.listen(3000, '127.0.0.1');
-await server.open();
 ```
