@@ -246,15 +246,13 @@ Make sure to keep the tokens directory private. Do not commit it to version cont
 Once the server is running, remote interceptors can use the `auth.token` option to provide a token.
 
 ```ts
-import { createWebSocketInterceptor, type WebSocketInterceptorAuthOptions } from '@zimic/interceptor/experimental/ws';
-
-const auth: WebSocketInterceptorAuthOptions = { token: '<token>' };
+import { createWebSocketInterceptor } from '@zimic/interceptor/experimental/ws';
 
 const interceptor = createWebSocketInterceptor<Schema>({
   type: 'remote',
   baseURL: 'ws://localhost:3000',
   // highlight-next-line
-  auth,
+  auth: { token: '<token>' },
 });
 ```
 

@@ -15,7 +15,9 @@ import { createServer } from 'node:http';
 import { WebSocketSchema } from '@zimic/ws';
 import { WebSocketServer } from '@zimic/ws/server';
 
-type Schema = WebSocketSchema<{ '/': { message: { type: 'message'; data: { text: string } } } }>;
+type Schema = WebSocketSchema<{
+  '/': { message: { type: 'message'; data: { text: string } } };
+}>;
 
 const httpServer = createServer();
 const server = new WebSocketServer<Schema>({ httpServer });

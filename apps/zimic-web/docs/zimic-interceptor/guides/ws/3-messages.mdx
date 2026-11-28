@@ -44,7 +44,10 @@ JSON messages are one of the most common ways to send data over WebSocket. To us
 ```ts title='schema.ts'
 import { WebSocketSchema } from '@zimic/ws';
 
-type ChatMessage = { type: 'message'; data: { text: string } } | { type: 'presence'; data: { online: boolean } };
+type TextMessage = { type: 'message'; data: { text: string } };
+type PresenceMessage = { type: 'presence'; data: { online: boolean } };
+
+type ChatMessage = TextMessage | PresenceMessage;
 
 type Schema = WebSocketSchema<{
   '/chat': {

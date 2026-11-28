@@ -13,7 +13,9 @@ Unlike a native `WebSocket`, a `WebSocketClient` created from a URL does not con
 ```ts
 import { WebSocketClient, WebSocketSchema } from '@zimic/ws';
 
-type Schema = WebSocketSchema<{ '/': { message: { type: 'ping'; data: { id: string } } } }>;
+type Schema = WebSocketSchema<{
+  '/': { message: { type: 'ping'; data: { id: string } } };
+}>;
 
 const client = new WebSocketClient<Schema>('ws://localhost:3000');
 

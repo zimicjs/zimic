@@ -11,10 +11,13 @@ Declares the schema of a WebSocket service.
 ```ts title='schema.ts'
 import { WebSocketSchema } from '@zimic/ws';
 
+type TextMessage = { type: 'message'; data: { text: string } };
+type TypingMessage = { type: 'typing'; data: { username: string } };
+
 type Schema = WebSocketSchema<{
   '/rooms/:roomId': {
     connection: { searchParams: { token: string }; protocols: 'chat' | 'json' };
-    message: { type: 'message'; data: { text: string } } | { type: 'typing'; data: { username: string } };
+    message: TextMessage | TypingMessage;
   };
 }>;
 ```
@@ -78,9 +81,10 @@ type WebSocketSchema.Message<MessageSchema>
 ```ts title='schema.ts'
 import { WebSocketSchema } from '@zimic/ws';
 
-type RoomMessage = WebSocketSchema.Message<
-  { type: 'message'; data: { text: string } } | { type: 'typing'; data: { username: string } }
->;
+type TextMessage = { type: 'message'; data: { text: string } };
+type TypingMessage = { type: 'typing'; data: { username: string } };
+
+type RoomMessage = WebSocketSchema.Message<TextMessage | TypingMessage>;
 
 type Schema = WebSocketSchema<{
   '/rooms/:roomId': {
@@ -290,7 +294,8 @@ type RoomMessage = WebSocketSchemaMessage<Schema, '/rooms/:roomId'>;
 // { type: 'message'; data: { text: string } }
 
 type Message = WebSocketSchemaMessage<Schema>;
-// { type: 'notification'; data: { id: string } } | { type: 'message'; data: { text: string } }
+// | { type: 'notification'; data: { id: string } }
+// | { type: 'message'; data: { text: string } }
 ```
 
 ## `WebSocketPathSchema`
@@ -395,7 +400,8 @@ type Schema = WebSocketSchema<{
   };
 }>;
 
-type RoomMessageData = WebSocketMessageData<WebSocketSchemaMessage<Schema, '/rooms/:roomId'>>;
+type RoomMessage = WebSocketSchemaMessage<Schema, '/rooms/:roomId'>;
+type RoomMessageData = WebSocketMessageData<RoomMessage>;
 ```
 
 ## `JSONStringified`

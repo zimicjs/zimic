@@ -95,10 +95,13 @@ Each path has a required `message` property, which defines the messages exchange
 ```ts
 import { WebSocketSchema } from '@zimic/ws';
 
+type TextMessage = { type: 'message'; data: { text: string } };
+type TypingMessage = { type: 'typing'; data: { username: string } };
+
 type Schema = WebSocketSchema<{
   '/rooms/:roomId': {
     // highlight-next-line
-    message: { type: 'message'; data: { text: string } } | { type: 'typing'; data: { username: string } };
+    message: TextMessage | TypingMessage;
   };
 }>;
 ```

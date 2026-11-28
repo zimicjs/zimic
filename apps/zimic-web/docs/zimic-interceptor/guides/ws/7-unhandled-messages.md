@@ -75,7 +75,8 @@ const interceptor = createWebSocketInterceptor<Schema>({
 
   // highlight-start
   async onUnhandledMessage(message) {
-    const isPing = typeof message === 'object' && 'type' in message && message.type === 'ping';
+    const hasType = typeof message === 'object' && 'type' in message;
+    const isPing = hasType && message.type === 'ping';
 
     // Ignore only unhandled heartbeats and log all other unhandled messages
     return { log: !isPing };

@@ -101,7 +101,8 @@ Then, pass `createSocketIOProtocol()` as the [`protocol`](/docs/zimic-intercepto
   <TabItem value="local" label="Local interceptor">
 
 ```ts
-import { createSocketIOProtocol, type SocketIOPollingSchema } from '@zimic/interceptor/experimental/ws/socket.io';
+import { createSocketIOProtocol } from '@zimic/interceptor/experimental/ws/socket.io';
+import type { SocketIOPollingSchema } from '@zimic/interceptor/experimental/ws/socket.io';
 import { createWebSocketInterceptor } from '@zimic/interceptor/experimental/ws';
 import { createHttpInterceptor } from '@zimic/interceptor/http';
 
@@ -124,7 +125,8 @@ const interceptor = createWebSocketInterceptor<Schema>({
   <TabItem value="remote" label="Remote interceptor">
 
 ```ts
-import { createSocketIOProtocol, type SocketIOPollingSchema } from '@zimic/interceptor/experimental/ws/socket.io';
+import { createSocketIOProtocol } from '@zimic/interceptor/experimental/ws/socket.io';
+import type { SocketIOPollingSchema } from '@zimic/interceptor/experimental/ws/socket.io';
 import { createWebSocketInterceptor } from '@zimic/interceptor/experimental/ws';
 import { createHttpInterceptor } from '@zimic/interceptor/http';
 

@@ -161,8 +161,10 @@ Use [`interceptor.server.send()`](/docs/zimic-interceptor/api/ws/2-websocket-int
 // highlight-next-line
 interceptor.server.send({ type: 'presence', data: { online: true } });
 
-// highlight-next-line
-interceptor.server.send({ type: 'presence', data: { online: false } }, { to: interceptor.clients.slice(0, 2) });
+// highlight-start
+const clients = interceptor.clients.slice(0, 2);
+interceptor.server.send({ type: 'presence', data: { online: false } }, { to: clients });
+// highlight-end
 ```
 
 To send to a single client, you can also use [`client.send()`](/docs/zimic-interceptor/api/ws/5-websocket-interceptor-client.mdx#clientsend), such as in an effect with the [`sender`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlereffect) of a message.

@@ -203,7 +203,10 @@ Declare a [`WebSocketSchema`](/docs/zimic-ws/api/1-websocket-schema.md) with the
 ```ts title='schema.ts'
 import { WebSocketSchema } from '@zimic/ws';
 
-type ChatMessage = { type: 'message'; data: { text: string } } | { type: 'typing'; data: { username: string } };
+type TextMessage = { type: 'message'; data: { text: string } };
+type TypingMessage = { type: 'typing'; data: { username: string } };
+
+type ChatMessage = TextMessage | TypingMessage;
 
 export type ChatSchema = WebSocketSchema<{ '/chat': { message: ChatMessage } }>;
 ```

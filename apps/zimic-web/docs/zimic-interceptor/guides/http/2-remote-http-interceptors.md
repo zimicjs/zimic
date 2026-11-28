@@ -249,15 +249,13 @@ Make sure to keep the tokens directory private. Do not commit it to version cont
 Once the server is running, remote interceptors can use the `auth.token` option to provide a token.
 
 ```ts
-import { createHttpInterceptor, type HttpInterceptorAuthOptions } from '@zimic/interceptor/http';
-
-const auth: HttpInterceptorAuthOptions = { token: '<token>' };
+import { createHttpInterceptor } from '@zimic/interceptor/http';
 
 const interceptor = createHttpInterceptor<Schema>({
   type: 'remote',
   baseURL: 'http://localhost:3000',
   // highlight-next-line
-  auth,
+  auth: { token: '<token>' },
 });
 ```
 

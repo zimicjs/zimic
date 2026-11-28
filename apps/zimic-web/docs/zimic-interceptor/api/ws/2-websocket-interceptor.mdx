@@ -289,7 +289,8 @@ interceptor.server.send({ type: 'presence', data: { online: true } });
 Omitting the second argument broadcasts to all clients in [`interceptor.clients`](#interceptorclients). Connections still being decided by [connection handlers](#declaring-connection-handlers) do not receive broadcasts. To send to a selected client or subset, pass them in `options.to`:
 
 ```ts
-interceptor.server.send({ type: 'presence', data: { online: true } }, { to: interceptor.clients.slice(0, 2) });
+const clients = interceptor.clients.slice(0, 2);
+interceptor.server.send({ type: 'presence', data: { online: true } }, { to: clients });
 ```
 
 **Arguments**:

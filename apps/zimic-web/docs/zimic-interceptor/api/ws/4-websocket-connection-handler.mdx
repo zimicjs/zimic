@@ -141,10 +141,15 @@ await handler.with((request) => matchesRequest);
 interceptor.connection('/rooms/:roomId').with({ protocols: ['chat'] });
 
 // Matches only connections requesting exactly ['chat', 'json'], in this order
-interceptor.connection('/rooms/:roomId').with({ protocols: ['chat', 'json'], exact: true });
+interceptor.connection('/rooms/:roomId').with({
+  protocols: ['chat', 'json'],
+  exact: true,
+});
 
 // Matches connections to rooms with a numeric id
-interceptor.connection('/rooms/:roomId').with((request) => /^\d+$/.test(request.pathParams.roomId));
+interceptor.connection('/rooms/:roomId').with((request) => {
+  return /^\d+$/.test(request.pathParams.roomId);
+});
 ```
 
   </TabItem>
@@ -156,10 +161,15 @@ interceptor.connection('/rooms/:roomId').with((request) => /^\d+$/.test(request.
 await interceptor.connection('/rooms/:roomId').with({ protocols: ['chat'] });
 
 // Matches only connections requesting exactly ['chat', 'json'], in this order
-await interceptor.connection('/rooms/:roomId').with({ protocols: ['chat', 'json'], exact: true });
+await interceptor.connection('/rooms/:roomId').with({
+  protocols: ['chat', 'json'],
+  exact: true,
+});
 
 // Matches connections to rooms with a numeric id
-await interceptor.connection('/rooms/:roomId').with((request) => /^\d+$/.test(request.pathParams.roomId));
+await interceptor.connection('/rooms/:roomId').with((request) => {
+  return /^\d+$/.test(request.pathParams.roomId);
+});
 ```
 
   </TabItem>
@@ -276,9 +286,10 @@ If the interceptor is local, the response declaration is immediately applied to 
 
 ```ts
 // Rejects connections without a valid token
-interceptor
-  .connection('/rooms/:roomId')
-  .respond((request) => ({ action: request.searchParams.get('token') === 'valid' ? 'accept' : 'reject' }));
+interceptor.connection('/rooms/:roomId').respond((request) => {
+  const isValid = request.searchParams.get('token') === 'valid';
+  return { action: isValid ? 'accept' : 'reject' };
+});
 ```
 
   </TabItem>
@@ -287,9 +298,10 @@ interceptor
 
 ```ts
 // Rejects connections without a valid token
-await interceptor
-  .connection('/rooms/:roomId')
-  .respond((request) => ({ action: request.searchParams.get('token') === 'valid' ? 'accept' : 'reject' }));
+await interceptor.connection('/rooms/:roomId').respond((request) => {
+  const isValid = request.searchParams.get('token') === 'valid';
+  return { action: isValid ? 'accept' : 'reject' };
+});
 ```
 
   </TabItem>

@@ -125,7 +125,8 @@ await handler.with((message) => matchesMessage);
   <TabItem value="local" label="Local interceptor">
 
 ```ts
-// Matches any message with type 'message', such as { type: 'message', data: { text: 'hello' } }
+// Matches any message with type 'message',
+// such as { type: 'message', data: { text: 'hello' } }
 interceptor
   .message('/rooms/:roomId')
   .with({ type: 'message' })
@@ -143,7 +144,8 @@ interceptor
   <TabItem value="remote" label="Remote interceptor">
 
 ```ts
-// Matches any message with type 'message', such as { type: 'message', data: { text: 'hello' } }
+// Matches any message with type 'message',
+// such as { type: 'message', data: { text: 'hello' } }
 await interceptor
   .message('/rooms/:roomId')
   .with({ type: 'message' })
