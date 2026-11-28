@@ -413,7 +413,7 @@ A common strategy is to call [`interceptor.checkTimes()`](/docs/zimic-intercepto
 
 ```ts
 afterEach(() => {
-  //  highlight-next-line
+  // highlight-next-line
   interceptor.checkTimes();
 });
 ```
@@ -424,7 +424,7 @@ afterEach(() => {
 
 ```ts
 afterEach(async () => {
-  //  highlight-next-line
+  // highlight-next-line
   await interceptor.checkTimes();
 });
 ```

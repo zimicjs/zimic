@@ -151,7 +151,7 @@ When using an interceptor in tests, it's important to clear it between tests to 
 
 ```ts
 beforeEach(async () => {
-  //  highlight-next-line
+  // highlight-next-line
   await interceptor.clear();
 });
 ```
@@ -162,7 +162,7 @@ After each test, you can check if your application has made all of the expected 
 
 ```ts
 afterEach(async () => {
-  //  highlight-next-line
+  // highlight-next-line
   await interceptor.checkTimes();
 });
 ```
@@ -173,7 +173,7 @@ After the interceptor is no longer needed, such as at the end of your test suite
 
 ```ts
 afterAll(async () => {
-  //  highlight-next-line
+  // highlight-next-line
   await interceptor.stop();
 });
 ```
@@ -186,7 +186,7 @@ You can now use the interceptor to handle requests and return mock responses. Al
 test('example', async () => {
   const users: User[] = [{ username: 'me' }];
 
-  //  highlight-start
+  // highlight-start
   await interceptor
     .get('/users')
     .with({
@@ -198,7 +198,7 @@ test('example', async () => {
       body: users,
     })
     .times(1);
-  //  highlight-end
+  // highlight-end
 
   // Run the application and make requests...
 });

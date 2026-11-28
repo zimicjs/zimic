@@ -425,7 +425,7 @@ You can now use the interceptor to handle requests and return mock responses. Al
 test('example', () => {
   const users: User[] = [{ username: 'me' }];
 
-  //  highlight-start
+  // highlight-start
   interceptor
     .get('/users')
     .with({
@@ -437,7 +437,7 @@ test('example', () => {
       body: users,
     })
     .times(1);
-  //  highlight-end
+  // highlight-end
 
   // Run the application and make requests...
 });
@@ -451,7 +451,7 @@ test('example', () => {
 test('example', async () => {
   const users: User[] = [{ username: 'me' }];
 
-  //  highlight-start
+  // highlight-start
   await interceptor
     .get('/users')
     .with({
@@ -463,7 +463,7 @@ test('example', async () => {
       body: users,
     })
     .times(1);
-  //  highlight-end
+  // highlight-end
 
   // Run the application and make requests...
 });
@@ -720,7 +720,7 @@ Use [`interceptor.connection()`](/docs/zimic-interceptor/api/ws/2-websocket-inte
 
 ```ts
 test('example', () => {
-  //  highlight-start
+  // highlight-start
   interceptor.connection('/chat').respond({ action: 'accept' }).times(1);
 
   interceptor
@@ -731,7 +731,7 @@ test('example', () => {
       data: { online: message.data.text.length > 0 },
     }))
     .times(1);
-  //  highlight-end
+  // highlight-end
 
   // Run the application, open connections, and send messages...
 });
@@ -743,7 +743,7 @@ test('example', () => {
 
 ```ts
 test('example', async () => {
-  //  highlight-start
+  // highlight-start
   await interceptor.connection('/chat').respond({ action: 'accept' }).times(1);
 
   await interceptor
@@ -754,7 +754,7 @@ test('example', async () => {
       data: { online: message.data.text.length > 0 },
     }))
     .times(1);
-  //  highlight-end
+  // highlight-end
 
   // Run the application, open connections, and send messages...
 });
