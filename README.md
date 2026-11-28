@@ -142,7 +142,7 @@ A type-safe interceptor library for handling and mocking HTTP requests in develo
 
 > [!TIP]
 >
-> `@zimic/fetch` and `@zimic/interceptor` work best together, providing a seamless and type-safe experience for making and mocking HTTP requests. With that in mind, it's perfectly possible to use `@zimic/interceptor` with any HTTP client implementation, or `@zimic/fetch` with any HTTP mocking library. See our [`@zimic/fetch` testing guide](https://zimic.dev/docs/fetch/guides/testing#zimicinterceptor) for more information.
+> `@zimic/fetch`, `@zimic/ws`, and `@zimic/interceptor` work best together, providing a seamless and type-safe experience for making and mocking HTTP requests and WebSocket connections. With that in mind, it's perfectly possible to use `@zimic/interceptor` with any HTTP or WebSocket client implementation, or `@zimic/fetch` and `@zimic/ws` with any mocking library. See our [`@zimic/fetch` testing guide](https://zimic.dev/docs/fetch/guides/testing#zimicinterceptor) and [WebSocket interceptor testing guide](https://zimic.dev/docs/interceptor/guides/ws/testing) for more information.
 
 ## Examples
 
