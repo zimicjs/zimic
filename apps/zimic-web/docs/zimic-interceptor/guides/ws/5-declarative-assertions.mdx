@@ -340,14 +340,15 @@ If the application sends more messages than expected, they may be handled by the
   <TabItem value="local" label="Local interceptor">
 
 ```ts
-interceptor.connection('/').times(1); // Expect exactly one connection
-
 interceptor
   .message('/')
   .with({ type: 'message' })
   .respond({ type: 'presence', data: { online: true } })
   // highlight-next-line
   .times(1, 3); // Expect from one to three messages
+
+// highlight-next-line
+interceptor.connection('/').times(1); // Expect exactly one connection
 ```
 
   </TabItem>
@@ -355,14 +356,15 @@ interceptor
   <TabItem value="remote" label="Remote interceptor">
 
 ```ts
-await interceptor.connection('/').times(1); // Expect exactly one connection
-
 await interceptor
   .message('/')
   .with({ type: 'message' })
   .respond({ type: 'presence', data: { online: true } })
   // highlight-next-line
   .times(1, 3); // Expect from one to three messages
+
+// highlight-next-line
+await interceptor.connection('/').times(1); // Expect exactly one connection
 ```
 
   </TabItem>

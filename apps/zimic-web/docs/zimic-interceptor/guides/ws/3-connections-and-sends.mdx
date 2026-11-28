@@ -38,9 +38,9 @@ type Schema = WebSocketSchema<{
 
 ## Handling connections
 
-Connection attempts are handled by [connection handlers](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx), created with [`interceptor.connection()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorconnection). Connection handlers can restrict which connections they match, delay the handshake, accept or reject the connection, and run an effect when it opens.
+Interceptors accept connections by default, so mocking messages does not require a connection handler. Declare [connection handlers](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx) with [`interceptor.connection()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorconnection) only when you need to inspect, validate, accept, or reject specific connections, or to act on clients when they connect.
 
-A handler without a response accepts the connection, and a connection that matches no handler is also accepted. Learn more about how handlers are matched in [declaring connection handlers](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#declaring-connection-handlers).
+Connection handlers can restrict which connections they match, delay the handshake, accept or reject the connection, and run an effect when it opens. A handler without a response accepts the connection. Learn more about how handlers are matched in [declaring connection handlers](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#declaring-connection-handlers).
 
 ### Running effects on connection
 
