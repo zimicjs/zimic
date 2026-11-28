@@ -56,6 +56,8 @@ With Zimic, all requests, paths, parameters, and responses are type-checked usin
 
 Since the schema is centralized and easy to understand, migrating to a new API version can be as simple as updating it and refactoring which parts of the codebase start reporting type errors. The schema can also type and validate your [network mocks](/docs/zimic-interceptor/1-index.md) during testing, ensuring that your application, your tests, and your mocks are fully typed _by default_ and in sync with the API.
 
+[`@zimic/ws`](/docs/zimic-ws/1-index.md) applies the same idea to WebSocket services, with a [schema](/docs/zimic-ws/guides/1-schemas.md) that types the messages of your clients, servers, and mocks.
+
 ## Highlights
 
 - :zap: **TypeScript-first**
