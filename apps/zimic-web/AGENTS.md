@@ -16,7 +16,7 @@ The [zimic.dev](https://zimic.dev) documentation website, built with Docusaurus.
 - Present the common case first. Use the root path `'/'` and a minimal schema in examples, and introduce paths, connections, restrictions, and other options only in the sections or pages about them.
 - Integrate new capabilities into the existing narrative instead of appending sections or notes.
 - Document each rule on one page and link to it from others. State runtime requirements only on the getting started page.
-- Keep core behavior in body text. Use admonitions only for skippable prerequisites, warnings, or tips.
+- Keep core behavior in body text. Use admonitions only for skippable prerequisites, warnings, or tips. Use `info` for facts and `tip` for optional advice.
 - Leave out implementation details users cannot act on. Do not mention internal dependencies, such as the `ws` package behind `WebSocketServer`. Name a library only when users may use it themselves.
 - Write one rule per sentence, without semicolons or colon-joined clauses. Keep example lists short.
 - Make code examples type-check against the schema on the same page, and match URLs to the schema paths.
@@ -37,7 +37,7 @@ Counterparts:
 - `@zimic/http` and `@zimic/ws`: the schemas guides and the schema API pages.
 - HTTP and WebSocket interceptors: the two halves of `zimic-interceptor/2-getting-started.mdx`, the guides in `guides/http` and `guides/ws`, and the pages in `api/http` and `api/ws`.
   - The local, remote, declarative assertions, testing, declarative delays, and unhandled requests or messages guides correspond directly.
-  - The headers, search params, path params, and bodies guides correspond to the messages and the connections and sends guides.
+  - The headers, search params, path params, and bodies guides correspond to the messages and the connections guides.
   - The typegen guide is HTTP-only, and the Socket.IO guide is WebSocket-only.
   - The HTTP request handler page corresponds to both the message handler and the connection handler pages.
 - Tabs: reuse the shared `groupId` values, such as `runtime-environments`, `typescript-version`, `package-managers`, and `zimic-http-interceptor-type` or `zimic-websocket-interceptor-type`, so a reader's selection carries across pages.
