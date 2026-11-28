@@ -46,7 +46,7 @@
 
 - :zap: **Typed clients**
 
-  Open typed [`WebSocketClient`](https://zimic.dev/docs/ws/api/websocket-client) connections, compatible with the native `WebSocket`.
+  Open typed connections with [`WebSocketClient`](https://zimic.dev/docs/ws/api/websocket-client), a [`WebSocket`-like](https://developer.mozilla.org/docs/Web/API/WebSocket) client.
 
 - :satellite: **Typed servers**
 

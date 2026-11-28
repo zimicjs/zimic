@@ -132,7 +132,7 @@ A minimal and type-safe WebSocket client and server.
 
 - :zap: **Typed clients**
 
-  Open typed [`WebSocketClient`](/docs/zimic-ws/api/2-websocket-client.mdx) connections, compatible with the native `WebSocket`.
+  Open typed connections with [`WebSocketClient`](/docs/zimic-ws/api/2-websocket-client.mdx), a [`WebSocket`-like](https://developer.mozilla.org/docs/Web/API/WebSocket) client.
 
 - :satellite: **Typed servers**
 
