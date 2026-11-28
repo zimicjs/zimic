@@ -315,7 +315,7 @@ Messages sent with `interceptor.server.send()` are delivered to connected client
 
 ## `interceptor.clients`
 
-The clients connected to the interceptor, one for each accepted connection it holds. Connections still being decided by [connection handlers](#declaring-connection-handlers) and rejected connections are not listed. The clients are typed with the messages of all paths in the schema.
+The clients connected to the interceptor, one for each accepted connection it holds. Connections still being decided by [connection handlers](#declaring-connection-handlers) and rejected connections are not listed. The clients are typed with the messages of the schema.
 
 **Type**: `readonly WebSocketInterceptorClient<Schema>[]`
 
