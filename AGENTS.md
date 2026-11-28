@@ -81,6 +81,10 @@ Prefer targeted checks over full-workspace runs.
 
 After editing a shared package, rebuild it before exercising services that depend on it. Never edit generated build output directly.
 
+## Commits
+
+- Commit messages follow the conventional commits rules in `.commitlintrc.json`, with body lines of at most 100 characters.
+
 ## Issues
 
 - File bug issues with the sections of `.github/ISSUE_TEMPLATE/bug-report.yaml` in order, with System information from its `envinfo` command and a reproduction that was run against a published version.
