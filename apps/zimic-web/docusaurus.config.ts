@@ -293,7 +293,7 @@ const config: Docusaurus.Config = {
               to: 'docs/examples',
             },
             {
-              label: 'Coding agents',
+              label: 'Agents',
               to: 'docs/agents',
             },
             {
