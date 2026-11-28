@@ -70,7 +70,7 @@ const interceptor = createHttpInterceptor<Schema>({
 });
 ```
 
-## How unhandled requests are handled
+## When a request is unhandled
 
 A request is tried against the handlers of all running interceptors whose [base URL matches](/docs/zimic-interceptor/api/http/1-create-http-interceptor.mdx) the request URL, from the **last** handler created to the first, regardless of the order in which the interceptors started or the paths of the handlers. The first handler that matches the request handles it. If a handler throws an error while creating the response, the error is logged, the request is unhandled, and older handlers are not tried.
 
