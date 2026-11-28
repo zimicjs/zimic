@@ -178,7 +178,7 @@ A server accepts connections to any path of its schema, so its clients are typed
 
 ## Declaring connections
 
-Each path can have a `connection` property, which defines the handshake of the connections to that path.
+Each path can have a `connection` property, which defines the handshake of the connections to that path. Declare it when clients send data while connecting, such as an authentication token or filters in the search params, or subprotocols that select a message format or carry credentials. Browsers cannot set custom headers on WebSocket connections, so these are the common places for such data.
 
 ### Declaring connections with search params
 
