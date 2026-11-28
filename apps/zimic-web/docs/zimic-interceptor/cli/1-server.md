@@ -6,7 +6,7 @@ slug: /interceptor/cli/server
 
 # `zimic-interceptor server`
 
-`zimic-interceptor server` contains commands to manage [interceptor servers](/docs/zimic-interceptor/api/server/2-interceptor-server.md), which handle HTTP requests and WebSocket connections for remote interceptors.
+`zimic-interceptor server` contains commands to manage [interceptor servers](/docs/zimic-interceptor/api/server/2-interceptor-server.md), which handle HTTP requests and WebSocket connections for remote interceptors. One server can serve all of your [remote HTTP and WebSocket interceptors](/docs/zimic-interceptor/api/server/2-interceptor-server.md) at the same time.
 
 ```
 zimic-interceptor server

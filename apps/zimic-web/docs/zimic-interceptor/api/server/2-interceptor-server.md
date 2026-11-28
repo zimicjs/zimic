@@ -8,6 +8,8 @@ slug: /interceptor/api/interceptor-server
 
 An interceptor server handles HTTP requests and WebSocket connections in combination with [remote HTTP interceptors](/docs/zimic-interceptor/guides/http/6-remote-http-interceptors.md) and [remote WebSocket interceptors](/docs/zimic-interceptor/guides/ws/4-remote-websocket-interceptors.md). These interceptors declare the responses and messages the server should send. Interceptor servers and remote interceptors communicate with [remote-procedure calls](https://en.wikipedia.org/wiki/Remote_procedure_call) (RPC) over [WebSocket](https://developer.mozilla.org/docs/Web/API/WebSockets_API).
 
+A single interceptor server can serve any number of remote interceptors, including HTTP and WebSocket interceptors at the same time, so you do not need a separate server for each protocol. Point the base URL of each interceptor to the same server, such as `http://localhost:4000` for HTTP interceptors and `ws://localhost:4000` for WebSocket interceptors.
+
 :::info NOTE: <span>Interceptor servers in development and testing</span>
 
 Interceptor servers are development and test tools. Do not use them as production application servers.
