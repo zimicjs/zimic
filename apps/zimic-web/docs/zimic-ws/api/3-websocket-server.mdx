@@ -6,7 +6,7 @@ slug: /ws/api/websocket-server
 
 # `WebSocketServer`
 
-A typed WebSocket server attached to an existing Node.js HTTP or HTTPS server, based on the `WebSocketServer` of the [`ws`](https://github.com/websockets/ws) package. Available in Node.js from `@zimic/ws/server`.
+A typed WebSocket server attached to an existing Node.js HTTP or HTTPS server. Available in Node.js from `@zimic/ws/server`.
 
 ```ts
 import { createServer } from 'node:http';
@@ -127,10 +127,6 @@ server.addEventListener('connection', (client, request) => {
   client.send(JSON.stringify({ type: 'message', data: { text: 'Welcome!' } }));
 });
 ```
-
-**Related**:
-
-- [`ws` `WebSocketServer` events](https://github.com/websockets/ws/blob/master/doc/ws.md#class-websocketserver)
 
 ## `server.removeEventListener()`
 
