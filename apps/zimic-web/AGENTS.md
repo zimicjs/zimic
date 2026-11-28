@@ -5,7 +5,6 @@ The [zimic.dev](https://zimic.dev) documentation website, built with Docusaurus.
 - Package docs live in `docs/zimic-<package>`, split into an index, a getting-started page, and `api`, `guides`, and `cli` directories as the package needs. The numeric file prefix sets the sidebar order.
 - Each page sets `title: <Name> | @zimic/<package>`, `sidebar_label`, and a `slug` that defines its route under `/docs`. Package JSDoc links depend on slugs and headings (see "Public JSDoc" in the root `AGENTS.md`).
 - Register a new package's docs in the sidebars of `src/config/sidebars.ts` and in the navbar and footer of `docusaurus.config.ts`.
-- Keep the docs for analogous APIs parallel, such as HTTP and WebSocket interceptors (see `packages/zimic-interceptor/AGENTS.md`).
 - The build fails on broken internal links and anchors. Run the `build` script after changing routes, headings, or links.
 - Context7 indexes only `docs`, as set by `folders` in the root `context7.json`. Update `folders` when docs move elsewhere, and keep its `rules` in sync with the docs (see "Published artifacts" in the root `AGENTS.md`).
 
@@ -16,9 +15,35 @@ The [zimic.dev](https://zimic.dev) documentation website, built with Docusaurus.
 - Use "interceptor server" only for `InterceptorServer` and the `zimic-interceptor server` CLI. Call `interceptor.server` a server handle.
 - Present the common case first. Use the root path `'/'` and a minimal schema in examples, and introduce paths, connections, restrictions, and other options only in the sections or pages about them.
 - Integrate new capabilities into the existing narrative instead of appending sections or notes.
-- Mirror the analogous pages between packages and protocols.
 - Document each rule on one page and link to it from others. State runtime requirements only on the getting started page.
 - Keep core behavior in body text. Use admonitions only for skippable prerequisites, warnings, or tips.
 - Leave out implementation details users cannot act on. Do not mention internal dependencies, such as the `ws` package behind `WebSocketServer`. Name a library only when users may use it themselves.
 - Write one rule per sentence, without semicolons or colon-joined clauses. Keep example lists short.
 - Make code examples type-check against the schema on the same page, and match URLs to the schema paths.
+
+## Page parity
+
+Analogous pages share their layout, teaching strategy, and level of detail. Keep these consistent between counterparts:
+
+- Section order and headings. Translate headings by swapping only protocol or package nouns, such as `requests` and `messages`, or `HTTP` and `WebSocket`.
+- Example shape, including schema size, variable names, tabs, and highlighted lines.
+- Admonition types, titles, and placement.
+- The depth of explanation for each shared concept.
+
+Counterparts:
+
+- Package pages: the index, getting started, guides, and API of each package. Getting started pages share the requirements, installation, first usage, and next steps sections, and the coding agents tip.
+- Package descriptions: the highlight bullets of a package use the same text in the root `README.md`, the package `README.md`, `docs/zimic/1-index/index.md`, and the package index page.
+- `@zimic/http` and `@zimic/ws`: the schemas guides and the schema API pages.
+- HTTP and WebSocket interceptors: the two halves of `zimic-interceptor/2-getting-started.mdx`, the guides in `guides/http` and `guides/ws`, and the pages in `api/http` and `api/ws`.
+  - The local, remote, declarative assertions, testing, declarative delays, and unhandled requests or messages guides correspond directly.
+  - The headers, search params, path params, and bodies guides correspond to the messages and the connections and sends guides.
+  - The typegen guide is HTTP-only, and the Socket.IO guide is WebSocket-only.
+  - The HTTP request handler page corresponds to both the message handler and the connection handler pages.
+- Tabs: reuse the shared `groupId` values, such as `runtime-environments`, `typescript-version`, `package-managers`, and `zimic-http-interceptor-type` or `zimic-websocket-interceptor-type`, so a reader's selection carries across pages.
+
+When adding or changing a page or section:
+
+- Compare it with each counterpart in both directions. Apply each change that fits a counterpart in the same change.
+- Diverge only for a protocol or package reason, such as WebSocket connections being long-lived and bidirectional. Put protocol-only material in its own section or page, such as connections or Socket.IO, instead of growing a shared section.
+- When counterparts differ without such a reason, fix the one that breaks the writing style rules. Otherwise, follow the HTTP page.
