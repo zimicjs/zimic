@@ -17,22 +17,6 @@ WebSocket interceptors are available from `@zimic/interceptor/experimental/ws`. 
 
 [Messages](https://developer.mozilla.org/docs/Web/API/WebSocket/message_event) are the data exchanged by clients and servers over a WebSocket connection. Each message is sent as a text frame or a binary frame. Text frames commonly carry JSON, whereas binary frames carry raw bytes, such as images and files.
 
-## Default message parsing
-
-WebSocket frames have no `content-type` header, so `@zimic/interceptor` parses client messages based on their frame type and content:
-
-| Frame | Parsed as |
-| --- | --- |
-| Text with a JSON object or array | `JSON` (object or array) |
-| Text (others) | `string` |
-| Binary | [`ArrayBuffer`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/ArrayBuffer) |
-
-Messages are parsed before matching restrictions, running callbacks, or saving them. Unlike HTTP bodies without a `content-type`, which are parsed as any JSON value, text frames are parsed only if they contain a JSON object or array. Other text frames stay strings, including top-level JSON numbers, booleans, `null`, and strings. Binary frames arrive as `ArrayBuffer`, whether the client sent a `Blob`, an `ArrayBuffer`, or an `ArrayBufferView`.
-
-Local and remote interceptors parse messages in the same way. In remote interceptors, each message keeps its frame type through the [interceptor server](/docs/zimic-interceptor/cli/1-server.md).
-
-A text frame such as `'{"type":"message"}'` reaches handlers as `{ type: 'message' }`, even if the schema declares the message as a string. Avoid JSON object or array text in messages that must remain strings.
-
 ## Using client messages
 
 Client messages are declared in your [schema](/docs/zimic-ws/guides/1-schemas.md#declaring-messages) using the `message` property of each path. Then, they will be available as the parsed message data, such as in [`handler.with()`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlerwith), [`handler.effect()`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlereffect), [computed responses](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlerrespond), and [saved messages](/docs/zimic-interceptor/guides/ws/5-declarative-assertions.mdx#inspecting-messages-and-connections).
@@ -57,7 +41,7 @@ type Schema = WebSocketSchema<{
 }>;
 ```
 
-Static restrictions match JSON messages containing the declared properties and values, or only equal messages with `exact: true`.
+Static restrictions match JSON messages containing the declared properties and values.
 
 <Tabs groupId="zimic-websocket-interceptor-type">
   <TabItem value="local" label="Local interceptor">
@@ -306,3 +290,17 @@ await interceptor
 
   </TabItem>
 </Tabs>
+
+## Default message parsing
+
+WebSocket frames have no `content-type` header, so `@zimic/interceptor` parses client messages based on their frame type and content:
+
+| Frame | Parsed as |
+| --- | --- |
+| Text with a JSON object or array | `JSON` (object or array) |
+| Text (others) | `string` |
+| Binary | [`ArrayBuffer`](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/ArrayBuffer) |
+
+Messages are parsed before matching restrictions, running callbacks, or saving them. Unlike HTTP bodies without a `content-type`, which are parsed as any JSON value, text frames are parsed only if they contain a JSON object or array. Other text frames stay strings, including top-level JSON numbers, booleans, `null`, and strings. Binary frames arrive as `ArrayBuffer`, whether the client sent a `Blob`, an `ArrayBuffer`, or an `ArrayBufferView`.
+
+A text frame such as `'{"type":"message"}'` reaches handlers as `{ type: 'message' }`, even if the schema declares the message as a string. Avoid JSON object or array text in messages that must remain strings.
