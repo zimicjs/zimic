@@ -36,12 +36,12 @@ type WebSocketSchema.Path<PathSchema>
 ```ts title='schema.ts'
 import { WebSocketSchema } from '@zimic/ws';
 
-type RoomPath = WebSocketSchema.Path<{
+type ChatPath = WebSocketSchema.Path<{
   message: { type: 'message'; data: { text: string } };
 }>;
 
 type Schema = WebSocketSchema<{
-  '/rooms/:roomId': RoomPath;
+  '/': ChatPath;
 }>;
 ```
 
@@ -56,14 +56,14 @@ type WebSocketSchema.Connection<ConnectionSchema>
 ```ts title='schema.ts'
 import { WebSocketSchema } from '@zimic/ws';
 
-type RoomConnection = WebSocketSchema.Connection<{
+type ChatConnection = WebSocketSchema.Connection<{
   searchParams: { token: string };
   protocols: 'chat' | 'json';
 }>;
 
 type Schema = WebSocketSchema<{
-  '/rooms/:roomId': {
-    connection: RoomConnection;
+  '/': {
+    connection: ChatConnection;
     message: { type: 'message'; data: { text: string } };
   };
 }>;
@@ -83,11 +83,11 @@ import { WebSocketSchema } from '@zimic/ws';
 type TextMessage = { type: 'message'; data: { text: string } };
 type TypingMessage = { type: 'typing'; data: { username: string } };
 
-type RoomMessage = WebSocketSchema.Message<TextMessage | TypingMessage>;
+type ChatMessage = WebSocketSchema.Message<TextMessage | TypingMessage>;
 
 type Schema = WebSocketSchema<{
-  '/rooms/:roomId': {
-    message: RoomMessage;
+  '/': {
+    message: ChatMessage;
   };
 }>;
 ```
@@ -103,14 +103,14 @@ type WebSocketSchema.SearchParams<SearchParamsSchema>
 ```ts title='schema.ts'
 import { WebSocketSchema } from '@zimic/ws';
 
-type RoomSearchParams = WebSocketSchema.SearchParams<{
+type ChatSearchParams = WebSocketSchema.SearchParams<{
   token: string;
   limit?: `${number}`;
 }>;
 
 type Schema = WebSocketSchema<{
-  '/rooms/:roomId': {
-    connection: { searchParams: RoomSearchParams };
+  '/': {
+    connection: { searchParams: ChatSearchParams };
     message: { type: 'message'; data: { text: string } };
   };
 }>;
@@ -339,13 +339,13 @@ type WebSocketConnectionSearchParamsSchema<PathSchema>
 import { WebSocketConnectionSearchParamsSchema, WebSocketSchema } from '@zimic/ws';
 
 type Schema = WebSocketSchema<{
-  '/rooms/:roomId': {
+  '/': {
     connection: { searchParams: { token: string } };
     message: { type: 'message'; data: { text: string } };
   };
 }>;
 
-type RoomSearchParams = WebSocketConnectionSearchParamsSchema<Schema['/rooms/:roomId']>;
+type SearchParams = WebSocketConnectionSearchParamsSchema<Schema['/']>;
 // { token: string }
 ```
 
@@ -361,13 +361,13 @@ type WebSocketConnectionProtocolSchema<PathSchema>
 import { WebSocketConnectionProtocolSchema, WebSocketSchema } from '@zimic/ws';
 
 type Schema = WebSocketSchema<{
-  '/rooms/:roomId': {
+  '/': {
     connection: { protocols: 'chat' | 'json' };
     message: { type: 'message'; data: { text: string } };
   };
 }>;
 
-type RoomProtocol = WebSocketConnectionProtocolSchema<Schema['/rooms/:roomId']>;
+type Protocol = WebSocketConnectionProtocolSchema<Schema['/']>;
 // "chat" | "json"
 ```
 
@@ -394,13 +394,13 @@ const message: WebSocketMessageData<Message> = JSON.stringify({
 import { WebSocketMessageData, WebSocketSchema, WebSocketSchemaMessage } from '@zimic/ws';
 
 type Schema = WebSocketSchema<{
-  '/rooms/:roomId': {
+  '/': {
     message: { type: 'message'; data: { text: string } };
   };
 }>;
 
-type RoomMessage = WebSocketSchemaMessage<Schema, '/rooms/:roomId'>;
-type RoomMessageData = WebSocketMessageData<RoomMessage>;
+type Message = WebSocketSchemaMessage<Schema>;
+type MessageData = WebSocketMessageData<Message>;
 ```
 
 ## `JSONStringified`

@@ -6,7 +6,7 @@ slug: /ws/guides/schemas
 
 # Declaring schemas
 
-A central part of `@zimic/ws` is a WebSocket schema, which is a TypeScript type describing the structure of a WebSocket service. The schema serves as a centralized source of truth about the paths, connections, and messages of the service, and can be used to type your clients and servers, as well as [`@zimic/interceptor`](/docs/zimic-interceptor/1-index.md).
+A central part of `@zimic/ws` is a WebSocket schema, which is a TypeScript type describing the structure of a WebSocket service. The schema serves as a centralized source of truth about the messages and connections of the service, and can be used to type your clients and servers, as well as [`@zimic/interceptor`](/docs/zimic-interceptor/1-index.md).
 
 A `@zimic/ws` schema is defined with the [`WebSocketSchema`](/docs/zimic-ws/api/1-websocket-schema.md) type.
 
@@ -28,11 +28,9 @@ export type ChatSchema = WebSocketSchema<{
 }>;
 ```
 
-This example declares the messages of the root path, `/`. Services with multiple endpoints can [declare more paths](#declaring-paths), and paths can [declare their connections](#declaring-connections), such as required search params and subprotocols.
-
 ## Declaring messages
 
-Each path has a required `message` property, which defines the messages exchanged by the clients connected to that path. Declare messages sent in either direction as a union.
+The required `message` property defines the messages exchanged between clients and the server. Declare messages sent in either direction as a union.
 
 ```ts
 import { WebSocketSchema } from '@zimic/ws';
@@ -59,7 +57,7 @@ type Schema = WebSocketSchema<{
 
 Messages that are not strings or binary data are sent as JSON text. Top-level `null` is not a valid message.
 
-JSON-compatible messages are the most common choice when using Zimic with [`@zimic/interceptor`](/docs/zimic-interceptor/1-index.md), because they let handlers type parsed message objects. To mix JSON and binary messages on the same path, declare them as a union.
+JSON-compatible messages are the most common choice when using Zimic with [`@zimic/interceptor`](/docs/zimic-interceptor/1-index.md), because they let handlers type parsed message objects. To mix JSON and binary messages, declare them as a union.
 
 ```ts
 import { WebSocketSchema } from '@zimic/ws';
@@ -117,7 +115,7 @@ await server.open();
 
 ## Declaring paths
 
-If your service accepts connections on more than one path, declare each path as a key at the root of the schema, relative to the base URL of the service.
+The keys at the root of the schema are paths, relative to the base URL of the service. If your service accepts connections on more than one path, declare each one as a key.
 
 Path parameters start with a colon (`:`) followed by an identifier, such as `:roomId`. You can make a path parameter optional by suffixing it with a question mark (`?`), as in `:roomId?`.
 
@@ -178,7 +176,7 @@ A server accepts connections to any path of its schema, so its clients are typed
 
 ## Declaring connections
 
-Each path can have a `connection` property, which defines the handshake of the connections to that path. Declare it when clients send data while connecting, such as an authentication token or filters in the search params, or subprotocols that select a message format or carry credentials. Browsers cannot set custom headers on WebSocket connections, so these are the common places for such data.
+The optional `connection` property defines the handshake of the connections. Declare it when clients send data while connecting, such as an authentication token or filters in the search params, or subprotocols that select a message format or carry credentials. Browsers cannot set custom headers on WebSocket connections, so these are the common places for such data.
 
 ### Declaring connections with search params
 
