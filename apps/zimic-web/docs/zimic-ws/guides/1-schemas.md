@@ -130,25 +130,6 @@ type Schema = WebSocketSchema<{
 }>;
 ```
 
-### `WebSocketMessageData`
-
-[`WebSocketMessageData`](/docs/zimic-ws/api/1-websocket-schema.md#websocketmessagedata) represents the data passed to `send()` and received in message events for a message type. To get the messages of a path, use [`WebSocketSchemaMessage`](/docs/zimic-ws/api/1-websocket-schema.md#websocketschemamessage-1).
-
-JSON-compatible messages become their stringified representation. `string`, `Blob`, and `BufferSource` messages keep the same type.
-
-```ts
-import { WebSocketMessageData, WebSocketSchemaMessage } from '@zimic/ws';
-
-import { ChatSchema } from './schema';
-
-type ChatMessage = WebSocketSchemaMessage<ChatSchema, '/rooms/:roomId'>;
-
-const message: WebSocketMessageData<ChatMessage> = JSON.stringify({
-  type: 'typing',
-  data: { username: 'diego' },
-});
-```
-
 ## Declaring connections
 
 Each path can have a `connection` property, which defines the handshake of the connections to that path. Search params and subprotocols not declared in the schema are type errors in [`@zimic/interceptor`](/docs/zimic-interceptor/1-index.md) connection handlers.
