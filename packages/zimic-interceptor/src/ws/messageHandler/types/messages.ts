@@ -1,7 +1,7 @@
 import { PossiblePromise } from '@zimic/utils/types';
 import { WebSocketMessageSchema } from '@zimic/ws';
 
-import { ReceivedWebSocketMessageData } from '@/ws/interceptor/types/messages';
+import { WebSocketInterceptorMessageData } from '@/ws/interceptor/types/messages';
 
 /**
  * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
@@ -10,5 +10,5 @@ import { ReceivedWebSocketMessageData } from '@/ws/interceptor/types/messages';
  * messages arrive as `ArrayBuffer`.
  */
 export type WebSocketMessageHandlerDelayFactory<Message extends WebSocketMessageSchema> = (
-  message: ReceivedWebSocketMessageData<Message>,
+  message: WebSocketInterceptorMessageData<Message>,
 ) => PossiblePromise<number>;

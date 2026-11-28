@@ -3,7 +3,7 @@ import { WebSocketMessageSchema, WebSocketSchema } from '@zimic/ws';
 
 import {
   InterceptedWebSocketInterceptorMessage,
-  ReceivedWebSocketMessageData,
+  WebSocketInterceptorMessageData,
   UnparsedWebSocketJSONPrimitive,
   WebSocketInterceptorClient,
   WebSocketInterceptorServer,
@@ -58,7 +58,7 @@ export type WebSocketMessageHandlerMessageCallback<
     Path
   >,
 > = (
-  message: ReceivedWebSocketMessageData<RestrictedMessage>,
+  message: WebSocketInterceptorMessageData<RestrictedMessage>,
   context: WebSocketMessageHandlerMessageContext<Schema, Path>,
 ) => PossiblePromise<void>;
 
@@ -87,7 +87,7 @@ export type WebSocketMessageHandlerMessageComputedDeclaration<
     Path
   >,
 > = (
-  message: ReceivedWebSocketMessageData<RestrictedMessage>,
+  message: WebSocketInterceptorMessageData<RestrictedMessage>,
   context: WebSocketMessageHandlerMessageContext<Schema, Path>,
 ) => PossiblePromise<WebSocketMessageHandlerMessageStaticDeclaration<Schema, Path>>;
 
@@ -132,7 +132,7 @@ type WebSocketMessageHandlerPrimitiveMessageMatchingText<
   Message extends WebSocketMessageSchema,
   Text,
 > = Message extends UnparsedWebSocketJSONPrimitive
-  ? [Extract<Text, ReceivedWebSocketMessageData<Message>>] extends [never]
+  ? [Extract<Text, WebSocketInterceptorMessageData<Message>>] extends [never]
     ? never
     : Message
   : never;

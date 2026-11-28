@@ -109,6 +109,8 @@ import {
   type WebSocketMessageHandlerStaticRestrictionOptions,
   type WebSocketMessageHandlerComputedRestriction,
   type WebSocketInterceptorConnectionRequest,
+  type WebSocketInterceptorMessageData,
+  type WebSocketInterceptorPathMessage,
   type WebSocketConnectionHandler,
   type LocalWebSocketConnectionHandler,
   type RemoteWebSocketConnectionHandler,
@@ -576,6 +578,8 @@ describe('Exports', () => {
       expectTypeOf<WebSocketMessageHandlerComputedRestriction<never>>().not.toBeAny();
 
       expectTypeOf<WebSocketInterceptorConnectionRequest>().not.toBeAny();
+      expectTypeOf<WebSocketInterceptorMessageData<never>>().not.toBeAny();
+      expectTypeOf<WebSocketInterceptorPathMessage<never, never>>().not.toBeAny();
       expectTypeOf<WebSocketConnectionHandler<never>>().not.toBeAny();
       expectTypeOf<LocalWebSocketConnectionHandler<never>>().not.toBeAny();
       expectTypeOf<RemoteWebSocketConnectionHandler<never>>().not.toBeAny();

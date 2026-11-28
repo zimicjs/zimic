@@ -1,7 +1,7 @@
 import { WebSocketSchema } from '@zimic/ws';
 
 import MessageSavingSafeLimitExceededError from './errors/MessageSavingSafeLimitExceededError';
-import type { InterceptedWebSocketInterceptorMessage, ReceivedWebSocketMessageData } from './types/messages';
+import type { InterceptedWebSocketInterceptorMessage, WebSocketInterceptorMessageData } from './types/messages';
 import type { WebSocketInterceptorPathMessage } from './types/schema';
 import type {
   InternalWebSocketInterceptorClient,
@@ -44,7 +44,7 @@ class WebSocketInterceptorMessageStore<Schema extends WebSocketSchema> {
 
   save<Path extends string, RestrictedMessage extends WebSocketInterceptorPathMessage<Schema, Path>>(
     handlerIndex: WebSocketInterceptorMessageHandlerIndex<Schema, Path, RestrictedMessage>,
-    data: ReceivedWebSocketMessageData<RestrictedMessage>,
+    data: WebSocketInterceptorMessageData<RestrictedMessage>,
     context: {
       sender: InternalWebSocketInterceptorClient<Schema, Path>;
       receiver: InternalWebSocketInterceptorServer<Schema>;
