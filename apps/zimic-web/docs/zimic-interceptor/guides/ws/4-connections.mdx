@@ -1,13 +1,13 @@
 ---
-title: Using connections and server sends | @zimic/interceptor
-sidebar_label: Using connections and server sends
-slug: /interceptor/guides/ws/connections-and-sends
+title: Using connections | @zimic/interceptor
+sidebar_label: Using connections
+slug: /interceptor/guides/ws/connections
 ---
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-# Using connections and server sends
+# Using connections
 
 :::warning EXPERIMENTAL
 
@@ -15,9 +15,9 @@ WebSocket interceptors are available from `@zimic/interceptor/experimental/ws`. 
 
 :::
 
-Unlike HTTP requests, WebSocket connections are long-lived and bidirectional. After a client opens a connection, the server can send messages at any time, not only in response to a client message, and either side can close the connection.
+Unlike HTTP requests, WebSocket connections are long-lived. A client opens a connection once and exchanges messages over it until either side closes it.
 
-WebSocket interceptors let you decide which connections open, act on connected clients, and send server messages on your own schedule.
+WebSocket interceptors let you decide which connections open, act on connected clients, and close their connections.
 
 The examples on this page use the following [schema](/docs/zimic-ws/guides/1-schemas.md):
 
@@ -164,54 +164,6 @@ await interceptor
 
   </TabItem>
 </Tabs>
-
-## Sending server messages
-
-Use [`interceptor.server.send()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorserver) to send a server message outside of a handler, such as a broadcast or a push notification. Without options, the message is sent to all clients in `interceptor.clients`. To send to some clients only, pass them in `options.to`.
-
-```ts
-// highlight-next-line
-interceptor.server.send({ type: 'presence', data: { online: true } });
-
-// highlight-start
-const clients = interceptor.clients.slice(0, 2);
-interceptor.server.send({ type: 'presence', data: { online: false } }, { to: clients });
-// highlight-end
-```
-
-To send to a single client, you can also use [`client.send()`](/docs/zimic-interceptor/api/ws/5-websocket-interceptor-client.mdx#clientsend), such as in an effect with the [`sender`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlereffect) of a message.
-
-<Tabs groupId="zimic-websocket-interceptor-type">
-  <TabItem value="local" label="Local interceptor">
-
-```ts
-interceptor
-  .message('/')
-  .with({ type: 'message' })
-  .effect((message, { sender }) => {
-    // highlight-next-line
-    sender.send({ type: 'presence', data: { online: true } });
-  });
-```
-
-  </TabItem>
-
-  <TabItem value="remote" label="Remote interceptor">
-
-```ts
-await interceptor
-  .message('/')
-  .with({ type: 'message' })
-  .effect((message, { sender }) => {
-    // highlight-next-line
-    sender.send({ type: 'presence', data: { online: true } });
-  });
-```
-
-  </TabItem>
-</Tabs>
-
-Server messages are sent as described in [Using server messages](/docs/zimic-interceptor/guides/ws/3-messages.mdx#using-server-messages). They are [not saved](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorserver).
 
 ## Closing connections
 

@@ -264,7 +264,7 @@ await interceptor
 
 ### Sending event and ack messages
 
-[`interceptor.server.send()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorserver) and [`client.send()`](/docs/zimic-interceptor/api/ws/5-websocket-interceptor-client.mdx#clientsend) send event messages and ack messages, as described in [Sending server messages](/docs/zimic-interceptor/guides/ws/4-connections.mdx#sending-server-messages).
+[`interceptor.server.send()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorserver) and [`client.send()`](/docs/zimic-interceptor/api/ws/5-websocket-interceptor-client.mdx#clientsend) send event messages and ack messages, as described in [Sending server messages](/docs/zimic-interceptor/guides/ws/3-messages.mdx#sending-server-messages).
 
 ```ts
 interceptor.server.send({ type: 'user:created', data: { id: '1' } });

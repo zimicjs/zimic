@@ -173,13 +173,31 @@ Clients send numbers and booleans as text, such as `'42'` or `'true'`. Handlers 
 
 ## Using server messages
 
-Server messages are declared in your [schema](/docs/zimic-ws/guides/1-schemas.md#declaring-messages) in the same `message` property as client messages. They can be sent with [`handler.respond()`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlerrespond), [`client.send()`](/docs/zimic-interceptor/api/ws/5-websocket-interceptor-client.mdx#clientsend), and [`interceptor.server.send()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorserver), each typed with the messages of the schema.
-
-Server messages are sent as follows:
+Server messages are declared in your [schema](/docs/zimic-ws/guides/1-schemas.md#declaring-messages) in the same `message` property as client messages. They are sent as follows:
 
 - Strings are sent as text frames, as they are.
 - Binary data, as a `Blob`, an `ArrayBuffer`, or an `ArrayBufferView`, is sent as binary frames.
 - Other values, such as objects, arrays, numbers, and booleans, are serialized with `JSON.stringify` and sent as text frames.
+
+### Sending server messages
+
+Each of the following methods sends server messages typed with the messages of the schema:
+
+- [`handler.respond()`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlerrespond) replies to the client that sent the matched message.
+- [`client.send()`](/docs/zimic-interceptor/api/ws/5-websocket-interceptor-client.mdx#clientsend) sends to one client, such as the client of a [connection effect](/docs/zimic-interceptor/guides/ws/4-connections.mdx#running-effects-on-connection) or the [`sender`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlereffect) of a message.
+- [`interceptor.server.send()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorserver) sends outside of a handler, such as a broadcast or a push notification. Without options, it sends to all clients in [`interceptor.clients`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorclients). To send to some clients only, pass them in `options.to`.
+
+```ts
+// highlight-next-line
+interceptor.server.send({ type: 'presence', data: { online: true } });
+
+// highlight-start
+const clients = interceptor.clients.slice(0, 2);
+interceptor.server.send({ type: 'presence', data: { online: false } }, { to: clients });
+// highlight-end
+```
+
+Server messages are [not saved](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorserver).
 
 ### JSON server message
 
