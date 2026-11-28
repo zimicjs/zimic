@@ -15,8 +15,7 @@ type TextMessage = { type: 'message'; data: { text: string } };
 type TypingMessage = { type: 'typing'; data: { username: string } };
 
 type Schema = WebSocketSchema<{
-  '/rooms/:roomId': {
-    connection: { searchParams: { token: string }; protocols: 'chat' | 'json' };
+  '/': {
     message: TextMessage | TypingMessage;
   };
 }>;

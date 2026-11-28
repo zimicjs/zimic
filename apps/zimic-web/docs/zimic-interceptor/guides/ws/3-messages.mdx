@@ -50,7 +50,7 @@ type PresenceMessage = { type: 'presence'; data: { online: boolean } };
 type ChatMessage = TextMessage | PresenceMessage;
 
 type Schema = WebSocketSchema<{
-  '/chat': {
+  '/': {
     // highlight-next-line
     message: ChatMessage;
   };
@@ -64,7 +64,7 @@ Static restrictions match JSON messages containing the declared properties and v
 
 ```ts
 interceptor
-  .message('/chat')
+  .message('/')
   // highlight-next-line
   .with({ type: 'message', data: { text: 'Hello!' } })
   .respond({ type: 'presence', data: { online: true } })
@@ -77,7 +77,7 @@ interceptor
 
 ```ts
 await interceptor
-  .message('/chat')
+  .message('/')
   // highlight-next-line
   .with({ type: 'message', data: { text: 'Hello!' } })
   .respond({ type: 'presence', data: { online: true } })
@@ -95,7 +95,7 @@ Binary messages are used to send raw bytes over WebSocket. To use binary message
 import { WebSocketSchema } from '@zimic/ws';
 
 type Schema = WebSocketSchema<{
-  '/files': {
+  '/': {
     // highlight-next-line
     message: { type: 'uploaded'; data: { size: number } } | Blob;
   };
@@ -111,7 +111,7 @@ Handlers receive binary messages as `ArrayBuffer`. Binary restrictions, declared
 const file = new Uint8Array([1, 2, 3]);
 
 interceptor
-  .message('/files')
+  .message('/')
   // highlight-next-line
   .with(file)
   .respond((message) => ({
@@ -129,7 +129,7 @@ interceptor
 const file = new Uint8Array([1, 2, 3]);
 
 await interceptor
-  .message('/files')
+  .message('/')
   // highlight-next-line
   .with(file)
   .respond((message) => ({
@@ -150,7 +150,7 @@ Plain-text messages can be declared as a string.
 import { WebSocketSchema } from '@zimic/ws';
 
 type Schema = WebSocketSchema<{
-  '/heartbeat': {
+  '/': {
     // highlight-next-line
     message: 'ping' | 'pong';
   };
@@ -164,7 +164,7 @@ Static restrictions match text messages including the declared text, or only ide
 
 ```ts
 interceptor
-  .message('/heartbeat')
+  .message('/')
   // highlight-next-line
   .with('ping', { exact: true })
   .respond('pong');
@@ -176,7 +176,7 @@ interceptor
 
 ```ts
 await interceptor
-  .message('/heartbeat')
+  .message('/')
   // highlight-next-line
   .with('ping', { exact: true })
   .respond('pong');
@@ -206,12 +206,12 @@ To send a JSON message, pass it as an object. `client.send()` and `interceptor.s
 
 ```ts
 interceptor
-  .message('/chat')
+  .message('/')
   .with({ type: 'message' })
   // highlight-next-line
   .respond({ type: 'presence', data: { online: true } });
 
-interceptor.connection('/chat').effect((client) => {
+interceptor.connection('/').effect((client) => {
   // highlight-next-line
   client.send({ type: 'presence', data: { online: true } });
 
@@ -226,12 +226,12 @@ interceptor.connection('/chat').effect((client) => {
 
 ```ts
 await interceptor
-  .message('/chat')
+  .message('/')
   .with({ type: 'message' })
   // highlight-next-line
   .respond({ type: 'presence', data: { online: true } });
 
-await interceptor.connection('/chat').effect((client) => {
+await interceptor.connection('/').effect((client) => {
   // highlight-next-line
   client.send({ type: 'presence', data: { online: true } });
 
@@ -254,7 +254,7 @@ To send a binary message, pass it as a `Blob`, an `ArrayBuffer`, or an `ArrayBuf
 const file = new Blob([new Uint8Array([1, 2, 3])]);
 
 interceptor
-  .message('/files')
+  .message('/')
   .with({ type: 'uploaded' })
   // highlight-next-line
   .respond(file);
@@ -268,7 +268,7 @@ interceptor
 const file = new Blob([new Uint8Array([1, 2, 3])]);
 
 await interceptor
-  .message('/files')
+  .message('/')
   .with({ type: 'uploaded' })
   // highlight-next-line
   .respond(file);
@@ -286,7 +286,7 @@ To send a plain-text message, pass it as a string. Strings are sent as they are,
 
 ```ts
 interceptor
-  .message('/heartbeat')
+  .message('/')
   .with('ping', { exact: true })
   // highlight-next-line
   .respond('pong');
@@ -298,7 +298,7 @@ interceptor
 
 ```ts
 await interceptor
-  .message('/heartbeat')
+  .message('/')
   .with('ping', { exact: true })
   // highlight-next-line
   .respond('pong');

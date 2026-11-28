@@ -28,7 +28,7 @@ type ChatMessage =
   | { type: 'presence'; data: { online: boolean } };
 
 type Schema = WebSocketSchema<{
-  '/rooms/:roomId': {
+  '/': {
     connection: {
       searchParams: { token: string };
       protocols: 'chat' | 'json';
@@ -44,7 +44,7 @@ If you are using a remote interceptor, `await` the handler before opening client
 
 ```ts
 const handler = await interceptor
-  .connection('/rooms/:roomId')
+  .connection('/')
   .with({ searchParams: { token: 'invalid' } })
   .respond({ action: 'reject' })
   .times(1);
@@ -138,17 +138,17 @@ await handler.with((request) => matchesRequest);
 
 ```ts
 // Matches connections requesting the 'chat' subprotocol, such as ['json', 'chat']
-interceptor.connection('/rooms/:roomId').with({ protocols: ['chat'] });
+interceptor.connection('/').with({ protocols: ['chat'] });
 
 // Matches only connections requesting exactly ['chat', 'json'], in this order
-interceptor.connection('/rooms/:roomId').with({
+interceptor.connection('/').with({
   protocols: ['chat', 'json'],
   exact: true,
 });
 
-// Matches connections to rooms with a numeric id
-interceptor.connection('/rooms/:roomId').with((request) => {
-  return /^\d+$/.test(request.pathParams.roomId);
+// Matches connections requesting more than one subprotocol
+interceptor.connection('/').with((request) => {
+  return request.protocols.length > 1;
 });
 ```
 
@@ -158,17 +158,17 @@ interceptor.connection('/rooms/:roomId').with((request) => {
 
 ```ts
 // Matches connections requesting the 'chat' subprotocol, such as ['json', 'chat']
-await interceptor.connection('/rooms/:roomId').with({ protocols: ['chat'] });
+await interceptor.connection('/').with({ protocols: ['chat'] });
 
 // Matches only connections requesting exactly ['chat', 'json'], in this order
-await interceptor.connection('/rooms/:roomId').with({
+await interceptor.connection('/').with({
   protocols: ['chat', 'json'],
   exact: true,
 });
 
-// Matches connections to rooms with a numeric id
-await interceptor.connection('/rooms/:roomId').with((request) => {
-  return /^\d+$/.test(request.pathParams.roomId);
+// Matches connections requesting more than one subprotocol
+await interceptor.connection('/').with((request) => {
+  return request.protocols.length > 1;
 });
 ```
 
@@ -286,7 +286,7 @@ If the interceptor is local, the response declaration is immediately applied to 
 
 ```ts
 // Rejects connections without a valid token
-interceptor.connection('/rooms/:roomId').respond((request) => {
+interceptor.connection('/').respond((request) => {
   const isValid = request.searchParams.get('token') === 'valid';
   return { action: isValid ? 'accept' : 'reject' };
 });
@@ -298,7 +298,7 @@ interceptor.connection('/rooms/:roomId').respond((request) => {
 
 ```ts
 // Rejects connections without a valid token
-await interceptor.connection('/rooms/:roomId').respond((request) => {
+await interceptor.connection('/').respond((request) => {
   const isValid = request.searchParams.get('token') === 'valid';
   return { action: isValid ? 'accept' : 'reject' };
 });

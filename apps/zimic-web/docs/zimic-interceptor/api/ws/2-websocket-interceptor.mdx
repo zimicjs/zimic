@@ -28,7 +28,7 @@ type ChatMessage =
   | { type: 'presence'; data: { online: boolean } };
 
 type Schema = WebSocketSchema<{
-  '/rooms/:roomId': {
+  '/': {
     message: ChatMessage;
   };
 }>;
@@ -174,7 +174,7 @@ await interceptor.stop();
 
 After a client message is intercepted, Zimic tries to find a handler that matches it, considering the path, [restrictions](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlerwith), and [limits on the number of messages](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlertimes) of the handler.
 
-The handlers are checked from the **last** one created to the first one, so new handlers have preference over older ones. This allows you to declare generic and specific handlers based on their order of creation. For example, a generic handler for `/rooms/:roomId` can respond to every message, while a specific handler in a test case can respond only to messages of type `message`. In this case, the specific handler will be considered first as long as it is created **after** the generic one.
+The handlers are checked from the **last** one created to the first one, so new handlers have preference over older ones. This allows you to declare generic and specific handlers based on their order of creation. For example, a generic handler for `/` can respond to every message, while a specific handler in a test case can respond only to messages of type `message`. In this case, the specific handler will be considered first as long as it is created **after** the generic one.
 
 This order spans the handlers of all interceptors holding the connection, regardless of the order in which they started or the paths of the handlers. A handler whose restrictions are not met or whose [`handler.times()`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlertimes) limit is exhausted is skipped in favor of older handlers. If no handler matches, the message is [unhandled](/docs/zimic-interceptor/guides/ws/7-unhandled-messages.md). A handler created after [`interceptor.clear()`](#interceptorclear) is the newest one.
 

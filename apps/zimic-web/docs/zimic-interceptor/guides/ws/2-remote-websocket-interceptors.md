@@ -41,7 +41,7 @@ type ChatMessage =
   | { type: 'presence'; data: { online: boolean } };
 
 type Schema = WebSocketSchema<{
-  '/chat': {
+  '/': {
     message: ChatMessage;
   };
 }>;
@@ -186,7 +186,7 @@ Use [`interceptor.message()`](/docs/zimic-interceptor/api/ws/2-websocket-interce
 test('example', async () => {
   // highlight-start
   await interceptor
-    .message('/chat')
+    .message('/')
     .with({ type: 'message' })
     .respond((message) => ({
       type: 'presence',

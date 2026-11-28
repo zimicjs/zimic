@@ -554,7 +554,7 @@ type ChatMessage =
   | { type: 'presence'; data: { online: boolean } };
 
 type Schema = WebSocketSchema<{
-  '/chat': {
+  '/': {
     message: ChatMessage;
   };
 }>;
@@ -711,9 +711,9 @@ afterAll(async () => {
 
 ## Mocking messages {#websocket-mocking-messages}
 
-You can now use the interceptor to handle connections and messages. All paths, messages, restrictions, and responses are typed by default based on the schema.
+You can now use the interceptor to handle client messages and send mock server messages. All paths, messages, restrictions, and responses are typed by default based on the schema.
 
-Use [`interceptor.connection()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorconnection) to create a [connection handler](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx), which accepts or rejects connection attempts, and [`interceptor.message()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptormessage) to create a [message handler](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx), which responds to client messages.
+Use [`interceptor.message()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptormessage) to create a [message handler](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx), which responds to client messages. To handle connections, use [`interceptor.connection()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorconnection), as described in [Using connections and server sends](/docs/zimic-interceptor/guides/ws/4-connections-and-sends.mdx).
 
 <Tabs groupId="zimic-websocket-interceptor-type">
   <TabItem value="local" label="Local interceptor">
@@ -721,10 +721,8 @@ Use [`interceptor.connection()`](/docs/zimic-interceptor/api/ws/2-websocket-inte
 ```ts
 test('example', () => {
   // highlight-start
-  interceptor.connection('/chat').respond({ action: 'accept' }).times(1);
-
   interceptor
-    .message('/chat')
+    .message('/')
     .with({ type: 'message' })
     .respond((message) => ({
       type: 'presence',
@@ -744,10 +742,8 @@ test('example', () => {
 ```ts
 test('example', async () => {
   // highlight-start
-  await interceptor.connection('/chat').respond({ action: 'accept' }).times(1);
-
   await interceptor
-    .message('/chat')
+    .message('/')
     .with({ type: 'message' })
     .respond((message) => ({
       type: 'presence',

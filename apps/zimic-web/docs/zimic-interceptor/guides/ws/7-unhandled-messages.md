@@ -65,7 +65,7 @@ import { createWebSocketInterceptor } from '@zimic/interceptor/experimental/ws';
 import { WebSocketSchema } from '@zimic/ws';
 
 type Schema = WebSocketSchema<{
-  '/chat': {
+  '/': {
     message: { type: 'ping' } | { type: 'message'; data: { text: string } };
   };
 }>;

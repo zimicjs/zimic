@@ -24,19 +24,19 @@ WebSocket interceptors are available from `@zimic/interceptor/experimental/ws`. 
 
 ```ts
 interceptor
-  .message('/chat')
+  .message('/')
   .respond({ type: 'presence', data: { online: true } })
   // highlight-next-line
   .delay(200); // Static delay of 200ms
 
 interceptor
-  .message('/chat')
+  .message('/')
   .respond({ type: 'presence', data: { online: true } })
   // highlight-next-line
   .delay(100, 500); // Random delay between 100ms and 500ms
 
 interceptor
-  .message('/chat')
+  .message('/')
   .respond({ type: 'presence', data: { online: true } })
   // highlight-start
   .delay((message) => {
@@ -52,19 +52,19 @@ interceptor
 
 ```ts
 await interceptor
-  .message('/chat')
+  .message('/')
   .respond({ type: 'presence', data: { online: true } })
   // highlight-next-line
   .delay(200); // Static delay of 200ms
 
 await interceptor
-  .message('/chat')
+  .message('/')
   .respond({ type: 'presence', data: { online: true } })
   // highlight-next-line
   .delay(100, 500); // Random delay between 100ms and 500ms
 
 await interceptor
-  .message('/chat')
+  .message('/')
   .respond({ type: 'presence', data: { online: true } })
   // highlight-start
   .delay((message) => {
@@ -84,17 +84,17 @@ Connection handlers also support [`handler.delay()`](/docs/zimic-interceptor/api
 
 ```ts
 interceptor
-  .connection('/chat')
+  .connection('/')
   // highlight-next-line
   .delay(200); // Static delay of 200ms
 
 interceptor
-  .connection('/chat')
+  .connection('/')
   // highlight-next-line
   .delay(100, 500); // Random delay between 100ms and 500ms
 
 interceptor
-  .connection('/chat')
+  .connection('/')
   // highlight-start
   .delay((request) => {
     const isSlow = request.searchParams.get('slow') === 'true';
@@ -109,17 +109,17 @@ interceptor
 
 ```ts
 await interceptor
-  .connection('/chat')
+  .connection('/')
   // highlight-next-line
   .delay(200); // Static delay of 200ms
 
 await interceptor
-  .connection('/chat')
+  .connection('/')
   // highlight-next-line
   .delay(100, 500); // Random delay between 100ms and 500ms
 
 await interceptor
-  .connection('/chat')
+  .connection('/')
   // highlight-start
   .delay((request) => {
     const isSlow = request.searchParams.get('slow') === 'true';

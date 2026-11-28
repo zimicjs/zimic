@@ -35,7 +35,7 @@ type ChatMessage =
   | { type: 'presence'; data: { online: boolean } };
 
 type Schema = WebSocketSchema<{
-  '/rooms/:roomId': {
+  '/': {
     connection: {
       searchParams: { token: string };
       protocols: 'chat' | 'json';
@@ -52,8 +52,8 @@ The URL used to open the connection of the client.
 **Type**: `string`
 
 ```ts
-interceptor.connection('/rooms/:roomId').effect((client) => {
-  console.log(client.url); // 'ws://localhost:3000/rooms/1?token=valid'
+interceptor.connection('/').effect((client) => {
+  console.log(client.url); // 'ws://localhost:3000/?token=valid'
 });
 ```
 
@@ -75,7 +75,7 @@ The search params of the URL used to open the connection of the client.
 **Type**: [`HttpSearchParams<SearchParamsSchema>`](/docs/zimic-http/api/3-http-search-params.md)
 
 ```ts
-interceptor.connection('/rooms/:roomId').effect((client) => {
+interceptor.connection('/').effect((client) => {
   const token = client.searchParams.get('token');
 });
 ```
@@ -107,7 +107,7 @@ client.send(message);
 **Returns**: `void`
 
 ```ts
-interceptor.connection('/rooms/:roomId').effect((client) => {
+interceptor.connection('/').effect((client) => {
   client.send({ type: 'presence', data: { online: true } });
 
   // Equivalent to the message above, serialized beforehand
@@ -150,7 +150,7 @@ If an error is thrown, the connection stays open.
 
 ```ts
 interceptor
-  .message('/rooms/:roomId')
+  .message('/')
   .with({ type: 'message' })
   .effect((message, { sender }) => {
     sender.close(4000, 'Messages are not allowed.');

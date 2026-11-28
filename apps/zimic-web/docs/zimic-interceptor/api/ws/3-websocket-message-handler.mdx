@@ -28,7 +28,7 @@ type ChatMessage =
   | { type: 'presence'; data: { online: boolean } };
 
 type Schema = WebSocketSchema<{
-  '/rooms/:roomId': {
+  '/': {
     message: ChatMessage;
   };
 }>;
@@ -42,7 +42,7 @@ If you are using a remote interceptor, `await` the handler before opening client
 
 ```ts
 const handler = await interceptor
-  .message('/rooms/:roomId')
+  .message('/')
   .with({ type: 'message' })
   .respond({ type: 'presence', data: { online: true } })
   .times(1);
@@ -128,13 +128,13 @@ await handler.with((message) => matchesMessage);
 // Matches any message with type 'message',
 // such as { type: 'message', data: { text: 'hello' } }
 interceptor
-  .message('/rooms/:roomId')
+  .message('/')
   .with({ type: 'message' })
   .respond({ type: 'presence', data: { online: true } });
 
 // Matches only { type: 'message', data: { text: 'hello' } }
 interceptor
-  .message('/rooms/:roomId')
+  .message('/')
   .with({ type: 'message', data: { text: 'hello' } }, { exact: true })
   .respond({ type: 'presence', data: { online: true } });
 ```
@@ -147,13 +147,13 @@ interceptor
 // Matches any message with type 'message',
 // such as { type: 'message', data: { text: 'hello' } }
 await interceptor
-  .message('/rooms/:roomId')
+  .message('/')
   .with({ type: 'message' })
   .respond({ type: 'presence', data: { online: true } });
 
 // Matches only { type: 'message', data: { text: 'hello' } }
 await interceptor
-  .message('/rooms/:roomId')
+  .message('/')
   .with({ type: 'message', data: { text: 'hello' } }, { exact: true })
   .respond({ type: 'presence', data: { online: true } });
 ```
