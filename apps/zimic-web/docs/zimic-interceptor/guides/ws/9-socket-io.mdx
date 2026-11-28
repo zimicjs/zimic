@@ -147,13 +147,22 @@ const interceptor = createWebSocketInterceptor<Schema>({
   </TabItem>
 </Tabs>
 
-The interceptor answers handshakes, namespace connections, and pings without any handlers. Start, clear, and stop it as any other WebSocket interceptor, as described in [Using local interceptors](/docs/zimic-interceptor/guides/ws/1-local-websocket-interceptors.md#websocket-interceptor-lifecycle) and [Using remote interceptors](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md#websocket-interceptor-lifecycle).
+The interceptor answers handshakes, namespace connections, and pings without any handlers. Start, clear, and stop it as any other WebSocket interceptor, as described in [Using local interceptors](/docs/zimic-interceptor/guides/ws/1-local-websocket-interceptors.md#websocket-interceptor-lifecycle) and [Using remote interceptors](/docs/zimic-interceptor/guides/ws/4-remote-websocket-interceptors.md#websocket-interceptor-lifecycle).
 
 ### Connecting clients
 
+If the base URL of the interceptor uses the default `/socket.io` path, pass its origin to `io()`.
+
+```ts
+import { io } from 'socket.io-client';
+
+// Interceptor base URL: 'ws://localhost:3000/socket.io'
+const socket = io('http://localhost:3000');
+```
+
 :::warning WARNING: <span>URL paths in `io()` are namespaces</span>
 
-`socket.io-client` reads the path of the URL passed to `io()` as the namespace, not as the endpoint. If the base URL of the interceptor has a path other than `/socket.io`, such as a [path discriminator](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md#path-discriminators), pass the origin to `io()` and the path of the base URL, with a trailing slash, in the `path` option. Otherwise, the client connects to `/socket.io` on the origin and no interceptor handles its connection.
+`socket.io-client` reads the path of the URL passed to `io()` as the namespace, not as the endpoint. If the base URL of the interceptor has a path other than `/socket.io`, such as a [path discriminator](/docs/zimic-interceptor/guides/ws/4-remote-websocket-interceptors.md#path-discriminators), pass the origin to `io()` and the path of the base URL, with a trailing slash, in the `path` option. Otherwise, the client connects to `/socket.io` on the origin and no interceptor handles its connection.
 
 :::
 
@@ -184,13 +193,6 @@ Clients restricted to `transports: ['websocket']` need [remote interceptors](#re
 Remote interceptors serve polling and WebSocket transports. Polling sessions upgrade to WebSocket and keep the same [client](/docs/zimic-interceptor/api/ws/5-websocket-interceptor-client.mdx), so the messages of a socket reach the same handlers before and after the upgrade.
 
 If your clients use `transports: ['websocket']` only, you can omit the `polling` option, which disables polling.
-
-### Polling errors
-
-As Engine.IO servers, the protocol answers invalid polling requests with status `400` and an Engine.IO error, declared in `SocketIOPollingSchema`:
-
-- A `POST` without a session ID receives `{ code: 2, message: 'Bad handshake method' }`.
-- A `POST` with an unknown session ID receives `{ code: 1, message: 'Session ID unknown' }`.
 
 ## Handling event messages
 
@@ -262,7 +264,7 @@ await interceptor
 
 ### Sending event and ack messages
 
-[`interceptor.server.send()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorserver) and [`client.send()`](/docs/zimic-interceptor/api/ws/5-websocket-interceptor-client.mdx#clientsend) send event messages and ack messages, as described in [Sending server messages](/docs/zimic-interceptor/guides/ws/4-connections-and-sends.mdx#sending-server-messages).
+[`interceptor.server.send()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorserver) and [`client.send()`](/docs/zimic-interceptor/api/ws/5-websocket-interceptor-client.mdx#clientsend) send event messages and ack messages, as described in [Sending server messages](/docs/zimic-interceptor/guides/ws/3-connections-and-sends.mdx#sending-server-messages).
 
 ```ts
 interceptor.server.send({ type: 'user:created', data: { id: '1' } });
