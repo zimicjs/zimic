@@ -26,6 +26,57 @@ If you use a coding agent, check out our [coding agents guide](/docs/zimic/3-age
 
 `@zimic/ws` clients are designed to work in any environment that supports the [WebSocket API](https://developer.mozilla.org/docs/Web/API/WebSocket).
 
+### Supported languages
+
+#### TypeScript
+
+`@zimic/ws` requires [TypeScript](https://www.typescriptlang.org) >= 5.0, with the following configuration:
+
+<Tabs groupId="typescript-version">
+  <TabItem value="typescript-7" label="TypeScript 7">
+
+```json title='tsconfig.json'
+{
+  "compilerOptions": {
+    // highlight-start
+    "strict": true,
+    "lib": ["esnext", "dom"]
+    // highlight-end
+  }
+}
+```
+
+  </TabItem>
+  <TabItem value="typescript-6" label="TypeScript 6">
+
+```json title='tsconfig.json'
+{
+  "compilerOptions": {
+    // highlight-start
+    "strict": true,
+    "lib": ["esnext", "dom"]
+    // highlight-end
+  }
+}
+```
+
+  </TabItem>
+  <TabItem value="typescript-5" label="TypeScript 5">
+
+```json title='tsconfig.json'
+{
+  "compilerOptions": {
+    // highlight-start
+    "strict": true,
+    "lib": ["esnext", "dom", "dom.iterable"]
+    // highlight-end
+  }
+}
+```
+
+  </TabItem>
+</Tabs>
+
   </TabItem>
   <TabItem value="server" label="Server side">
 
@@ -33,14 +84,59 @@ If you use a coding agent, check out our [coding agents guide](/docs/zimic/3-age
 | ----------------------------- | --------- |
 | [Node.js](https://nodejs.org) | >= 22.4.0 |
 
-  </TabItem>
-</Tabs>
-
 ### Supported languages
 
 #### TypeScript
 
-`@zimic/ws` requires [TypeScript](https://www.typescriptlang.org) >= 5.0, with `strict` mode enabled.
+`@zimic/ws` requires [TypeScript](https://www.typescriptlang.org) >= 5.0, with the following configuration:
+
+<Tabs groupId="typescript-version">
+  <TabItem value="typescript-7" label="TypeScript 7">
+
+```json title='tsconfig.json'
+{
+  "compilerOptions": {
+    // highlight-start
+    "strict": true,
+    "lib": ["esnext", "webworker"]
+    // highlight-end
+  }
+}
+```
+
+  </TabItem>
+  <TabItem value="typescript-6" label="TypeScript 6">
+
+```json title='tsconfig.json'
+{
+  "compilerOptions": {
+    // highlight-start
+    "strict": true,
+    "lib": ["esnext", "webworker"]
+    // highlight-end
+  }
+}
+```
+
+  </TabItem>
+  <TabItem value="typescript-5" label="TypeScript 5">
+
+```json title='tsconfig.json'
+{
+  "compilerOptions": {
+    // highlight-start
+    "strict": true,
+    "lib": ["esnext", "webworker", "webworker.iterable"]
+    // highlight-end
+  }
+}
+```
+
+  </TabItem>
+</Tabs>
+
+  </TabItem>
+</Tabs>
 
 #### JavaScript
 
