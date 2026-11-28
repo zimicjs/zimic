@@ -11,28 +11,9 @@ import TabItem from '@theme/TabItem';
 
 [Bodies](https://developer.mozilla.org/docs/Web/HTTP/Guides/Messages#request_body) are used to send data in a request and receive data in a response. Request bodies are commonly used to include a payload of data that the server will process, whereas response bodies may contain the result returned by the server. A body can contain various types of data, such as JSON, XML, and binary data such as images and files.
 
-## Default body parsing
-
-`@zimic/interceptor` automatically parses request and response bodies based on their `content-type` header:
-
-| `content-type`                      | Parsed as                                                          |
-| ----------------------------------- | ------------------------------------------------------------------ |
-| `application/json`                  | `JSON` (object)                                                    |
-| `application/xml`                   | `string`                                                           |
-| `application/x-www-form-urlencoded` | [`HttpSearchParams`](/docs/zimic-http/api/3-http-search-params.md) |
-| `application/*` (others)            | `Blob`                                                             |
-| `multipart/form-data`               | [`HttpFormData`](/docs/zimic-http/api/4-http-form-data.md)         |
-| `multipart/*` (others)              | `Blob`                                                             |
-| `text/*`                            | `string`                                                           |
-| `image/*`                           | `Blob`                                                             |
-| `audio/*`                           | `Blob`                                                             |
-| `font/*`                            | `Blob`                                                             |
-| `video/*`                           | `Blob`                                                             |
-| `*/*` (others)                      | `JSON` (object) if possible, otherwise `Blob`                      |
-
 ## Using request bodies
 
-Request bodies can be declared in your [schema](/docs/zimic-http/guides/1-schemas.md) using the `request.body` property. Then, they will be available in the `body` property, such as in [`handler.with()`](/docs/zimic-interceptor/api/3-http-request-handler.mdx#handlerwith), [computed responses](/docs/zimic-interceptor/api/3-http-request-handler.mdx#handlerrespond), and [`handler.requests`](/docs/zimic-interceptor/api/3-http-request-handler.mdx#handlerrequests).
+Request bodies can be declared in your [schema](/docs/zimic-http/guides/1-schemas.md) using the `request.body` property. Then, they will be available in the `body` property, such as in [`handler.with()`](/docs/zimic-interceptor/api/http/3-http-request-handler.mdx#handlerwith), [computed responses](/docs/zimic-interceptor/api/http/3-http-request-handler.mdx#handlerrespond), and [saved requests](/docs/zimic-interceptor/guides/http/7-declarative-assertions.mdx#inspecting-intercepted-requests).
 
 ### JSON request body
 
@@ -511,7 +492,7 @@ await interceptor
 
 Response bodies are declared in your [schema](/docs/zimic-http/guides/1-schemas.md) using the `response.<status>.body` property.
 
-Then, they will be available in the `body` property, such as in [`handler.respond()`](/docs/zimic-interceptor/api/3-http-request-handler.mdx#handlerrespond).
+Then, they will be available in the `body` property, such as in [`handler.respond()`](/docs/zimic-interceptor/api/http/3-http-request-handler.mdx#handlerrespond).
 
 ### JSON response body
 
@@ -908,3 +889,22 @@ await interceptor
 
   </TabItem>
 </Tabs>
+
+## Default body parsing
+
+`@zimic/interceptor` automatically parses request and response bodies based on their `content-type` header:
+
+| `content-type`                      | Parsed as                                                          |
+| ----------------------------------- | ------------------------------------------------------------------ |
+| `application/json`                  | `JSON` (object)                                                    |
+| `application/xml`                   | `string`                                                           |
+| `application/x-www-form-urlencoded` | [`HttpSearchParams`](/docs/zimic-http/api/3-http-search-params.md) |
+| `application/*` (others)            | `Blob`                                                             |
+| `multipart/form-data`               | [`HttpFormData`](/docs/zimic-http/api/4-http-form-data.md)         |
+| `multipart/*` (others)              | `Blob`                                                             |
+| `text/*`                            | `string`                                                           |
+| `image/*`                           | `Blob`                                                             |
+| `audio/*`                           | `Blob`                                                             |
+| `font/*`                            | `Blob`                                                             |
+| `video/*`                           | `Blob`                                                             |
+| `*/*` (others)                      | `JSON` (object) if possible, otherwise `Blob`                      |

@@ -2,7 +2,7 @@ import { assertTypeOf } from '@zimic/utils/validation';
 import { WebSocketMessageData, WebSocketMessageSchema } from '@zimic/ws';
 
 import { convertArrayBufferToBase64, convertBase64ToArrayBuffer } from '@/utils/data';
-import { ReceivedWebSocketMessageData } from '@/ws/interceptor/types/messages';
+import { WebSocketInterceptorMessageData } from '@/ws/interceptor/types/messages';
 
 import {
   SerializedWebSocketBinaryMessageData,
@@ -75,22 +75,22 @@ export async function convertWebSocketMessageDataToBinaryType(
 
 export async function normalizeWebSocketMessageData<Message extends WebSocketMessageSchema>(
   data: Message | WebSocketMessageData<Message>,
-): Promise<ReceivedWebSocketMessageData<Message>> {
+): Promise<WebSocketInterceptorMessageData<Message>> {
   if (typeof data === 'string') {
     const normalizedStringData = tryParseJSONMessageData(data);
-    return normalizedStringData as ReceivedWebSocketMessageData<Message>;
+    return normalizedStringData as WebSocketInterceptorMessageData<Message>;
   }
 
   // WebSocket binary frames carry only raw bytes, so a real server never receives a `Blob` or a typed array view.
   if (data instanceof Blob) {
-    return (await data.arrayBuffer()) as ReceivedWebSocketMessageData<Message>;
+    return (await data.arrayBuffer()) as WebSocketInterceptorMessageData<Message>;
   }
 
   if (isWebSocketBinaryMessageData(data)) {
-    return normalizeBufferSource(data as BufferSource) as ReceivedWebSocketMessageData<Message>;
+    return normalizeBufferSource(data as BufferSource) as WebSocketInterceptorMessageData<Message>;
   }
 
-  return data as ReceivedWebSocketMessageData<Message>;
+  return data as WebSocketInterceptorMessageData<Message>;
 }
 
 export function serializeWebSocketMessageDataForSocket<Message extends WebSocketMessageSchema>(

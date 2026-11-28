@@ -13,7 +13,7 @@ import type {
   WebSocketConnectionHandlerConnectionMatch,
 } from '../connectionHandler/WebSocketConnectionHandlerImplementation';
 import {
-  ReceivedWebSocketMessageData,
+  WebSocketInterceptorMessageData,
   WebSocketInterceptorClient,
   WebSocketInterceptorConnectionRequest,
 } from '../interceptor/types/messages';
@@ -392,7 +392,7 @@ abstract class WebSocketInterceptorWorker {
     message: unknown,
   ) {
     const holders = [{ interceptor, client }];
-    await this.handleMessageWithHandlers(message as ReceivedWebSocketMessageData<WebSocketMessageSchema>, holders);
+    await this.handleMessageWithHandlers(message as WebSocketInterceptorMessageData<WebSocketMessageSchema>, holders);
   }
 
   // As with a pending WebSocket connection, an interceptor that lets the client go while it is decided does not list it.
@@ -455,7 +455,7 @@ abstract class WebSocketInterceptorWorker {
   // The handlers of all interceptors holding the connection are tried together, from the last created to the first, so
   // a newer handler wins regardless of the start order of its interceptor. Holders are ordered from oldest to newest.
   protected async handleMessageWithHandlers(
-    message: ReceivedWebSocketMessageData<WebSocketMessageSchema>,
+    message: WebSocketInterceptorMessageData<WebSocketMessageSchema>,
     holders: WebSocketConnectionHolder[],
   ) {
     const failedMessageMatches: FailedWebSocketMessageMatch[] = [];
@@ -523,7 +523,7 @@ abstract class WebSocketInterceptorWorker {
   // the connection is closed and the message is dropped, as a cleared interceptor does not save the messages it was
   // handling.
   private async logUnhandledMessageIfNecessary(
-    message: ReceivedWebSocketMessageData<WebSocketMessageSchema>,
+    message: WebSocketInterceptorMessageData<WebSocketMessageSchema>,
     holders: WebSocketConnectionHolder[],
   ) {
     const newestHolder = holders.findLast((holder) => this.isHoldingConnection(holder));
@@ -549,7 +549,7 @@ abstract class WebSocketInterceptorWorker {
   // and resets the count, `from`, `with`, `delay`, and `times` re-enable it without resetting, so the count would
   // satisfy its later limits. Handlers whose holder let the connection go after their match record nothing.
   private markMessageAsUnhandled(
-    message: ReceivedWebSocketMessageData<WebSocketMessageSchema>,
+    message: WebSocketInterceptorMessageData<WebSocketMessageSchema>,
     failedMessageMatches: FailedWebSocketMessageMatch[],
   ) {
     for (const { handler, holder, messageMatch } of failedMessageMatches) {

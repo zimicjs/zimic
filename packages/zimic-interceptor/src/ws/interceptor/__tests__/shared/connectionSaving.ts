@@ -1,5 +1,6 @@
 import { HttpSearchParams } from '@zimic/utils/http';
 import { waitFor } from '@zimic/utils/time';
+import { createInvalidTypeOfCases, ValidationError } from '@zimic/utils/validation';
 import { WebSocketSchema } from '@zimic/ws';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -171,6 +172,29 @@ export function declareConnectionSavingWebSocketInterceptorTests(
         },
       );
     });
+
+    const invalidEnabledOptions = createInvalidTypeOfCases('boolean', { optional: true });
+
+    it.each(invalidEnabledOptions)(
+      'should throw an error if provided a connection saving enabled option that is not a boolean ($label)',
+      async ({ value, actualType }) => {
+        const handler = vi.fn();
+
+        // @ts-expect-error Forcing an invalid connection saving enabled option type.
+        const invalidEnabled: boolean = value;
+
+        await expect(async () => {
+          await usingWebSocketInterceptor(
+            { ...interceptorOptions, connectionSaving: { enabled: invalidEnabled } },
+            handler,
+          );
+        }).rejects.toThrow(
+          new ValidationError(`Expected options.connectionSaving.enabled to be boolean, but got ${actualType}.`),
+        );
+
+        expect(handler).not.toHaveBeenCalled();
+      },
+    );
   });
 
   describe('Safe limit', () => {
@@ -524,6 +548,29 @@ export function declareConnectionSavingWebSocketInterceptorTests(
         },
       );
     });
+
+    const invalidSafeLimits = createInvalidTypeOfCases('number', { optional: true });
+
+    it.each(invalidSafeLimits)(
+      'should throw an error if provided a connection saving safe limit that is not a number ($label)',
+      async ({ value, actualType }) => {
+        const handler = vi.fn();
+
+        // @ts-expect-error Forcing an invalid connection saving safe limit type.
+        const invalidSafeLimit: number = value;
+
+        await expect(async () => {
+          await usingWebSocketInterceptor(
+            { ...interceptorOptions, connectionSaving: { safeLimit: invalidSafeLimit } },
+            handler,
+          );
+        }).rejects.toThrow(
+          new ValidationError(`Expected options.connectionSaving.safeLimit to be number, but got ${actualType}.`),
+        );
+
+        expect(handler).not.toHaveBeenCalled();
+      },
+    );
   });
 
   it('should support changing the connection saving configuration after created', async () => {
@@ -585,4 +632,22 @@ export function declareConnectionSavingWebSocketInterceptorTests(
       },
     );
   });
+
+  const invalidConnectionSavings = createInvalidTypeOfCases('object', { optional: true });
+
+  it.each(invalidConnectionSavings)(
+    'should throw an error if provided a connection saving configuration that is not an object ($label)',
+    async ({ value, actualType }) => {
+      const handler = vi.fn();
+
+      // @ts-expect-error Forcing an invalid connection saving type.
+      const invalidConnectionSaving: Partial<WebSocketInterceptorConnectionSaving> = value;
+
+      await expect(async () => {
+        await usingWebSocketInterceptor({ ...interceptorOptions, connectionSaving: invalidConnectionSaving }, handler);
+      }).rejects.toThrow(new ValidationError(`Expected options.connectionSaving to be object, but got ${actualType}.`));
+
+      expect(handler).not.toHaveBeenCalled();
+    },
+  );
 }

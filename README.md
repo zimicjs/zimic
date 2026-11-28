@@ -7,7 +7,7 @@
 </h1>
 
 <p align="center">
-  Next-gen TypeScript-first HTTP integrations
+  Next-gen TypeScript-first HTTP and WebSocket integrations
 </p>
 
 <p align="center">
@@ -30,7 +30,7 @@
 
 ---
 
-Zimic is a collection of TypeScript-first HTTP integration libraries.
+Zimic is a collection of TypeScript-first HTTP and WebSocket integration libraries.
 
 ## Highlights
 
@@ -76,7 +76,7 @@ Type-safe utilities to handle HTTP requests and responses, including headers, se
 
 ### `@zimic/fetch`
 
-A minimal (~2 kB minified gzipped) and type-safe `fetch`-like API client.
+A minimal and type-safe `fetch`-like API client.
 
 - :zap: **Type-safe `fetch`**
 
@@ -95,6 +95,28 @@ A minimal (~2 kB minified gzipped) and type-safe `fetch`-like API client.
 - [`@zimic/fetch` - Introduction](https://zimic.dev/docs/fetch)
 - [`@zimic/fetch` - Getting started](https://zimic.dev/docs/fetch/getting-started)
 - [`@zimic/fetch` - Guides](https://zimic.dev/docs/fetch/guides)
+
+### `@zimic/ws`
+
+A minimal and type-safe WebSocket client and server.
+
+- :star: **WebSocket schemas**
+
+  Declare the messages of your WebSocket connections in a [WebSocket schema](https://zimic.dev/docs/ws/guides/schemas) and use it to type your clients, servers, and messages.
+
+- :zap: **Typed clients**
+
+  Open typed connections with [`WebSocketClient`](https://zimic.dev/docs/ws/api/websocket-client), a [`WebSocket`-like](https://developer.mozilla.org/docs/Web/API/WebSocket) client.
+
+- :satellite: **Typed servers**
+
+  Attach a typed [`WebSocketServer`](https://zimic.dev/docs/ws/api/websocket-server) to a Node.js HTTP server.
+
+**Learn more**:
+
+- [`@zimic/ws` - Introduction](https://zimic.dev/docs/ws)
+- [`@zimic/ws` - Getting started](https://zimic.dev/docs/ws/getting-started)
+- [`@zimic/ws` - Guides](https://zimic.dev/docs/ws/guides)
 
 ### `@zimic/interceptor`
 
@@ -120,7 +142,7 @@ A type-safe interceptor library for handling and mocking HTTP requests in develo
 
 > [!TIP]
 >
-> `@zimic/fetch` and `@zimic/interceptor` work best together, providing a seamless and type-safe experience for making and mocking HTTP requests. With that in mind, it's perfectly possible to use `@zimic/interceptor` with any HTTP client implementation, or `@zimic/fetch` with any HTTP mocking library. See our [`@zimic/fetch` testing guide](https://zimic.dev/docs/fetch/guides/testing#zimicinterceptor) for more information.
+> `@zimic/fetch`, `@zimic/ws`, and `@zimic/interceptor` work best together, providing a seamless and type-safe experience for making and mocking HTTP requests and WebSocket connections. With that in mind, it's perfectly possible to use `@zimic/interceptor` with any HTTP or WebSocket client implementation, or `@zimic/fetch` and `@zimic/ws` with any mocking library. See our [`@zimic/fetch` testing guide](https://zimic.dev/docs/fetch/guides/testing#zimicinterceptor) and [WebSocket interceptor testing guide](https://zimic.dev/docs/interceptor/guides/ws/testing) for more information.
 
 ## Examples
 

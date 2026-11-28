@@ -1,7 +1,7 @@
 import { DeepPartial, PossiblePromise } from '@zimic/utils/types';
 import { WebSocketMessageSchema } from '@zimic/ws';
 
-import { ReceivedWebSocketMessageData, UnparsedWebSocketJSONPrimitive } from '@/ws/interceptor/types/messages';
+import { WebSocketInterceptorMessageData, UnparsedWebSocketJSONPrimitive } from '@/ws/interceptor/types/messages';
 
 /**
  * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
@@ -16,7 +16,7 @@ export type WebSocketMessageHandlerStaticRestriction<Message extends WebSocketMe
   Blob | BufferSource
   ? Blob | BufferSource
   : Message extends UnparsedWebSocketJSONPrimitive | string
-    ? ReceivedWebSocketMessageData<Message>
+    ? WebSocketInterceptorMessageData<Message>
     : DeepPartial<Message>;
 
 // Unlike HTTP, where `exact` is a field of the static restriction, a WebSocket static restriction is the partial
@@ -36,14 +36,14 @@ export interface WebSocketMessageHandlerStaticRestrictionOptions {
 
 /** A predicate returning whether a message matches. It does not narrow the handler's message type. */
 type WebSocketMessageHandlerComputedBooleanRestriction<Message extends WebSocketMessageSchema> = (
-  message: ReceivedWebSocketMessageData<Message>,
+  message: WebSocketInterceptorMessageData<Message>,
 ) => PossiblePromise<boolean>;
 
 /** A type guard returning whether a message matches. It narrows the handler's message type to its predicate. */
 export type WebSocketMessageHandlerComputedTypeGuardRestriction<
   Message extends WebSocketMessageSchema,
-  PredicateMessage extends ReceivedWebSocketMessageData<Message> = ReceivedWebSocketMessageData<Message>,
-> = (message: ReceivedWebSocketMessageData<Message>) => message is PredicateMessage;
+  PredicateMessage extends WebSocketInterceptorMessageData<Message> = WebSocketInterceptorMessageData<Message>,
+> = (message: WebSocketInterceptorMessageData<Message>) => message is PredicateMessage;
 
 /**
  * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
@@ -53,7 +53,7 @@ export type WebSocketMessageHandlerComputedTypeGuardRestriction<
  */
 export type WebSocketMessageHandlerComputedRestriction<
   Message extends WebSocketMessageSchema,
-  PredicateMessage extends ReceivedWebSocketMessageData<Message> = ReceivedWebSocketMessageData<Message>,
+  PredicateMessage extends WebSocketInterceptorMessageData<Message> = WebSocketInterceptorMessageData<Message>,
 > =
   | WebSocketMessageHandlerComputedBooleanRestriction<Message>
   | WebSocketMessageHandlerComputedTypeGuardRestriction<Message, PredicateMessage>;
@@ -83,7 +83,7 @@ export interface WebSocketMessageHandlerRestrictionDiffs<
   sender?: WebSocketMessageHandlerRestrictionDiff<boolean>;
   computed?: WebSocketMessageHandlerRestrictionDiff<boolean>;
   data?: WebSocketMessageHandlerRestrictionDiff<
-    WebSocketMessageHandlerStaticRestriction<Message> | ReceivedWebSocketMessageData<Message>
+    WebSocketMessageHandlerStaticRestriction<Message> | WebSocketInterceptorMessageData<Message>
   >;
 }
 
@@ -93,6 +93,6 @@ export type WebSocketMessageHandlerRestrictionMatch<Message extends WebSocketMes
 export interface UnmatchedWebSocketInterceptorMessageGroup<
   Message extends WebSocketMessageSchema = WebSocketMessageSchema,
 > {
-  message: ReceivedWebSocketMessageData<Message>;
+  message: WebSocketInterceptorMessageData<Message>;
   diff: WebSocketMessageHandlerRestrictionDiffs<Message>;
 }

@@ -64,8 +64,9 @@ export type {
 
 export type { WebSocketInterceptorProtocol } from './interceptor/types/protocol';
 
-export type { InferWebSocketInterceptorSchema } from './interceptor/types/schema';
+export type { InferWebSocketInterceptorSchema, WebSocketInterceptorPathMessage } from './interceptor/types/schema';
 export type {
+  WebSocketInterceptorMessageData,
   WebSocketInterceptorConnectionRequest,
   InterceptedWebSocketInterceptorMessage,
   WebSocketInterceptorClient,

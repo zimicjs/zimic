@@ -1,7 +1,7 @@
 import { WebSocketSchema } from '@zimic/ws';
 
 import MessageSavingSafeLimitExceededError from './errors/MessageSavingSafeLimitExceededError';
-import type { InterceptedWebSocketInterceptorMessage, ReceivedWebSocketMessageData } from './types/messages';
+import type { InterceptedWebSocketInterceptorMessage, WebSocketInterceptorMessageData } from './types/messages';
 import type { WebSocketInterceptorPathMessage } from './types/schema';
 import type {
   InternalWebSocketInterceptorClient,
@@ -34,7 +34,7 @@ export function createWebSocketInterceptorMessageHandlerIndex<
   return { messages: [], records: new Set() };
 }
 
-// Each saved message is listed by its handler, its sender client, and the interceptor server, and clearing a handler
+// Each saved message is listed by its handler, its sender client, and the server handle, and clearing a handler
 // must remove its messages from all of them. Connections and requests are listed only by their handler, so a counter
 // is enough for them.
 class WebSocketInterceptorMessageStore<Schema extends WebSocketSchema> {
@@ -44,7 +44,7 @@ class WebSocketInterceptorMessageStore<Schema extends WebSocketSchema> {
 
   save<Path extends string, RestrictedMessage extends WebSocketInterceptorPathMessage<Schema, Path>>(
     handlerIndex: WebSocketInterceptorMessageHandlerIndex<Schema, Path, RestrictedMessage>,
-    data: ReceivedWebSocketMessageData<RestrictedMessage>,
+    data: WebSocketInterceptorMessageData<RestrictedMessage>,
     context: {
       sender: InternalWebSocketInterceptorClient<Schema, Path>;
       receiver: InternalWebSocketInterceptorServer<Schema>;

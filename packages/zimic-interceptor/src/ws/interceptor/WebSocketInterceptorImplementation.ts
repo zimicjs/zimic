@@ -20,7 +20,7 @@ import {
 import ConnectionSavingSafeLimitExceededError from './errors/ConnectionSavingSafeLimitExceededError';
 import NotRunningWebSocketInterceptorError from './errors/NotRunningWebSocketInterceptorError';
 import RunningWebSocketInterceptorError from './errors/RunningWebSocketInterceptorError';
-import type { ReceivedWebSocketMessageData, WebSocketInterceptorConnectionRequest } from './types/messages';
+import type { WebSocketInterceptorMessageData, WebSocketInterceptorConnectionRequest } from './types/messages';
 import type { UnhandledMessageStrategy, WebSocketInterceptorType } from './types/options';
 import type { WebSocketInterceptorProtocol, WebSocketInterceptorProtocolContext } from './types/protocol';
 import type { WebSocketInterceptorConnectionSaving, WebSocketInterceptorMessageSaving } from './types/public';
@@ -409,7 +409,7 @@ class WebSocketInterceptorImplementation<
 
   async handleMatchedMessage(
     handler: AnyWebSocketMessageHandlerImplementation,
-    message: ReceivedWebSocketMessageData<WebSocketMessageSchema>,
+    message: WebSocketInterceptorMessageData<WebSocketMessageSchema>,
     context: WebSocketMessageHandlerApplyContext<Schema>,
   ) {
     const messageSavingGeneration = this.messageSavingGeneration;
@@ -436,7 +436,7 @@ class WebSocketInterceptorImplementation<
   // Unlike HTTP, unhandled messages have no bypass or reject action. WebSocket is not request-response, so a message
   // needs no reply and the connection stays open.
   async logUnhandledMessageIfNecessary(
-    message: ReceivedWebSocketMessageData<WebSocketSchemaMessage<Schema>>,
+    message: WebSocketInterceptorMessageData<WebSocketSchemaMessage<Schema>>,
     url: string,
   ) {
     const strategy = await this.getUnhandledMessageStrategy(message);
@@ -447,7 +447,7 @@ class WebSocketInterceptorImplementation<
   }
 
   private async getUnhandledMessageStrategy(
-    message: ReceivedWebSocketMessageData<WebSocketSchemaMessage<Schema>>,
+    message: WebSocketInterceptorMessageData<WebSocketSchemaMessage<Schema>>,
   ): Promise<UnhandledMessageStrategy.Declaration> {
     try {
       if (typeof this.onUnhandledMessage === 'function') {

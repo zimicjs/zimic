@@ -109,6 +109,8 @@ import {
   type WebSocketMessageHandlerStaticRestrictionOptions,
   type WebSocketMessageHandlerComputedRestriction,
   type WebSocketInterceptorConnectionRequest,
+  type WebSocketInterceptorMessageData,
+  type WebSocketInterceptorPathMessage,
   type WebSocketConnectionHandler,
   type LocalWebSocketConnectionHandler,
   type RemoteWebSocketConnectionHandler,
@@ -209,6 +211,8 @@ import {
   type WebSocketSchema,
   type WebSocketSchemaMessage,
   type WebSocketSchemaPath,
+  type JSONValue as WebSocketJSONValue,
+  type HttpSearchParamsSchema as WebSocketHttpSearchParamsSchema,
 } from '@zimic/ws';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
@@ -406,6 +410,8 @@ describe('Exports', () => {
       expectTypeOf<LiteralWebSocketSchemaPathFromNonLiteral<never, never>>().not.toBeAny();
       expectTypeOf<WebSocketConnectionSearchParamsSchema<never>>().not.toBeAny();
       expectTypeOf<WebSocketConnectionProtocolSchema<never>>().not.toBeAny();
+      expectTypeOf<WebSocketJSONValue>().not.toBeAny();
+      expectTypeOf<WebSocketHttpSearchParamsSchema>().not.toBeAny();
       expectTypeOf<WebSocketSchema.Path<never>>().not.toBeAny();
       expectTypeOf<WebSocketSchema.Connection<never>>().not.toBeAny();
       expectTypeOf<WebSocketSchema.Message<never>>().not.toBeAny();
@@ -572,6 +578,8 @@ describe('Exports', () => {
       expectTypeOf<WebSocketMessageHandlerComputedRestriction<never>>().not.toBeAny();
 
       expectTypeOf<WebSocketInterceptorConnectionRequest>().not.toBeAny();
+      expectTypeOf<WebSocketInterceptorMessageData<never>>().not.toBeAny();
+      expectTypeOf<WebSocketInterceptorPathMessage<never, never>>().not.toBeAny();
       expectTypeOf<WebSocketConnectionHandler<never>>().not.toBeAny();
       expectTypeOf<LocalWebSocketConnectionHandler<never>>().not.toBeAny();
       expectTypeOf<RemoteWebSocketConnectionHandler<never>>().not.toBeAny();

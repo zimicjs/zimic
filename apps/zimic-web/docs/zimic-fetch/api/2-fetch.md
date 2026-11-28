@@ -215,7 +215,7 @@ const fetch = createFetch<Schema>({
   baseURL: 'http://localhost:80',
 });
 
-//  highlight-start
+// highlight-start
 fetch.onRequest = (request) => {
   if (fetch.isRequest(request, 'GET', '/users')) {
     const url = new URL(request.url);
@@ -227,7 +227,7 @@ fetch.onRequest = (request) => {
 
   return request;
 };
-//  highlight-end
+// highlight-end
 ```
 
 **Related**:
@@ -278,14 +278,14 @@ const fetch = createFetch<Schema>({
   baseURL: 'http://localhost:80',
 });
 
-//  highlight-start
+// highlight-start
 fetch.onResponse = (response) => {
   if (fetch.isResponse(response, 'GET', '/users')) {
     console.log(response.headers.get('content-encoding'));
   }
   return response;
 };
-//  highlight-end
+// highlight-end
 ```
 
 **Related**:
@@ -496,7 +496,7 @@ const response = await fetch('/users', {
   searchParams: { query: 'u' },
 });
 
-//  highlight-next-line
+// highlight-next-line
 if (fetch.isResponse(response, 'GET', '/users')) {
   // response is a FetchResponse<Schema, 'GET', '/users'>
 
@@ -568,7 +568,7 @@ try {
     throw response.error; // FetchResponseError<Schema, 'GET', '/users'>
   }
 } catch (error) {
-  //  highlight-next-line
+  // highlight-next-line
   if (fetch.isResponseError(error, 'GET', '/users')) {
     // error is a FetchResponseError<Schema, 'GET', '/users'>
 

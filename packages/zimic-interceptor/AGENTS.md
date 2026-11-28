@@ -42,5 +42,5 @@ Diverge between protocols only for a protocol reason, such as WebSocket connecti
 
 ## API reference
 
-- Mirror the structure, headings, and examples of HTTP reference pages and guides in their WebSocket counterparts.
+- Keep WebSocket reference pages and guides in parity with their HTTP counterparts, as "Page parity" in `apps/zimic-web/AGENTS.md` describes.
 - Match the JSDoc of WebSocket declarations to their HTTP counterparts. Keep the experimental notice on WebSocket public entry points while the API is experimental.

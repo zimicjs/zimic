@@ -55,7 +55,12 @@ export type DeclaredWebSocketInterceptorPath<Schema extends WebSocketSchema, Pat
   WebSocketSchemaPath.Literal<Schema>
 >;
 
-/** The messages of the schema paths described by a handler path. */
+/**
+ * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
+ *
+ * The messages of the schema paths described by a handler path. A handler without a path, typed as `string`, describes
+ * all of them.
+ */
 export type WebSocketInterceptorPathMessage<
   Schema extends WebSocketSchema,
   Path extends string,

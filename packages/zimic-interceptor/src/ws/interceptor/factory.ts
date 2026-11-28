@@ -45,9 +45,14 @@ export function createWebSocketInterceptor<Schema extends WebSocketSchema>(
   options: WebSocketInterceptorOptions<Schema>,
 ): PublicLocalWebSocketInterceptor<Schema> | PublicRemoteWebSocketInterceptor<Schema> {
   assertTypeOf('options.baseURL', options.baseURL, 'string');
+
   assertTypeOf('options.messageSaving', options.messageSaving, 'object', { optional: true });
   assertTypeOf('options.messageSaving.enabled', options.messageSaving?.enabled, 'boolean', { optional: true });
   assertTypeOf('options.messageSaving.safeLimit', options.messageSaving?.safeLimit, 'number', { optional: true });
+
+  assertTypeOf('options.connectionSaving', options.connectionSaving, 'object', { optional: true });
+  assertTypeOf('options.connectionSaving.enabled', options.connectionSaving?.enabled, 'boolean', { optional: true });
+  assertTypeOf('options.connectionSaving.safeLimit', options.connectionSaving?.safeLimit, 'number', { optional: true });
 
   assertTypeOf('options.onUnhandledMessage', options.onUnhandledMessage, ['object', 'function'], { optional: true });
 

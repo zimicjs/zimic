@@ -99,7 +99,7 @@ const request = new fetch.Request(`/users/${userId}`, {
   method: 'GET',
 });
 
-//  highlight-start
+// highlight-start
 const response = new FetchResponse(
   request,
   JSON.stringify({
@@ -111,7 +111,7 @@ const response = new FetchResponse(
     headers: { 'content-type': 'application/json' },
   },
 );
-//  highlight-end
+// highlight-end
 ```
 
 **Related**:

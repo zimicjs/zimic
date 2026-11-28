@@ -1,0 +1,226 @@
+---
+title: Using connections | @zimic/interceptor
+sidebar_label: Using connections
+slug: /interceptor/guides/ws/connections
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Using connections
+
+:::warning EXPERIMENTAL
+
+WebSocket interceptors are available from `@zimic/interceptor/experimental/ws`. Their API may change before becoming stable.
+
+:::
+
+Unlike HTTP requests, WebSocket connections are long-lived. A client opens a connection once and exchanges messages over it until either side closes it.
+
+WebSocket interceptors let you decide which connections open, act on connected clients, and close their connections.
+
+The examples on this page use the following [schema](/docs/zimic-ws/guides/1-schemas.md):
+
+```ts title='schema.ts'
+import { WebSocketSchema } from '@zimic/ws';
+
+type ChatMessage =
+  | { type: 'message'; data: { text: string } }
+  | { type: 'typing'; data: { username: string } }
+  | { type: 'presence'; data: { online: boolean } };
+
+type Schema = WebSocketSchema<{
+  '/': {
+    message: ChatMessage;
+  };
+}>;
+```
+
+## Handling connections
+
+Interceptors accept connections by default, so mocking messages does not require a connection handler. Declare [connection handlers](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx) with [`interceptor.connection()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorconnection) only when you need to inspect, validate, accept, or reject specific connections, or to act on clients when they connect.
+
+Connection handlers can restrict which connections they match, delay the handshake, accept or reject the connection, and run an effect when it opens. A handler without a response accepts the connection. Learn more about how handlers are matched in [declaring connection handlers](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#declaring-connection-handlers).
+
+### Running effects on connection
+
+Use [`handler.effect()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlereffect) to run code when a client connects, before it sends any messages, such as sending an initial server message. The effect receives the [client](/docs/zimic-interceptor/api/ws/5-websocket-interceptor-client.mdx) of the connection.
+
+<Tabs groupId="zimic-websocket-interceptor-type">
+  <TabItem value="local" label="Local interceptor">
+
+```ts
+interceptor
+  .connection('/')
+  // highlight-start
+  .effect((client) => {
+    client.send({ type: 'presence', data: { online: true } });
+  });
+// highlight-end
+```
+
+  </TabItem>
+
+  <TabItem value="remote" label="Remote interceptor">
+
+```ts
+await interceptor
+  .connection('/')
+  // highlight-start
+  .effect((client) => {
+    client.send({ type: 'presence', data: { online: true } });
+  });
+// highlight-end
+```
+
+  </TabItem>
+</Tabs>
+
+Declare connection handlers before your application opens its connections. Connections that are already open are not replayed to new handlers.
+
+### Rejecting connections
+
+Use [`handler.respond()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlerrespond) with `{ action: 'reject' }` to refuse the handshake, such as to test how your application handles authentication failures. Combine it with [`handler.with()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlerwith) to reject only some connections, such as by the search params declared in the [connection schema](/docs/zimic-ws/guides/1-schemas.md#declaring-connections).
+
+```ts title='schema.ts'
+import { WebSocketSchema } from '@zimic/ws';
+
+type Schema = WebSocketSchema<{
+  '/': {
+    // highlight-start
+    connection: {
+      searchParams: { token: string };
+    };
+    // highlight-end
+    message: ChatMessage;
+  };
+}>;
+```
+
+<Tabs groupId="zimic-websocket-interceptor-type">
+  <TabItem value="local" label="Local interceptor">
+
+```ts
+interceptor
+  .connection('/')
+  .with({ searchParams: { token: 'invalid' } })
+  // highlight-next-line
+  .respond({ action: 'reject' })
+  .times(1);
+```
+
+  </TabItem>
+
+  <TabItem value="remote" label="Remote interceptor">
+
+```ts
+await interceptor
+  .connection('/')
+  .with({ searchParams: { token: 'invalid' } })
+  // highlight-next-line
+  .respond({ action: 'reject' })
+  .times(1);
+```
+
+  </TabItem>
+</Tabs>
+
+A rejected connection never opens. Learn more about the events its client receives in [`handler.respond()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlerrespond).
+
+## Using connected clients
+
+The clients connected to an interceptor are listed in [`interceptor.clients`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorclients), one for each accepted connection. A client is also available as the `client` argument of connection effects and as the `sender` of intercepted messages. Each [client](/docs/zimic-interceptor/api/ws/5-websocket-interceptor-client.mdx) describes its connection, sends messages to it, and closes it.
+
+To restrict a message handler to the messages of a specific client, use [`handler.from()`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlerfrom).
+
+<Tabs groupId="zimic-websocket-interceptor-type">
+  <TabItem value="local" label="Local interceptor">
+
+```ts
+const [client] = interceptor.clients;
+
+interceptor
+  .message('/')
+  // highlight-next-line
+  .from(client)
+  .with({ type: 'typing' })
+  .respond({ type: 'presence', data: { online: true } });
+```
+
+  </TabItem>
+
+  <TabItem value="remote" label="Remote interceptor">
+
+```ts
+const [client] = interceptor.clients;
+
+await interceptor
+  .message('/')
+  // highlight-next-line
+  .from(client)
+  .with({ type: 'typing' })
+  .respond({ type: 'presence', data: { online: true } });
+```
+
+  </TabItem>
+</Tabs>
+
+## Sharing connections
+
+A connection is intercepted by every running interceptor [whose base URL matches the connection URL](/docs/zimic-interceptor/api/ws/1-create-websocket-interceptor.mdx) when it opens. Interceptors started after the connection opens do not receive it. A base URL with a trailing slash does not match the same URL without it.
+
+After [connection handlers](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#declaring-connection-handlers) accept the connection, each of these interceptors lists the client in [`interceptor.clients`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorclients) and can send server messages to it. Clearing an interceptor releases only its own hold on the connection. The connection stays open until every interceptor sharing it is cleared or stopped.
+
+An interceptor created with a [`protocol`](/docs/zimic-interceptor/api/ws/1-create-websocket-interceptor.mdx) holds only the connections its protocol claims. With [remote interceptors](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md), only the interceptors of one process and authentication token share a connection, as described in [When a message is unhandled](/docs/zimic-interceptor/guides/ws/8-unhandled-messages.md#when-a-message-is-unhandled).
+
+## Closing connections
+
+Use [`client.close()`](/docs/zimic-interceptor/api/ws/5-websocket-interceptor-client.mdx#clientclose) to close a connection as if the server closed it, optionally with a close code and reason. Messages sent before closing are delivered first, and the client is removed from `interceptor.clients`.
+
+A common use is to test how your application reconnects. In the following example, the newest handler closes the first connection. Once its [`handler.times()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlertimes) limit is reached, the reconnection falls through to the older handler, which accepts it.
+
+<Tabs groupId="zimic-websocket-interceptor-type">
+  <TabItem value="local" label="Local interceptor">
+
+```ts
+test('reconnects after the server closes the connection', () => {
+  // Accepts the reconnection
+  interceptor.connection('/').times(1);
+
+  // Closes the first connection
+  interceptor
+    .connection('/')
+    .effect((client) => {
+      // highlight-next-line
+      client.close(4000, 'Server restarting.');
+    })
+    .times(1);
+
+  // Run the application and wait for it to reconnect...
+});
+```
+
+  </TabItem>
+
+  <TabItem value="remote" label="Remote interceptor">
+
+```ts
+test('reconnects after the server closes the connection', async () => {
+  // Accepts the reconnection
+  await interceptor.connection('/').times(1);
+
+  // Closes the first connection
+  await interceptor
+    .connection('/')
+    .effect((client) => {
+      // highlight-next-line
+      client.close(4000, 'Server restarting.');
+    })
+    .times(1);
+
+  // Run the application and wait for it to reconnect...
+});
+```
+
+  </TabItem>
+</Tabs>

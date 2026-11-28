@@ -12,6 +12,8 @@ export type {
   WebSocketMessageData,
 } from './types/schema';
 export type { JSONStringified } from './types/json';
+export type { JSONValue } from '@zimic/utils/types';
+export type { HttpSearchParamsSchema } from '@zimic/utils/http';
 
 export { WebSocketCloseTimeoutError, WebSocketOpenTimeoutError, WebSocketTimeoutError } from '@zimic/utils/ws';
 

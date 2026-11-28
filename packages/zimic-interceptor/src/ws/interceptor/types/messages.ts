@@ -15,12 +15,11 @@ import { DeclaredWebSocketInterceptorPath, WebSocketInterceptorPathMessage } fro
 /**
  * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
  *
- * The data of a client-to-server message as received by the interceptor. Text messages holding a JSON object or array
- * are parsed. Other text messages, including top-level numbers and booleans, arrive as their text, such as `'42'` or
- * `'true'`. Binary messages arrive as `ArrayBuffer`, regardless of whether the client sent a `Blob`, an `ArrayBuffer`,
- * or an `ArrayBufferView`, because WebSocket binary frames carry only raw bytes.
+ * The data of a client-to-server message as received by the interceptor.
+ *
+ * @see {@link https://zimic.dev/docs/interceptor/guides/ws/messages#default-message-parsing Default message parsing}
  */
-export type ReceivedWebSocketMessageData<Message extends WebSocketMessageSchema> =
+export type WebSocketInterceptorMessageData<Message extends WebSocketMessageSchema> =
   Message extends UnparsedWebSocketJSONPrimitive
     ? UnparsedWebSocketJSONPrimitiveText<Message>
     : Replace<Message, Blob | ArrayBufferView, ArrayBuffer>;
@@ -42,7 +41,7 @@ type UnparsedWebSocketJSONPrimitiveText<Message extends UnparsedWebSocketJSONPri
  * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
  *
  * A client-to-server message saved by a message handler, along with its sender and receiver handles. The sender is
- * typed from the handler path and the receiver with the messages of all paths, because the interceptor server holds and
+ * typed from the handler path and the receiver with the messages of all paths, because the server handle holds and
  * broadcasts them all.
  */
 export interface InterceptedWebSocketInterceptorMessage<
@@ -56,11 +55,11 @@ export interface InterceptedWebSocketInterceptorMessage<
   /** The client that sent the message. */
   sender: WebSocketInterceptorClient<Schema, Path>;
 
-  /** The interceptor server that received the message. */
+  /** The server handle of the interceptor that received the message. */
   receiver: WebSocketInterceptorServer<Schema>;
 
   /** The message data, as matched by the handler. Binary messages arrive as `ArrayBuffer`. */
-  data: ReceivedWebSocketMessageData<RestrictedMessage>;
+  data: WebSocketInterceptorMessageData<RestrictedMessage>;
 }
 
 /** Whether a handler declares no path in a schema with more than one, so its connections may go to any of them. */
