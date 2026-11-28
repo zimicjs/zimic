@@ -22,11 +22,11 @@ createHttpInterceptor<Schema>(options);
    The options to create an [HTTP interceptor](/docs/zimic-interceptor/api/http/2-http-interceptor.mdx).
    - **type**: `'local' | 'remote' | undefined` (default: `'local'`)
 
-     The type of the HTTP interceptor, either [local](/docs/zimic-interceptor/guides/http/1-local-http-interceptors.md) or [remote](/docs/zimic-interceptor/guides/http/6-remote-http-interceptors.md).
+     The type of the HTTP interceptor, either [local](/docs/zimic-interceptor/guides/http/1-local-http-interceptors.md) or [remote](/docs/zimic-interceptor/guides/http/2-remote-http-interceptors.md).
 
    - **baseURL**: `string`
 
-     Represents the URL that should be matched by the interceptor. A request matches the base URL when its URL starts with the base URL and has the same origin. Matching requests will be intercepted if a matching [handler](/docs/zimic-interceptor/api/http/3-http-request-handler.mdx) exists. For [remote interceptors](/docs/zimic-interceptor/guides/http/6-remote-http-interceptors.md), this base URL should point to an [interceptor server](/docs/zimic-interceptor/cli/1-server.md), optionally including [path discriminators](/docs/zimic-interceptor/guides/http/6-remote-http-interceptors.md#path-discriminators).
+     Represents the URL that should be matched by the interceptor. A request matches the base URL when its URL starts with the base URL and has the same origin. Matching requests will be intercepted if a matching [handler](/docs/zimic-interceptor/api/http/3-http-request-handler.mdx) exists. For [remote interceptors](/docs/zimic-interceptor/guides/http/2-remote-http-interceptors.md), this base URL should point to an [interceptor server](/docs/zimic-interceptor/cli/1-server.md), optionally including [path discriminators](/docs/zimic-interceptor/guides/http/2-remote-http-interceptors.md#path-discriminators).
 
    - **requestSaving**: `Partial<HttpInterceptorRequestSaving> | undefined`
 
@@ -52,7 +52,7 @@ createHttpInterceptor<Schema>(options);
      The strategy to use for [unhandled requests](/docs/zimic-interceptor/guides/http/10-unhandled-requests.md). If a request starts with the base URL of the interceptor, but no matching handler exists, this strategy will be used. If a function is provided, it will be called with the unhandled request.
      - **action**: `'bypass' | 'reject'`
 
-       The action to take when an unhandled request is intercepted. When set to `'bypass'`, the request will be allowed to pass through and reach the real network. When set to `'reject'`, the request will be rejected with a network error. [Local interceptor](/docs/zimic-interceptor/guides/http/1-local-http-interceptors.md) can use `bypass` or `reject`, while [remote interceptors](/docs/zimic-interceptor/guides/http/6-remote-http-interceptors.md) only support `reject`, since unhandled requests that reach an [interceptor server](/docs/zimic-interceptor/cli/1-server.md) cannot be bypassed.
+       The action to take when an unhandled request is intercepted. When set to `'bypass'`, the request will be allowed to pass through and reach the real network. When set to `'reject'`, the request will be rejected with a network error. [Local interceptor](/docs/zimic-interceptor/guides/http/1-local-http-interceptors.md) can use `bypass` or `reject`, while [remote interceptors](/docs/zimic-interceptor/guides/http/2-remote-http-interceptors.md) only support `reject`, since unhandled requests that reach an [interceptor server](/docs/zimic-interceptor/cli/1-server.md) cannot be bypassed.
 
      - **log**: `boolean` (default: `true`)
 
@@ -60,7 +60,7 @@ createHttpInterceptor<Schema>(options);
 
    - **auth**: `HttpInterceptorAuthOptions | undefined`
 
-     The options to [authenticate a remote interceptor](/docs/zimic-interceptor/guides/http/6-remote-http-interceptors.md#interceptor-server-authentication) when connecting to an [interceptor server](/docs/zimic-interceptor/cli/1-server.md). This is required if the interceptor server was started with the [`--tokens-dir` option](/docs/zimic-interceptor/cli/1-server.md#zimic-interceptor-server-start).
+     The options to [authenticate a remote interceptor](/docs/zimic-interceptor/guides/http/2-remote-http-interceptors.md#interceptor-server-authentication) when connecting to an [interceptor server](/docs/zimic-interceptor/cli/1-server.md). This is required if the interceptor server was started with the [`--tokens-dir` option](/docs/zimic-interceptor/cli/1-server.md#zimic-interceptor-server-start).
      - **token**: `string`
 
        The authentication token to use.
@@ -110,5 +110,5 @@ const interceptor = createHttpInterceptor<Schema>({
 **Related**:
 
 - [Using local interceptors](/docs/zimic-interceptor/guides/http/1-local-http-interceptors.md)
-- [Using remote interceptors](/docs/zimic-interceptor/guides/http/6-remote-http-interceptors.md)
+- [Using remote interceptors](/docs/zimic-interceptor/guides/http/2-remote-http-interceptors.md)
 - [Unhandled requests](/docs/zimic-interceptor/guides/http/10-unhandled-requests.md)

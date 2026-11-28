@@ -13,7 +13,7 @@ An HTTP request handler to declare responses for intercepted requests. When mult
 
 :::tip TIP: <span>Awaiting remote `HttpRequestHandler` operations</span>
 
-If you are using a remote interceptor, `await` the handler before making requests, because [remote interceptor operations are asynchronous](/docs/zimic-interceptor/guides/http/6-remote-http-interceptors.md#mocking-requests). A single `await` is enough, even if you are making multiple declarations, as `HttpRequestHandler` automatically batches all changes.
+If you are using a remote interceptor, `await` the handler before making requests, because [remote interceptor operations are asynchronous](/docs/zimic-interceptor/guides/http/2-remote-http-interceptors.md#mocking-requests). A single `await` is enough, even if you are making multiple declarations, as `HttpRequestHandler` automatically batches all changes.
 
 ```ts
 // Instead of awaiting each operation separately:

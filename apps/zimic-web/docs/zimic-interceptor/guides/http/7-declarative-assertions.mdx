@@ -13,7 +13,7 @@ import TabItem from '@theme/TabItem';
 
 ## Restrictions
 
-Restrictions can be declared using [`handler.with()`](/docs/zimic-interceptor/api/http/3-http-request-handler.mdx#handlerwith) and specify conditions expected for the intercepted requests. These include [headers](/docs/zimic-interceptor/guides/http/2-headers.mdx), [search params](/docs/zimic-interceptor/guides/http/3-search-params.mdx), and [bodies](/docs/zimic-interceptor/guides/http/5-bodies.mdx). A handler can have multiple restrictions, and all of them must be met for the request to be matched and receive the mock response.
+Restrictions can be declared using [`handler.with()`](/docs/zimic-interceptor/api/http/3-http-request-handler.mdx#handlerwith) and specify conditions expected for the intercepted requests. These include [headers](/docs/zimic-interceptor/guides/http/3-headers.mdx), [search params](/docs/zimic-interceptor/guides/http/4-search-params.mdx), and [bodies](/docs/zimic-interceptor/guides/http/6-bodies.mdx). A handler can have multiple restrictions, and all of them must be met for the request to be matched and receive the mock response.
 
 Restrictions are available in two forms: static and computed.
 
@@ -23,7 +23,7 @@ Static restrictions are defined by passing an object to the [`handler.with()`](/
 
 #### Static header restrictions
 
-To create static restrictions for headers, first define the request headers in your [schema](/docs/zimic-interceptor/guides/http/2-headers.mdx#using-request-headers). Then, use the `header` property with the headers that the request must contain.
+To create static restrictions for headers, first define the request headers in your [schema](/docs/zimic-interceptor/guides/http/3-headers.mdx#using-request-headers). Then, use the `header` property with the headers that the request must contain.
 
 <Tabs groupId="zimic-http-interceptor-type">
   <TabItem value="local" label="Local interceptor">
@@ -63,7 +63,7 @@ await interceptor
 
 ### Static search param restrictions
 
-As with headers, declare the request search params in your [schema](/docs/zimic-interceptor/guides/http/3-search-params.mdx#using-request-search-params). Then, use the `searchParams` property with the search params that the request must contain.
+As with headers, declare the request search params in your [schema](/docs/zimic-interceptor/guides/http/4-search-params.mdx#using-request-search-params). Then, use the `searchParams` property with the search params that the request must contain.
 
 <Tabs groupId="zimic-http-interceptor-type">
   <TabItem value="local" label="Local interceptor">
@@ -103,7 +103,7 @@ await interceptor
 
 ### Static body restrictions
 
-Similarly, body restrictions can be declared with the `body` property with the body that the request must contain. Before creating a body restriction, make sure to declare the request body in your [schema](/docs/zimic-interceptor/guides/http/5-bodies.mdx#using-request-bodies). For more details on using body types, such as JSON, text, and form data, visit our [bodies guide](/docs/zimic-interceptor/guides/http/5-bodies.mdx).
+Similarly, body restrictions can be declared with the `body` property with the body that the request must contain. Before creating a body restriction, make sure to declare the request body in your [schema](/docs/zimic-interceptor/guides/http/6-bodies.mdx#using-request-bodies). For more details on using body types, such as JSON, text, and form data, visit our [bodies guide](/docs/zimic-interceptor/guides/http/6-bodies.mdx).
 
 <Tabs groupId="zimic-http-interceptor-type">
   <TabItem value="local" label="Local interceptor">

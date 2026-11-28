@@ -28,11 +28,11 @@ createWebSocketInterceptor<Schema>(options);
    The options to create a [WebSocket interceptor](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx).
    - **type**: `'local' | 'remote' | undefined` (default: `'local'`)
 
-     The type of the WebSocket interceptor, either [local](/docs/zimic-interceptor/guides/ws/1-local-websocket-interceptors.md) or [remote](/docs/zimic-interceptor/guides/ws/4-remote-websocket-interceptors.md).
+     The type of the WebSocket interceptor, either [local](/docs/zimic-interceptor/guides/ws/1-local-websocket-interceptors.md) or [remote](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md).
 
    - **baseURL**: `string`
 
-     Represents the URL that should be matched by the interceptor. A connection matches when its URL starts with this base URL and has the same origin. Matching connections will be intercepted and decided by [connection handlers](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx), and their messages handled by [message handlers](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx). For [remote interceptors](/docs/zimic-interceptor/guides/ws/4-remote-websocket-interceptors.md), this base URL should point to an [interceptor server](/docs/zimic-interceptor/cli/1-server.md), optionally including [path discriminators](/docs/zimic-interceptor/guides/ws/4-remote-websocket-interceptors.md#path-discriminators).
+     Represents the URL that should be matched by the interceptor. A connection matches when its URL starts with this base URL and has the same origin. Matching connections will be intercepted and decided by [connection handlers](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx), and their messages handled by [message handlers](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx). For [remote interceptors](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md), this base URL should point to an [interceptor server](/docs/zimic-interceptor/cli/1-server.md), optionally including [path discriminators](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md#path-discriminators).
 
    - **messageSaving**: `Partial<WebSocketInterceptorMessageSaving> | undefined`
 
@@ -85,7 +85,7 @@ createWebSocketInterceptor<Schema>(options);
 
    - **auth**: `WebSocketInterceptorAuthOptions | undefined`
 
-     The options to [authenticate a remote interceptor](/docs/zimic-interceptor/guides/ws/4-remote-websocket-interceptors.md#interceptor-server-authentication) when connecting to an [interceptor server](/docs/zimic-interceptor/cli/1-server.md). This is required if the interceptor server was started with the [`--tokens-dir` option](/docs/zimic-interceptor/cli/1-server.md#zimic-interceptor-server-start). After creating the interceptor, you can replace [`interceptor.auth`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorauth) or change `interceptor.auth.token` while the interceptor is stopped.
+     The options to [authenticate a remote interceptor](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md#interceptor-server-authentication) when connecting to an [interceptor server](/docs/zimic-interceptor/cli/1-server.md). This is required if the interceptor server was started with the [`--tokens-dir` option](/docs/zimic-interceptor/cli/1-server.md#zimic-interceptor-server-start). After creating the interceptor, you can replace [`interceptor.auth`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorauth) or change `interceptor.auth.token` while the interceptor is stopped.
      - **token**: `string`
 
        The authentication token to use.
@@ -151,6 +151,6 @@ WebSocket interceptors do not proxy unmatched connections or messages to a real 
 **Related**:
 
 - [Using local WebSocket interceptors](/docs/zimic-interceptor/guides/ws/1-local-websocket-interceptors.md)
-- [Using remote WebSocket interceptors](/docs/zimic-interceptor/guides/ws/4-remote-websocket-interceptors.md)
+- [Using remote WebSocket interceptors](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md)
 - [Unhandled messages](/docs/zimic-interceptor/guides/ws/8-unhandled-messages.md)
 - [WebSocket schemas](/docs/zimic-ws/guides/1-schemas.md)

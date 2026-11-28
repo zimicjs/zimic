@@ -51,7 +51,7 @@ The strategy to use for [unhandled requests](/docs/zimic-interceptor/guides/http
 
 - **action**: `'bypass' | 'reject'`
 
-  The action to take when an unhandled request is intercepted. When set to `'bypass'`, the request will be allowed to pass through and reach the real network. When set to `'reject'`, the request will be rejected with a network error. [Local interceptor](/docs/zimic-interceptor/guides/http/1-local-http-interceptors.md) can use `bypass` or `reject`, while [remote interceptors](/docs/zimic-interceptor/guides/http/6-remote-http-interceptors.md) only support `reject`, since unhandled requests that reach an [interceptor server](/docs/zimic-interceptor/cli/1-server.md) cannot be bypassed.
+  The action to take when an unhandled request is intercepted. When set to `'bypass'`, the request will be allowed to pass through and reach the real network. When set to `'reject'`, the request will be rejected with a network error. [Local interceptor](/docs/zimic-interceptor/guides/http/1-local-http-interceptors.md) can use `bypass` or `reject`, while [remote interceptors](/docs/zimic-interceptor/guides/http/2-remote-http-interceptors.md) only support `reject`, since unhandled requests that reach an [interceptor server](/docs/zimic-interceptor/cli/1-server.md) cannot be bypassed.
 
 - **log**: `boolean` (default: `true`)
 
@@ -73,7 +73,7 @@ The options to authenticate a remote interceptor when connecting to an [intercep
 
 **Related**:
 
-- [Interceptor server authentication](/docs/zimic-interceptor/guides/http/6-remote-http-interceptors.md#interceptor-server-authentication)
+- [Interceptor server authentication](/docs/zimic-interceptor/guides/http/2-remote-http-interceptors.md#interceptor-server-authentication)
 
 ## `interceptor.type`
 
@@ -105,7 +105,7 @@ await interceptor.start();
 
 :::info INFO: <span>Remote interceptors and interceptor servers</span>
 
-If you are using a [remote interceptor](/docs/zimic-interceptor/guides/http/6-remote-http-interceptors.md), the `baseURL` should point to a running [interceptor server](/docs/zimic-interceptor/cli/1-server.md), which is configured by the interceptor to handle requests. Learn more about [starting remote HTTP interceptors](/docs/zimic-interceptor/guides/http/6-remote-http-interceptors.md#starting-an-interceptor).
+If you are using a [remote interceptor](/docs/zimic-interceptor/guides/http/2-remote-http-interceptors.md), the `baseURL` should point to a running [interceptor server](/docs/zimic-interceptor/cli/1-server.md), which is configured by the interceptor to handle requests. Learn more about [starting remote HTTP interceptors](/docs/zimic-interceptor/guides/http/2-remote-http-interceptors.md#starting-an-interceptor).
 
 :::
 
@@ -130,7 +130,7 @@ This order spans all running interceptors whose [base URL matches](/docs/zimic-i
 **Related**:
 
 - [Using local interceptors](/docs/zimic-interceptor/guides/http/1-local-http-interceptors.md)
-- [Using remote interceptors](/docs/zimic-interceptor/guides/http/6-remote-http-interceptors.md)
+- [Using remote interceptors](/docs/zimic-interceptor/guides/http/2-remote-http-interceptors.md)
 
 ### `interceptor.get()`
 

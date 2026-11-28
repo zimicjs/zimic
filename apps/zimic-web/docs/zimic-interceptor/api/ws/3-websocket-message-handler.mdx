@@ -34,11 +34,11 @@ type Schema = WebSocketSchema<{
 }>;
 ```
 
-Handlers receive client messages parsed as described in [Default message parsing](/docs/zimic-interceptor/guides/ws/2-messages.mdx#default-message-parsing).
+Handlers receive client messages parsed as described in [Default message parsing](/docs/zimic-interceptor/guides/ws/3-messages.mdx#default-message-parsing).
 
 :::tip TIP: <span>Awaiting remote `WebSocketMessageHandler` operations</span>
 
-If you are using a remote interceptor, `await` the handler before opening clients or sending messages, because [remote interceptor operations are asynchronous](/docs/zimic-interceptor/guides/ws/4-remote-websocket-interceptors.md#mocking-messages). A single `await` is enough, even if you are making multiple declarations, as `WebSocketMessageHandler` automatically batches changes.
+If you are using a remote interceptor, `await` the handler before opening clients or sending messages, because [remote interceptor operations are asynchronous](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md#mocking-messages). A single `await` is enough, even if you are making multiple declarations, as `WebSocketMessageHandler` automatically batches changes.
 
 ```ts
 const handler = await interceptor
@@ -96,7 +96,7 @@ await handler.with((message) => matchesMessage);
 
    The restriction to match intercepted messages. It can be [static](/docs/zimic-interceptor/guides/ws/5-declarative-assertions.mdx#static-restrictions), declared as one of the following:
    - A partial JSON object or array, matching JSON messages that contain it.
-   - A text, matching text messages that include it. Numbers and booleans are [matched by their text](/docs/zimic-interceptor/guides/ws/2-messages.mdx#plain-text-client-message).
+   - A text, matching text messages that include it. Numbers and booleans are [matched by their text](/docs/zimic-interceptor/guides/ws/3-messages.mdx#plain-text-client-message).
    - Binary data, as a `Blob`, an `ArrayBuffer`, or an `ArrayBufferView`, matching binary messages with the same bytes.
 
    A text restriction must fit a text member of the schema. For example, if the schema declares the literal members `'ping'` and `'pong'`, `handler.with('pi')` is a type error, even though it would match `'ping'` at runtime. To match part of a literal member, use a computed restriction, such as `handler.with((message) => message.includes('pi'))`.
@@ -170,7 +170,7 @@ If the interceptor is local, the restriction is immediately applied to the handl
 **Related**:
 
 - [Restrictions](/docs/zimic-interceptor/guides/ws/5-declarative-assertions.mdx#restrictions)
-- [Using client messages](/docs/zimic-interceptor/guides/ws/2-messages.mdx#using-client-messages)
+- [Using client messages](/docs/zimic-interceptor/guides/ws/3-messages.mdx#using-client-messages)
 
 ## `handler.from()`
 
@@ -206,7 +206,7 @@ The same handler, now considering only messages sent by the client.
 
 **Related**:
 
-- [Using connected clients](/docs/zimic-interceptor/guides/ws/3-connections-and-sends.mdx#using-connected-clients)
+- [Using connected clients](/docs/zimic-interceptor/guides/ws/4-connections.mdx#using-connected-clients)
 
 ## `handler.delay()`
 
@@ -284,7 +284,7 @@ await handler.respond((message, context) => declaration);
 
    The server message or a factory to create it.
 
-   If declared as a static value, the declaration is a message of the handler path in the schema, sent as described in [Using server messages](/docs/zimic-interceptor/guides/ws/2-messages.mdx#using-server-messages).
+   If declared as a static value, the declaration is a message of the handler path in the schema, sent as described in [Using server messages](/docs/zimic-interceptor/guides/ws/3-messages.mdx#using-server-messages).
 
    A declaration can also be a function to dynamically decide how to respond to the message:
 
@@ -314,7 +314,7 @@ If the interceptor is local, the response declaration is immediately applied to 
 
 **Related**:
 
-- [Using server messages](/docs/zimic-interceptor/guides/ws/2-messages.mdx#using-server-messages)
+- [Using server messages](/docs/zimic-interceptor/guides/ws/3-messages.mdx#using-server-messages)
 
 ## `handler.effect()`
 
@@ -367,7 +367,7 @@ Handlers without a response are valid, with or without an effect. They observe m
 
 **Related**:
 
-- [Sending server messages](/docs/zimic-interceptor/guides/ws/3-connections-and-sends.mdx#sending-server-messages)
+- [Sending server messages](/docs/zimic-interceptor/guides/ws/4-connections.mdx#sending-server-messages)
 
 ## `handler.times()`
 
@@ -499,7 +499,7 @@ Each message has the following properties:
 
 - **data**: `ReceivedWebSocketMessageData<RestrictedMessage>`
 
-  The message data, as matched by the handler and [parsed by default](/docs/zimic-interceptor/guides/ws/2-messages.mdx#default-message-parsing).
+  The message data, as matched by the handler and [parsed by default](/docs/zimic-interceptor/guides/ws/3-messages.mdx#default-message-parsing).
 
 Calling [`handler.clear()`](#handlerclear), [`handler.respond()`](#handlerrespond), or [`handler.effect()`](#handlereffect) empties `handler.messages` and removes the same messages from the sender client and the receiver server.
 

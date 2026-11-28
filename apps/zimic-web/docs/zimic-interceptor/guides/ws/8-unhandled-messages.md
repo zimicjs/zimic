@@ -14,7 +14,7 @@ WebSocket interceptors are available from `@zimic/interceptor/experimental/ws`. 
 
 When a client message reaches a WebSocket interceptor and no [message handler](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx) matches it, the message is considered **unhandled**. By default, unhandled messages are logged to the console. The message is dropped and the connection stays open.
 
-Unlike [unhandled HTTP requests](/docs/zimic-interceptor/guides/http/10-unhandled-requests.md), unhandled messages cannot be bypassed or rejected, in both [local](/docs/zimic-interceptor/guides/ws/1-local-websocket-interceptors.md) and [remote](/docs/zimic-interceptor/guides/ws/4-remote-websocket-interceptors.md) interceptors. WebSocket is not a request-response protocol, so a client message does not need a reply.
+Unlike [unhandled HTTP requests](/docs/zimic-interceptor/guides/http/10-unhandled-requests.md), unhandled messages cannot be bypassed or rejected, in both [local](/docs/zimic-interceptor/guides/ws/1-local-websocket-interceptors.md) and [remote](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md) interceptors. WebSocket is not a request-response protocol, so a client message does not need a reply.
 
 You can override the logging behavior per interceptor with `onUnhandledMessage` in [`createWebSocketInterceptor()`](/docs/zimic-interceptor/api/ws/1-create-websocket-interceptor.mdx), or by setting [`interceptor.onUnhandledMessage`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptoronunhandledmessage). `onUnhandledMessage` also accepts a function to dynamically determine which strategy to use for each unhandled message.
 
