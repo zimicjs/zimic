@@ -428,10 +428,6 @@ test('example', () => {
   // highlight-start
   interceptor
     .get('/users')
-    .with({
-      headers: { authorization: 'Bearer my-token' },
-      searchParams: { query: 'u' },
-    })
     .respond({
       status: 200,
       body: users,
@@ -454,10 +450,6 @@ test('example', async () => {
   // highlight-start
   await interceptor
     .get('/users')
-    .with({
-      headers: { authorization: 'Bearer my-token' },
-      searchParams: { query: 'u' },
-    })
     .respond({
       status: 200,
       body: users,
@@ -474,7 +466,7 @@ test('example', async () => {
 
 The remote example awaits each handler declaration because [remote interceptor operations are asynchronous](/docs/zimic-interceptor/guides/http/6-remote-http-interceptors.md#mocking-requests).
 
-For checks that a restriction cannot express, see [inspecting intercepted requests](/docs/zimic-interceptor/guides/http/7-declarative-assertions.mdx#inspecting-intercepted-requests).
+To match only some requests, such as by headers or search params, add [restrictions](/docs/zimic-interceptor/guides/http/7-declarative-assertions.mdx#restrictions) to the handler.
 
   </TabItem>
   <TabItem value="websocket" label="WebSocket">
@@ -723,11 +715,10 @@ test('example', () => {
   // highlight-start
   interceptor
     .message('/')
-    .with({ type: 'message' })
-    .respond((message) => ({
+    .respond({
       type: 'presence',
-      data: { online: message.data.text.length > 0 },
-    }))
+      data: { online: true },
+    })
     .times(1);
   // highlight-end
 
@@ -744,11 +735,10 @@ test('example', async () => {
   // highlight-start
   await interceptor
     .message('/')
-    .with({ type: 'message' })
-    .respond((message) => ({
+    .respond({
       type: 'presence',
-      data: { online: message.data.text.length > 0 },
-    }))
+      data: { online: true },
+    })
     .times(1);
   // highlight-end
 
@@ -761,7 +751,7 @@ test('example', async () => {
 
 The remote example awaits each handler declaration because [remote interceptor operations are asynchronous](/docs/zimic-interceptor/guides/ws/4-remote-websocket-interceptors.md#mocking-messages).
 
-For checks that a restriction cannot express, see [inspecting messages and connections](/docs/zimic-interceptor/guides/ws/5-declarative-assertions.mdx#inspecting-messages-and-connections).
+To match only some messages, such as by message type, add [restrictions](/docs/zimic-interceptor/guides/ws/5-declarative-assertions.mdx#restrictions) to the handler.
 
   </TabItem>
 </Tabs>
