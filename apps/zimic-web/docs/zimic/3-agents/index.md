@@ -15,5 +15,5 @@ This guide helps you set up coding agents, such as Claude Code, Codex, Cursor, a
 Install the Context7 MCP server in your agent by following the [Context7 installation guide](https://github.com/upstash/context7). Then, add this instruction to the project instructions of your agent, such as `AGENTS.md` or `CLAUDE.md`:
 
 ```md
-Use Context7 with /zimicjs/zimic for Zimic documentation.
+When working with Zimic packages (@zimic/http, @zimic/fetch, @zimic/interceptor, @zimic/ws), use Context7 with the library ID /zimicjs/zimic to get their documentation.
 ```
