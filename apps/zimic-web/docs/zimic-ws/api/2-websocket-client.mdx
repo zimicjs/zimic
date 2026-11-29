@@ -122,7 +122,7 @@ await client.open();
 
 ## `client.close()`
 
-Closes the connection and waits for the socket to close. Unlike a native `WebSocket`, the method is async and accepts a timeout, so you can await the disconnection. Like a native `WebSocket`, closing while connecting fails the connection, so a pending [`client.open()`](#clientopen) rejects. Calling the method while the socket is closing waits for the same close. If the client has no socket, such as before the first [`client.open()`](#clientopen), the method marks the client as closed and does nothing else.
+Closes the connection and waits for the socket to close. Unlike a native `WebSocket`, the method is async and accepts a timeout, so you can await the disconnection. Like a native `WebSocket`, closing while connecting fails the connection, so a pending [`client.open()`](#clientopen) rejects. Calling the method while the socket is closing waits for the same close. If the client has no socket, such as before the first [`client.open()`](#clientopen), the method marks the client as closed and does nothing else. Unlike a native `WebSocket`, a client without a socket does not validate the code and reason.
 
 ```ts
 client.close();
