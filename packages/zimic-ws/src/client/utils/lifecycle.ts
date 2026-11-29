@@ -68,9 +68,10 @@ export function waitForSocketClose(socket: WebSocket) {
 
     // Node 22 dispatches only `error`, without `close`, when a connection fails before opening. Other runtimes
     // dispatch `close` in the same task. Remove this listener when Node 22 support ends.
-    socket.addEventListener('error', resolveAfterListeners, { once: true });
-
-    socket.addEventListener('open', () => socket.removeEventListener('error', resolveAfterListeners), { once: true });
+    if (socket.readyState === WebSocket.CONNECTING) {
+      socket.addEventListener('error', resolveAfterListeners, { once: true });
+      socket.addEventListener('open', () => socket.removeEventListener('error', resolveAfterListeners), { once: true });
+    }
   });
 }
 
