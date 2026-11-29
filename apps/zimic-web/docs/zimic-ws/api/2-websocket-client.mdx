@@ -45,7 +45,7 @@ new WebSocketClient<Schema, Path>(socket);
 
    The WebSocket URL to connect to when [`client.open()`](#clientopen) is called.
 
-   Alternatively, an existing native `WebSocket` to wrap. The client uses it until [`client.close()`](#clientclose) or [`client.open()`](#clientopen) replaces it.
+   Alternatively, an existing native `WebSocket` to wrap. The client uses it until it closes.
 
 2. **protocols**: `string | string[] | undefined`
 
@@ -94,7 +94,14 @@ URLs are plain strings, so they are not checked against the `Path` type argument
 
 ## `client.open()`
 
-Connects the client with a new native `WebSocket`. Unlike a native `WebSocket`, the method is async and accepts a timeout, so you can await the connection. If the client is already open, the method returns without reconnecting. If the client is connecting, such as when another call is pending or the wrapped native `WebSocket` has not opened yet, the method waits for that connection instead of creating another socket. Otherwise, it closes the current socket, if any, and creates a new one with the URL and protocols of the client. Listeners and the [binary type](#clientbinarytype) of the client are applied to the new socket.
+Connects the client with a new native `WebSocket`. Unlike a native `WebSocket`, the method is async and accepts a timeout, so you can await the connection. If the client is already open, the method returns without reconnecting. If the client is connecting, such as when another call is pending or the wrapped native `WebSocket` has not opened yet, the method waits for that connection instead of creating another socket. Otherwise, it creates a new socket with the URL and protocols of the client. Listeners and the [binary type](#clientbinarytype) of the client are applied to the new socket.
+
+A client has one socket at a time. To reconnect, await [`client.close()`](#clientclose) before calling the method again.
+
+```ts
+await client.close();
+await client.open();
+```
 
 ```ts
 client.open();
@@ -106,11 +113,11 @@ client.open(options);
 1. **options**: `WebSocketClientOpenOptions | undefined`
    - **timeout**: `number | undefined` (default `60000`)
 
-     The maximum time, in milliseconds, to wait for the connection to open. The time includes closing the previous socket, if any. A call that waits for another connection stops waiting after the timeout, but that connection keeps opening.
+     The maximum time, in milliseconds, to wait for the connection to open. A call that waits for another connection stops waiting after the timeout, but that connection keeps opening.
 
 **Returns**: `Promise<void>`
 
-The promise rejects with a [`WebSocketOpenTimeoutError`](#websocketopentimeouterror) if the connection does not open before the timeout, or with the `error` or `close` event of the socket if the connection fails. A connection closed with [`client.close()`](#clientclose) before it opens also fails.
+The promise rejects with a [`WebSocketOpenTimeoutError`](#websocketopentimeouterror) if the connection does not open before the timeout, and the client then closes the socket. It rejects with the `error` or `close` event of the socket if the connection fails, such as when [`client.close()`](#clientclose) is called before it opens. While the socket is closing, the promise rejects with an `InvalidStateError` `DOMException`.
 
 ```ts
 await client.open({ timeout: 5000 });
@@ -118,7 +125,7 @@ await client.open({ timeout: 5000 });
 
 ## `client.close()`
 
-Closes the connection and waits for the socket to close. Unlike a native `WebSocket`, the method is async and accepts a timeout, so you can await the disconnection. Like a native `WebSocket`, closing while connecting fails the connection, so a pending [`client.open()`](#clientopen) rejects and a later call creates a new socket. If the client has no socket, such as before the first [`client.open()`](#clientopen), the method marks the client as closed.
+Closes the connection and waits for the socket to close. Unlike a native `WebSocket`, the method is async and accepts a timeout, so you can await the disconnection. Like a native `WebSocket`, closing while connecting fails the connection, so a pending [`client.open()`](#clientopen) rejects. Calling the method while the socket is closing waits for the same close. If the client has no socket, such as before the first [`client.open()`](#clientopen), the method marks the client as closed and does nothing else.
 
 ```ts
 client.close();
@@ -131,7 +138,7 @@ client.close(code, reason, options);
 
 1. **code**: `number | undefined`
 
-   Optional close code. Unlike a native `WebSocket`, the client rejects a code that is not an integer.
+   Optional close code.
 
 2. **reason**: `string | undefined`
 
@@ -144,7 +151,7 @@ client.close(code, reason, options);
 
 **Returns**: `Promise<void>`
 
-The promise rejects with a [`WebSocketCloseTimeoutError`](#websocketclosetimeouterror) if the connection does not close before the timeout. If the client has a socket that is not closed, the promise also rejects with the `error` event of the socket if closing fails. In any state, it rejects with a `DOMException` for an invalid code or reason and leaves the connection unchanged, like the native `WebSocket.close()`.
+The promise rejects with a [`WebSocketCloseTimeoutError`](#websocketclosetimeouterror) if the connection does not close before the timeout. If the client has a socket, the native `WebSocket.close()` validates the code and reason, and the promise rejects with its `DOMException` for an invalid value.
 
 ```ts
 await client.close(1000, 'Done');

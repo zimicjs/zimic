@@ -1,11 +1,10 @@
-import { WebSocketInterceptorClient } from '@zimic/interceptor/experimental/ws';
 import { waitFor } from '@zimic/utils/time';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { WebSocketSchema } from '@/types/schema';
 
 import { WebSocketClient } from '../WebSocketClient';
-import { delayWebSocketEvent, useWebSocketClientTestInterceptor, WebSocketClientTestSchema as Schema } from './utils';
+import { useWebSocketClientTestInterceptor, WebSocketClientTestSchema as Schema } from './utils';
 
 const nodeMajorVersion = typeof window === 'undefined' ? Number(process.versions.node.split('.')[0]) : null;
 
@@ -23,11 +22,9 @@ describe('WebSocketClient > Lifecycle', () => {
     webSocketClient = undefined;
   });
 
-  // Native sockets only accept the close code 1000 or codes from 3000 to 4999, and reasons up to 123 UTF-8 bytes. Unlike
-  // native sockets, the client also rejects codes that are not integers.
+  // Native sockets only accept the close code 1000 or codes from 3000 to 4999, and reasons up to 123 UTF-8 bytes.
   const invalidCloseArgumentCases = [
     { description: 'an invalid code', code: 1001, reason: undefined, errorName: 'InvalidAccessError' },
-    { description: 'a code that is not an integer', code: 1000.4, reason: undefined, errorName: 'InvalidAccessError' },
     { description: 'a reason that is too long', code: 1000, reason: 'a'.repeat(124), errorName: 'SyntaxError' },
   ];
 
@@ -109,6 +106,20 @@ describe('WebSocketClient > Lifecycle', () => {
       webSocketClient = new WebSocketClient<Schema>(nativeWebSocketClient);
 
       expect(webSocketClient.readyState).toBe(WebSocket.OPEN);
+    });
+
+    it('should be closed if the native socket is already closed when constructed', async () => {
+      const nativeWebSocketClient = await createOpenNativeWebSocket();
+
+      nativeWebSocketClient.close();
+
+      await new Promise((resolve) => {
+        nativeWebSocketClient.addEventListener('close', resolve, { once: true });
+      });
+
+      webSocketClient = new WebSocketClient<Schema>(nativeWebSocketClient);
+
+      expect(webSocketClient.readyState).toBe(WebSocket.CLOSED);
     });
 
     it('should not reconnect if opened with an open native socket', async () => {
@@ -226,23 +237,6 @@ describe('WebSocketClient > Lifecycle', () => {
       expect(webSocketClient.readyState).toBe(webSocketClient.OPEN);
     });
 
-    it.each(connectingClientCases)(
-      'should open a new socket if opened before a close while connecting from $source finishes',
-      async ({ createClient }) => {
-        webSocketClient = createClient();
-
-        const abortedOpenPromise = webSocketClient.open();
-        const closePromise = webSocketClient.close();
-        const openPromise = webSocketClient.open();
-
-        await expect(abortedOpenPromise).rejects.toHaveProperty('type', 'error');
-        await closePromise;
-        await openPromise;
-
-        expect(webSocketClient.readyState).toBe(webSocketClient.OPEN);
-      },
-    );
-
     it.each(invalidCloseArgumentCases)(
       'should keep opening if closed with $description while connecting',
       async ({ code, reason, errorName }) => {
@@ -259,7 +253,7 @@ describe('WebSocketClient > Lifecycle', () => {
   });
 
   describe('Closing from an open listener', () => {
-    it('should fail every pending open if closed from an open listener', async () => {
+    it('should resolve every pending open if closed from an open listener', async () => {
       webSocketClient = new WebSocketClient<Schema>(baseURL);
 
       let closePromise: Promise<void> | undefined;
@@ -268,122 +262,46 @@ describe('WebSocketClient > Lifecycle', () => {
         closePromise = webSocketClient!.close();
       });
 
-      await Promise.all([
-        expect(webSocketClient.open()).rejects.toHaveProperty('type', 'close'),
-        expect(webSocketClient.open()).rejects.toHaveProperty('type', 'close'),
-      ]);
+      await Promise.all([webSocketClient.open(), webSocketClient.open()]);
 
       expect(closePromise).toBeDefined();
       await closePromise;
       expect(webSocketClient.readyState).toBe(webSocketClient.CLOSED);
     });
+  });
 
-    it('should open a new socket if reopened from an open listener after closing', async () => {
+  describe('Opening while closing', () => {
+    it('should throw an invalid state error if opened while closing', async () => {
       webSocketClient = new WebSocketClient<Schema>(baseURL);
+      await webSocketClient.open();
 
-      let closePromise: Promise<void> | undefined;
-      let reopenPromise: Promise<void> | undefined;
+      const closePromise = webSocketClient.close();
 
-      function reopenListener() {
-        webSocketClient!.removeEventListener('open', reopenListener);
-        closePromise = webSocketClient!.close();
-        reopenPromise = webSocketClient!.open();
-      }
-
-      webSocketClient.addEventListener('open', reopenListener);
-
-      await expect(webSocketClient.open()).rejects.toHaveProperty('type', 'close');
+      await expect(webSocketClient.open()).rejects.toThrow(
+        new DOMException('Still in CLOSING state. Await client.close() before opening again.', 'InvalidStateError'),
+      );
 
       await closePromise;
-      await reopenPromise;
-
-      expect(webSocketClient.readyState).toBe(webSocketClient.OPEN);
+      expect(webSocketClient.readyState).toBe(webSocketClient.CLOSED);
     });
   });
 
-  describe('Reopening while closing', () => {
-    it('should open a new socket if reopened while closing and the previous socket closes first', async () => {
+  describe('Reopening from a close listener', () => {
+    it('should open a new socket if opened from a close listener', async () => {
       webSocketClient = new WebSocketClient<Schema>(baseURL);
       await webSocketClient.open();
 
-      // Delaying the open listeners until the previous socket closes makes the close finish before the reopen.
-      const delayedWebSocketOpen = delayWebSocketEvent('open');
+      let reopenPromise: Promise<void> | undefined;
 
+      // The listener stays on the new socket, so it reopens only once.
       webSocketClient.addEventListener('close', () => {
-        delayedWebSocketOpen.release();
+        reopenPromise ??= webSocketClient!.open();
       });
 
-      const closePromise = webSocketClient.close();
-      const openPromise = webSocketClient.open();
+      await webSocketClient.close();
 
-      await closePromise;
-      await openPromise;
-
-      expect(webSocketClient.readyState).toBe(webSocketClient.OPEN);
-    });
-
-    it('should keep the newest socket if an earlier close finishes after it opens', async () => {
-      webSocketClient = new WebSocketClient<Schema>(baseURL);
-      await webSocketClient.open();
-
-      const delayedWebSocketClose = delayWebSocketEvent('close');
-
-      const firstClosePromise = webSocketClient.close();
-
-      // Closing the next open while connecting leaves the newest open no previous socket to wait for, so it is adopted
-      // before the first close finishes.
-      const abortedOpenExpectation = expect(webSocketClient.open()).rejects.toHaveProperty('type', 'error');
-      const secondClosePromise = webSocketClient.close();
-
-      await webSocketClient.open();
-      delayedWebSocketClose.release();
-
-      await Promise.all([firstClosePromise, secondClosePromise, abortedOpenExpectation]);
-      expect(webSocketClient.readyState).toBe(webSocketClient.OPEN);
-    });
-
-    it('should keep the newest socket if the server closed a reopened socket before the previous one closed', async () => {
-      webSocketClient = new WebSocketClient<Schema>(baseURL);
-
-      const serverWebSocketClients: WebSocketInterceptorClient<Schema>[] = [];
-
-      await interceptor
-        .connection()
-        .effect((serverWebSocketClient) => {
-          serverWebSocketClients.push(serverWebSocketClient);
-        })
-        .times(3);
-
-      await webSocketClient.open();
-
-      // Delaying the close listeners added while the previous socket is closing until the newest socket opens keeps
-      // the reopened socket waiting for the previous one to close.
-      const delayedWebSocketClose = delayWebSocketEvent('close', {
-        when: (socket) => socket.readyState === WebSocket.CLOSING,
-      });
-
-      const closePromise = webSocketClient.close();
-
-      const serverClosedOpenPromise = webSocketClient.open();
-      const serverClosedOpenExpectation = expect(serverClosedOpenPromise).rejects.toHaveProperty('type', 'close');
-
-      await waitFor(() => {
-        expect(webSocketClient!.readyState).toBe(webSocketClient!.OPEN);
-      });
-      await waitFor(() => {
-        expect(serverWebSocketClients).toHaveLength(2);
-      });
-
-      serverWebSocketClients[1].close();
-
-      await waitFor(() => {
-        expect(webSocketClient!.readyState).toBe(webSocketClient!.CLOSED);
-      });
-
-      await webSocketClient.open();
-      delayedWebSocketClose.release();
-
-      await Promise.all([closePromise, serverClosedOpenExpectation]);
+      expect(reopenPromise).toBeDefined();
+      await reopenPromise;
       expect(webSocketClient.readyState).toBe(webSocketClient.OPEN);
     });
   });
@@ -482,17 +400,6 @@ describe('WebSocketClient > Lifecycle', () => {
     });
 
     it.each(invalidCloseArgumentCases)(
-      'should stay connecting if closed with $description before opened',
-      async ({ code, reason, errorName }) => {
-        webSocketClient = new WebSocketClient<Schema>(baseURL);
-
-        await expect(webSocketClient.close(code, reason)).rejects.toHaveProperty('name', errorName);
-
-        expect(webSocketClient.readyState).toBe(webSocketClient.CONNECTING);
-      },
-    );
-
-    it.each(invalidCloseArgumentCases)(
       'should stay open if closed with $description',
       async ({ code, reason, errorName }) => {
         webSocketClient = new WebSocketClient<Schema>(baseURL);
@@ -501,19 +408,6 @@ describe('WebSocketClient > Lifecycle', () => {
         await expect(webSocketClient.close(code, reason)).rejects.toHaveProperty('name', errorName);
 
         expect(webSocketClient.readyState).toBe(webSocketClient.OPEN);
-      },
-    );
-
-    it.each(invalidCloseArgumentCases)(
-      'should throw if closed with $description after closed',
-      async ({ code, reason, errorName }) => {
-        webSocketClient = new WebSocketClient<Schema>(baseURL);
-        await webSocketClient.open();
-        await webSocketClient.close();
-
-        await expect(webSocketClient.close(code, reason)).rejects.toHaveProperty('name', errorName);
-
-        expect(webSocketClient.readyState).toBe(webSocketClient.CLOSED);
       },
     );
   });

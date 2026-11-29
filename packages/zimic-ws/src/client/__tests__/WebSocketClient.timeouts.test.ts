@@ -4,12 +4,7 @@ import { WebSocketCloseTimeoutError, WebSocketOpenTimeoutError } from '@zimic/ut
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { WebSocketClient } from '../WebSocketClient';
-import {
-  delayNextWebSocketListenerRegistration,
-  delayWebSocketEvent,
-  useWebSocketClientTestInterceptor,
-  WebSocketClientTestSchema as Schema,
-} from './utils';
+import { delayWebSocketEvent, useWebSocketClientTestInterceptor, WebSocketClientTestSchema as Schema } from './utils';
 
 describe('WebSocketClient > Timeouts', () => {
   const { baseURL, interceptor, cleanUpTest } = useWebSocketClientTestInterceptor();
@@ -24,7 +19,7 @@ describe('WebSocketClient > Timeouts', () => {
   it('should close the socket if opening times out', async () => {
     webSocketClient = new WebSocketClient<Schema>(baseURL);
 
-    const delayedListenerRegistration = delayNextWebSocketListenerRegistration();
+    const delayedWebSocketOpen = delayWebSocketEvent('open');
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 
     const timeoutDuration = 5;
@@ -35,7 +30,7 @@ describe('WebSocketClient > Timeouts', () => {
     await vi.advanceTimersByTimeAsync(timeoutDuration);
     await openExpectation;
 
-    delayedListenerRegistration.release();
+    delayedWebSocketOpen.release();
     vi.useRealTimers();
 
     await waitFor(() => {
@@ -77,36 +72,10 @@ describe('WebSocketClient > Timeouts', () => {
     expect(webSocketClient.readyState).toBe(webSocketClient.OPEN);
   });
 
-  it('should open a new socket if opened after opening timed out', async () => {
+  it('should open a new socket if opened after closing a timed out open', async () => {
     webSocketClient = new WebSocketClient<Schema>(baseURL);
 
-    const delayedListenerRegistration = delayNextWebSocketListenerRegistration();
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-
-    const timeoutDuration = 5;
-
-    const openPromise = webSocketClient.open({ timeout: timeoutDuration });
-    const openExpectation = expect(openPromise).rejects.toThrow(new WebSocketOpenTimeoutError(timeoutDuration));
-
-    await vi.advanceTimersByTimeAsync(timeoutDuration);
-    await openExpectation;
-
-    delayedListenerRegistration.release();
-
-    // Reopening right after the rejection runs before the socket of the timed out open emits its close event.
-    await webSocketClient.open();
-    expect(webSocketClient.readyState).toBe(webSocketClient.OPEN);
-  });
-
-  it('should throw an open timeout error if reopening while closing does not close the previous socket before the timeout', async () => {
-    webSocketClient = new WebSocketClient<Schema>(baseURL);
-    await webSocketClient.open();
-
-    const closePromise = webSocketClient.close();
-
-    // Never releasing the close listeners added to the closing socket keeps its close from finishing for the reopen.
-    delayWebSocketEvent('close', { when: (socket) => socket.readyState === WebSocket.CLOSING });
-
+    const delayedWebSocketOpen = delayWebSocketEvent('open');
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 
     const timeoutDuration = 5;
@@ -119,7 +88,12 @@ describe('WebSocketClient > Timeouts', () => {
 
     vi.useRealTimers();
 
-    await closePromise;
+    // The socket of the timed out open is still closing, so the client waits for it before opening again.
+    await webSocketClient.close();
+    delayedWebSocketOpen.release();
+
+    await webSocketClient.open();
+    expect(webSocketClient.readyState).toBe(webSocketClient.OPEN);
   });
 
   it('should be closing until the socket closes if closing times out', async () => {
@@ -159,68 +133,5 @@ describe('WebSocketClient > Timeouts', () => {
     await waitFor(() => {
       expect(webSocketClient!.readyState).toBe(webSocketClient!.CLOSED);
     });
-  });
-
-  it('should throw a close timeout error if closing from an open listener times out', async () => {
-    webSocketClient = new WebSocketClient<Schema>(baseURL);
-
-    const timeoutDuration = 5;
-    const socketOpenedPromise = createPromiseWithResolvers<void>();
-    let closePromise: Promise<void> | undefined;
-
-    // An open listener closes the client before `open()` takes over its socket.
-    webSocketClient.addEventListener('open', () => {
-      closePromise = webSocketClient!.close(undefined, undefined, { timeout: timeoutDuration });
-      socketOpenedPromise.resolve();
-    });
-
-    const delayedWebSocketClose = delayWebSocketEvent('close');
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-
-    const openPromise = webSocketClient.open();
-    const openExpectation = expect(openPromise).rejects.toHaveProperty('type', 'close');
-
-    await socketOpenedPromise;
-
-    const closeExpectation = expect(closePromise).rejects.toThrow(new WebSocketCloseTimeoutError(timeoutDuration));
-
-    await vi.advanceTimersByTimeAsync(timeoutDuration);
-    await closeExpectation;
-
-    delayedWebSocketClose.release();
-
-    await openExpectation;
-    expect(webSocketClient.readyState).toBe(webSocketClient.CLOSED);
-  });
-
-  it('should throw an open timeout error if a close from an open listener does not finish before the timeout', async () => {
-    webSocketClient = new WebSocketClient<Schema>(baseURL);
-
-    const socketOpenedPromise = createPromiseWithResolvers<void>();
-    let closePromise: Promise<void> | undefined;
-
-    // An open listener closes the client before `open()` takes over its socket.
-    webSocketClient.addEventListener('open', () => {
-      closePromise = webSocketClient!.close();
-      socketOpenedPromise.resolve();
-    });
-
-    const delayedWebSocketClose = delayWebSocketEvent('close');
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-
-    const timeoutDuration = 5;
-
-    const openPromise = webSocketClient.open({ timeout: timeoutDuration });
-    const openExpectation = expect(openPromise).rejects.toThrow(new WebSocketOpenTimeoutError(timeoutDuration));
-
-    await socketOpenedPromise;
-
-    await vi.advanceTimersByTimeAsync(timeoutDuration);
-    await openExpectation;
-
-    delayedWebSocketClose.release();
-
-    await closePromise;
-    expect(webSocketClient.readyState).toBe(webSocketClient.CLOSED);
   });
 });

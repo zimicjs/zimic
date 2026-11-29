@@ -1,18 +1,11 @@
-import { createPromiseWithResolvers } from '@zimic/utils/data';
 import { PossiblePromise, UnionHasMoreThanOneType } from '@zimic/utils/types';
-import {
-  closeWebSocketClient,
-  DEFAULT_WEB_SOCKET_LIFECYCLE_TIMEOUT,
-  WebSocketCloseTimeoutError,
-  WebSocketOpenTimeoutError,
-} from '@zimic/utils/ws';
+import { DEFAULT_WEB_SOCKET_LIFECYCLE_TIMEOUT, WebSocketCloseTimeoutError } from '@zimic/utils/ws';
 
 import { WebSocketMessageData, WebSocketSchema, WebSocketSchemaMessage, WebSocketSchemaPath } from '@/types/schema';
 
 import {
   createTimeoutPromise,
   openWebSocketClient,
-  validateWebSocketCloseArguments,
   waitForSocketClose,
   WebSocketClientCloseOptions,
   WebSocketClientOpenOptions,
@@ -101,32 +94,15 @@ export namespace WebSocketClient {
 
 type WebSocketClientRawEventListener = (this: WebSocket, event: Event) => PossiblePromise<void>;
 
-interface WebSocketClientOpenAttempt {
-  socket: WebSocket;
-  openPromise: Promise<void>;
-  closePromise: Promise<Event>;
-  isCloseRequested: boolean;
-}
-
-interface WebSocketClientCloseArguments extends WebSocketClientCloseOptions {
-  code?: number;
-  reason?: string;
-}
-
 /** @see {@link https://zimic.dev/docs/ws/api/websocket-client `WebSocketClient` API reference} */
 export class WebSocketClient<
   Schema extends WebSocketSchema,
   Path extends WebSocketSchemaPath.Literal<Schema> = WebSocketClientDefaultPath<Schema>,
 > implements Omit<WebSocket, `${string}EventListener` | `on${string}`> {
-  #socket?: WebSocket;
-  private openAttempt?: WebSocketClientOpenAttempt;
-
-  // A wrapped socket closed while connecting dispatches `error` before `close`, so later closes and reopens wait for
-  // its close instead of closing it again.
-  private closingConnectingSocket?: { socket: WebSocket; closePromise: Promise<Event> };
+  #connection?: { socket: WebSocket; closePromise: Promise<void> };
 
   // A client created with a URL has not connected yet, which matches a native socket that is still connecting. After
-  // an open attempt or a close, a client without a socket is closed.
+  // its socket closes, a client without a socket is closed.
   #readyStateWithoutSocket: WebSocketClient.ReadyState = WebSocketClient.CONNECTING;
 
   #url: string;
@@ -165,14 +141,33 @@ export class WebSocketClient<
       this.#url = urlOrSocket;
     } else {
       this.#url = urlOrSocket.url;
-      this.#socket = urlOrSocket;
+
+      if (urlOrSocket.readyState === WebSocketClient.CLOSED) {
+        this.#readyStateWithoutSocket = WebSocketClient.CLOSED;
+      } else {
+        this.useSocket(urlOrSocket);
+      }
     }
 
     this.#protocols = protocols;
   }
 
   private get socket() {
-    return this.#socket ?? this.openAttempt?.socket;
+    return this.#connection?.socket;
+  }
+
+  private useSocket(socket: WebSocket) {
+    const connection = { socket, closePromise: waitForSocketClose(socket) };
+    this.#connection = connection;
+
+    // Some runtimes leave a socket closed while connecting in the `CLOSING` state after its `close` event, so the
+    // client stops reading the state of its socket once it closes.
+    void connection.closePromise.then(() => {
+      if (this.#connection === connection) {
+        this.#connection = undefined;
+        this.#readyStateWithoutSocket = WebSocketClient.CLOSED;
+      }
+    });
   }
 
   /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientconnecting `client.CONNECTING` API reference} */
@@ -223,9 +218,6 @@ export class WebSocketClient<
   set binaryType(value: 'blob' | 'arraybuffer') {
     this.#binaryType = value;
 
-    // The socket being opened is not exposed yet, but it decodes the messages it receives as soon as it opens, so
-    // it needs the binary type set while opening, such as in open listeners.
-
     if (this.socket) {
       this.socket.binaryType = value;
     }
@@ -258,96 +250,33 @@ export class WebSocketClient<
 
   /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientopen `client.open()` API reference} */
   async open(options: WebSocketClientOpenOptions = {}) {
-    if (this.openAttempt && !this.openAttempt.isCloseRequested) {
-      await this.joinOpenAttempt(this.openAttempt, options);
+    const socket = this.socket;
+
+    if (socket?.readyState === WebSocketClient.OPEN) {
       return;
     }
 
-    if (this.readyState === WebSocketClient.OPEN) {
+    // The client owns one socket at a time, so it opens a new one only after the current one closes.
+    if (socket?.readyState === WebSocketClient.CLOSING) {
+      throw new DOMException('Still in CLOSING state. Await client.close() before opening again.', 'InvalidStateError');
+    }
+
+    // A call made while connecting only stops waiting on its timeout. The socket keeps connecting for other calls.
+    if (socket?.readyState === WebSocketClient.CONNECTING) {
+      await openWebSocketClient(socket, options);
       return;
     }
-
-    // A wrapped socket that is still connecting was opened by its creator, so the client waits for it instead of
-    // replacing it. Like a joined open, a timeout only stops waiting.
-    if (this.#socket?.readyState === WebSocketClient.CONNECTING) {
-      await openWebSocketClient(this.#socket, options);
-      return;
-    }
-
-    await this.startOpenAttempt(options);
-  }
-
-  // A joined open only stops waiting on its timeout. The attempt keeps connecting for the call that started it.
-  private async joinOpenAttempt(attempt: WebSocketClientOpenAttempt, options: WebSocketClientOpenOptions) {
-    const { timeout: timeoutDuration = DEFAULT_WEB_SOCKET_LIFECYCLE_TIMEOUT } = options;
-
-    const timeoutPromise = createTimeoutPromise(timeoutDuration);
-
-    try {
-      await Promise.race([
-        attempt.openPromise,
-        timeoutPromise.then(() => {
-          throw new WebSocketOpenTimeoutError(timeoutDuration);
-        }),
-      ]);
-    } finally {
-      timeoutPromise.clear();
-    }
-  }
-
-  private async startOpenAttempt(options: WebSocketClientOpenOptions) {
-    const { timeout: timeoutDuration = DEFAULT_WEB_SOCKET_LIFECYCLE_TIMEOUT } = options;
-
-    // The new socket replaces the previous one before any await, so a `close()` called while reopening closes the
-    // socket being opened instead of only the previous one.
-    const previousSocket = this.#socket;
-    const previousSocketClosePromise = this.closingConnectingSocket?.closePromise;
-
-    this.#socket = undefined;
-    this.closingConnectingSocket = undefined;
-    this.#readyStateWithoutSocket = WebSocketClient.CLOSED;
 
     const newSocket = this.createSocket();
+    this.useSocket(newSocket);
 
-    // One timeout covers the whole open, including closing the previous socket. It starts before the timeouts of each
-    // step, so it fires first when they have the same duration.
-    const timeoutPromise = createTimeoutPromise(timeoutDuration);
-
-    // Started before the attempt listens for the close of its socket, so these steps see each socket event first.
-    const openStepsPromise = Promise.all([
-      previousSocket &&
-        (previousSocketClosePromise ?? closeWebSocketClient(previousSocket, { timeout: timeoutDuration })),
-      openWebSocketClient(newSocket, { timeout: timeoutDuration }),
-    ]);
-
-    const openPromise = createPromiseWithResolvers<void>();
-
-    const attempt: WebSocketClientOpenAttempt = {
-      socket: newSocket,
-      openPromise,
-      closePromise: waitForSocketClose(newSocket),
-      isCloseRequested: false,
-    };
-
-    this.openAttempt = attempt;
-
-    // Some runtimes leave a socket closed while connecting in the `CLOSING` state after its `close` event, so the
-    // client stops reading the state of the attempt once its socket closes.
-    void attempt.closePromise.then(() => {
-      if (this.openAttempt === attempt) {
-        this.openAttempt = undefined;
-      }
-    });
-
-    const timeoutErrorPromise = timeoutPromise.then(() => {
-      throw new WebSocketOpenTimeoutError(timeoutDuration);
-    });
-
-    void this.adoptOpenAttemptSocket(attempt, openStepsPromise, timeoutErrorPromise)
-      .finally(() => timeoutPromise.clear())
-      .then(openPromise.resolve, openPromise.reject);
-
-    await openPromise;
+    try {
+      await openWebSocketClient(newSocket, options);
+    } catch (error) {
+      // A socket that timed out would keep connecting otherwise.
+      newSocket.close();
+      throw error;
+    }
   }
 
   private createSocket() {
@@ -360,33 +289,6 @@ export class WebSocketClient<
     this.applyListeners(socket);
 
     return socket;
-  }
-
-  private async adoptOpenAttemptSocket(
-    attempt: WebSocketClientOpenAttempt,
-    openStepsPromise: Promise<unknown>,
-    timeoutErrorPromise: Promise<never>,
-  ) {
-    try {
-      await Promise.race([openStepsPromise, timeoutErrorPromise]);
-    } catch (error) {
-      attempt.isCloseRequested = true;
-      attempt.socket.close();
-      throw error;
-    }
-
-    // While the previous socket is still closing, this socket can open and then be closed by `close()` or by the
-    // server. The open then fails like a connection closed before opening, and leaves the state of newer attempts.
-    if (attempt.isCloseRequested || this.openAttempt !== attempt) {
-      const closedAfterOpening = new Promise<never>((_resolve, reject) => {
-        void attempt.closePromise.then(reject);
-      });
-
-      await Promise.race([closedAfterOpening, timeoutErrorPromise]);
-    }
-
-    this.#socket = attempt.socket;
-    this.openAttempt = undefined;
   }
 
   private applyListeners(socket: WebSocket) {
@@ -411,48 +313,18 @@ export class WebSocketClient<
   // Unlike a native socket, closing is async and accepts a timeout, so callers can await the disconnection.
   /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientclose `client.close()` API reference} */
   async close(code?: number, reason?: string, options: WebSocketClientCloseOptions = {}) {
-    validateWebSocketCloseArguments(code, reason);
-
-    if (this.openAttempt) {
-      this.openAttempt.isCloseRequested = true;
-      await this.closeConnectingSocket(this.openAttempt.socket, this.openAttempt.closePromise, {
-        ...options,
-        code,
-        reason,
-      });
+    // Closing a client without a socket does nothing more than a native socket that is already closed. The native
+    // `close()` validates the code and reason whenever the client has a socket.
+    if (!this.#connection) {
+      this.#readyStateWithoutSocket = WebSocketClient.CLOSED;
       return;
     }
 
-    if (this.#socket?.readyState === WebSocketClient.CONNECTING) {
-      this.closingConnectingSocket = { socket: this.#socket, closePromise: waitForSocketClose(this.#socket) };
-    }
+    const { socket, closePromise } = this.#connection;
+    const { timeout: timeoutDuration = DEFAULT_WEB_SOCKET_LIFECYCLE_TIMEOUT } = options;
 
-    if (this.closingConnectingSocket) {
-      const { socket, closePromise } = this.closingConnectingSocket;
-      await this.closeConnectingSocket(socket, closePromise, { ...options, code, reason });
-
-      // Some runtimes leave a socket closed while connecting in the `CLOSING` state after its `close` event.
-      this.releaseClosedSocket(socket);
-      return;
-    }
-
-    if (this.#socket) {
-      await this.closeSocket(this.#socket, { ...options, code, reason });
-      return;
-    }
-
-    this.#readyStateWithoutSocket = WebSocketClient.CLOSED;
-  }
-
-  // Like a native socket, closing while connecting fails the connection instead of rejecting with its `error` event,
-  // so a pending `open()` rejects and a later `open()` starts a new connection.
-  private async closeConnectingSocket(
-    socket: WebSocket,
-    closePromise: Promise<Event>,
-    options: WebSocketClientCloseArguments,
-  ) {
-    const { code, reason, timeout: timeoutDuration = DEFAULT_WEB_SOCKET_LIFECYCLE_TIMEOUT } = options;
-
+    // Like a native socket, closing while connecting fails the connection, and closing a socket that is already
+    // closing does nothing, so every call waits for the same close.
     socket.close(code, reason);
 
     const timeoutPromise = createTimeoutPromise(timeoutDuration);
@@ -467,27 +339,6 @@ export class WebSocketClient<
     } finally {
       timeoutPromise.clear();
     }
-  }
-
-  private async closeSocket(socket: WebSocket, options: WebSocketClientCloseArguments) {
-    try {
-      await closeWebSocketClient(socket, options);
-    } finally {
-      // Like a native socket, a socket still closing after a close timeout keeps reporting its own state.
-      if (socket.readyState === WebSocketClient.CLOSED) {
-        this.releaseClosedSocket(socket);
-      }
-    }
-  }
-
-  private releaseClosedSocket(socket: WebSocket) {
-    // An `open()` started while closing may have already taken over a newer socket, which must stay.
-    if (this.#socket === socket) {
-      this.#socket = undefined;
-      this.closingConnectingSocket = undefined;
-    }
-
-    this.#readyStateWithoutSocket = WebSocketClient.CLOSED;
   }
 
   /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientsend `client.send()` API reference} */
