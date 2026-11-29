@@ -30,14 +30,20 @@ describe('WebSocketClient > Lifecycle', () => {
   ];
 
   describe('Opening', () => {
-    it('should open and close correctly', async () => {
+    it('should be open after opened', async () => {
       webSocketClient = new WebSocketClient<Schema>(baseURL);
-      expect(webSocketClient.readyState).toBe(webSocketClient.CONNECTING);
 
       await webSocketClient.open();
+
       expect(webSocketClient.readyState).toBe(webSocketClient.OPEN);
+    });
+
+    it('should be closed after closed', async () => {
+      webSocketClient = new WebSocketClient<Schema>(baseURL);
+      await webSocketClient.open();
 
       await webSocketClient.close();
+
       expect(webSocketClient.readyState).toBe(webSocketClient.CLOSED);
     });
 
@@ -62,30 +68,11 @@ describe('WebSocketClient > Lifecycle', () => {
       expect(webSocketClient.readyState).toBe(webSocketClient.OPEN);
     });
 
-    it('should support construction from a native socket', async () => {
-      const protocols = ['protocol1'];
-
-      const nativeWebSocketClient = new WebSocket(baseURL, protocols);
+    it('should be connecting if the native socket is connecting when constructed', () => {
+      const nativeWebSocketClient = new WebSocket(baseURL);
       webSocketClient = new WebSocketClient<Schema>(nativeWebSocketClient);
 
-      expect(nativeWebSocketClient.readyState).toBe(WebSocket.CONNECTING);
       expect(webSocketClient.readyState).toBe(WebSocket.CONNECTING);
-
-      await webSocketClient.open();
-
-      expect(nativeWebSocketClient.readyState).toBe(WebSocket.OPEN);
-
-      expect(webSocketClient.readyState).toBe(WebSocket.OPEN);
-      expect(webSocketClient.url).toBe(nativeWebSocketClient.url);
-      expect(webSocketClient.protocol).toBe(protocols[0]);
-
-      webSocketClient.binaryType = 'arraybuffer';
-      expect(nativeWebSocketClient.binaryType).toBe('arraybuffer');
-
-      await webSocketClient.close();
-
-      expect(nativeWebSocketClient.readyState).toBe(WebSocket.CLOSED);
-      expect(webSocketClient.readyState).toBe(WebSocket.CLOSED);
     });
 
     it('should open the wrapped native socket if opened while it connects', async () => {
@@ -100,27 +87,57 @@ describe('WebSocketClient > Lifecycle', () => {
       expect(webSocketClient.readyState).toBe(WebSocket.OPEN);
     });
 
-    it('should be open if the native socket is already open when constructed', async () => {
-      const protocols = ['protocol1'];
-
+    async function createOpenNativeWebSocket(protocols?: string[]) {
       const nativeWebSocketClient = new WebSocket(baseURL, protocols);
 
       await new Promise((resolve) => {
         nativeWebSocketClient.addEventListener('open', resolve, { once: true });
       });
 
-      expect(nativeWebSocketClient.readyState).toBe(WebSocket.OPEN);
+      return nativeWebSocketClient;
+    }
 
+    it('should be open if the native socket is already open when constructed', async () => {
+      const nativeWebSocketClient = await createOpenNativeWebSocket();
       webSocketClient = new WebSocketClient<Schema>(nativeWebSocketClient);
 
       expect(webSocketClient.readyState).toBe(WebSocket.OPEN);
-      expect(webSocketClient.url).toBe(nativeWebSocketClient.url);
-      expect(webSocketClient.protocol).toBe(protocols[0]);
+    });
+
+    it('should not reconnect if opened with an open native socket', async () => {
+      await interceptor.connection().times(1);
+
+      const nativeWebSocketClient = await createOpenNativeWebSocket();
+      webSocketClient = new WebSocketClient<Schema>(nativeWebSocketClient);
 
       await webSocketClient.open();
 
       expect(nativeWebSocketClient.readyState).toBe(WebSocket.OPEN);
       expect(webSocketClient.readyState).toBe(WebSocket.OPEN);
+    });
+
+    it('should expose the URL and protocol of the native socket', async () => {
+      const protocols = ['protocol1'];
+
+      const nativeWebSocketClient = await createOpenNativeWebSocket(protocols);
+      webSocketClient = new WebSocketClient<Schema>(nativeWebSocketClient);
+
+      expect(webSocketClient.url).toBe(nativeWebSocketClient.url);
+      expect(webSocketClient.protocol).toBe(protocols[0]);
+    });
+
+    it('should set the binary type of the native socket', async () => {
+      const nativeWebSocketClient = await createOpenNativeWebSocket();
+      webSocketClient = new WebSocketClient<Schema>(nativeWebSocketClient);
+
+      webSocketClient.binaryType = 'arraybuffer';
+
+      expect(nativeWebSocketClient.binaryType).toBe('arraybuffer');
+    });
+
+    it('should close the native socket', async () => {
+      const nativeWebSocketClient = await createOpenNativeWebSocket();
+      webSocketClient = new WebSocketClient<Schema>(nativeWebSocketClient);
 
       await webSocketClient.close();
 

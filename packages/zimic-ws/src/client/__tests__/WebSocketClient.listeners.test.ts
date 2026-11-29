@@ -1,5 +1,5 @@
-import { waitFor, waitForNot } from '@zimic/utils/time';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { waitFor } from '@zimic/utils/time';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { WebSocketSchema } from '@/types/schema';
 
@@ -16,166 +16,141 @@ describe('WebSocketClient > Listeners', () => {
     webSocketClient = undefined;
   });
 
-  it('should support adding and removing non-unitary listeners', async () => {
+  beforeEach(async () => {
+    await interceptor.message().respond((message) => message);
+  });
+
+  // Each case opens the client and makes it receive one event of its type.
+  const listenerEventCases: {
+    type: WebSocketClient.EventType;
+    receiveEvent: (client: WebSocketClient<Schema>) => Promise<void>;
+  }[] = [
+    {
+      type: 'open',
+      receiveEvent: async (client) => {
+        await client.open();
+      },
+    },
+    {
+      type: 'message',
+      receiveEvent: async (client) => {
+        await client.open();
+        client.send(JSON.stringify({ type: 'message', data: 'hello' }));
+      },
+    },
+    {
+      type: 'error',
+      receiveEvent: async (client) => {
+        await client.open();
+        client.dispatchEvent(new Event('error'));
+      },
+    },
+    {
+      type: 'close',
+      receiveEvent: async (client) => {
+        await client.open();
+        await client.close();
+      },
+    },
+  ];
+
+  it.each(listenerEventCases)('should call non-unitary $type listeners', async ({ type, receiveEvent }) => {
     webSocketClient = new WebSocketClient<Schema>(baseURL);
 
-    const onOpen = vi.fn<WebSocketClient.EventListener<WebSocketSchema, 'open'>>();
-    const onMessage = vi.fn<WebSocketClient.EventListener<WebSocketSchema, 'message'>>();
-    const onClose = vi.fn<WebSocketClient.EventListener<WebSocketSchema, 'close'>>();
-    const onError = vi.fn<WebSocketClient.EventListener<WebSocketSchema, 'error'>>();
+    const listener = vi.fn();
+    webSocketClient.addEventListener(type, listener);
 
-    await interceptor.connection().effect((serverClient) => {
-      serverClient.send(
-        JSON.stringify({
-          type: 'message',
-          data: 'hello',
-        }),
-      );
-    });
-
-    webSocketClient.addEventListener('open', onOpen);
-    webSocketClient.addEventListener('message', onMessage);
-    webSocketClient.addEventListener('close', onClose);
-    webSocketClient.addEventListener('error', onError);
-
-    expect(webSocketClient.onopen).toBe(null);
-    expect(webSocketClient.onmessage).toBe(null);
-    expect(webSocketClient.onclose).toBe(null);
-    expect(webSocketClient.onerror).toBe(null);
-
-    await webSocketClient.open();
+    await receiveEvent(webSocketClient);
 
     await waitFor(() => {
-      expect(onOpen).toHaveBeenCalledTimes(1);
-      expect(onMessage).toHaveBeenCalledTimes(1);
-    });
-    expect(onError).toHaveBeenCalledTimes(0);
-    expect(onClose).toHaveBeenCalledTimes(0);
-
-    webSocketClient.dispatchEvent(new Event('error'));
-
-    await waitFor(() => {
-      expect(onOpen).toHaveBeenCalledTimes(1);
-      expect(onMessage).toHaveBeenCalledTimes(1);
-      expect(onError).toHaveBeenCalledTimes(1);
-    });
-    expect(onClose).toHaveBeenCalledTimes(0);
-
-    await webSocketClient.close();
-
-    await waitFor(() => {
-      expect(onOpen).toHaveBeenCalledTimes(1);
-      expect(onMessage).toHaveBeenCalledTimes(1);
-      expect(onError).toHaveBeenCalledTimes(1);
-      expect(onClose).toHaveBeenCalledTimes(1);
-    });
-
-    webSocketClient.removeEventListener('open', onOpen);
-    webSocketClient.removeEventListener('message', onMessage);
-    webSocketClient.removeEventListener('close', onClose);
-    webSocketClient.removeEventListener('error', onError);
-
-    expect(webSocketClient.onopen).toBe(null);
-    expect(webSocketClient.onmessage).toBe(null);
-    expect(webSocketClient.onclose).toBe(null);
-    expect(webSocketClient.onerror).toBe(null);
-
-    await webSocketClient.open();
-    webSocketClient.dispatchEvent(new Event('error'));
-    await webSocketClient.close();
-
-    await waitForNot(() => {
-      expect(onOpen.mock.calls.length).toBeGreaterThan(1);
-    });
-    await waitForNot(() => {
-      expect(onMessage.mock.calls.length).toBeGreaterThan(1);
-    });
-    await waitForNot(() => {
-      expect(onError.mock.calls.length).toBeGreaterThan(1);
-    });
-    await waitForNot(() => {
-      expect(onClose.mock.calls.length).toBeGreaterThan(1);
+      expect(listener).toHaveBeenCalledTimes(1);
     });
   });
 
-  it('should support setting and removing unitary listeners', async () => {
+  it.each(listenerEventCases)('should not expose non-unitary $type listeners as unitary', ({ type }) => {
+    webSocketClient = new WebSocketClient<Schema>(baseURL);
+
+    webSocketClient.addEventListener(type, vi.fn());
+
+    expect(webSocketClient[`on${type}`]).toBe(null);
+  });
+
+  it.each(listenerEventCases)(
+    'should not call non-unitary $type listeners removed before opened',
+    async ({ type, receiveEvent }) => {
+      webSocketClient = new WebSocketClient<Schema>(baseURL);
+
+      const removedListener = vi.fn();
+      webSocketClient.addEventListener(type, removedListener);
+      webSocketClient.removeEventListener(type, removedListener);
+
+      // A listener kept on the client shows when the event arrives, so the removed one could have been called.
+      const keptListener = vi.fn();
+      webSocketClient.addEventListener(type, keptListener);
+
+      await receiveEvent(webSocketClient);
+
+      await waitFor(() => {
+        expect(keptListener).toHaveBeenCalledTimes(1);
+      });
+      expect(removedListener).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(listenerEventCases)('should call unitary $type listeners', async ({ type, receiveEvent }) => {
+    webSocketClient = new WebSocketClient<Schema>(baseURL);
+
+    const listener = vi.fn();
+    webSocketClient[`on${type}`] = listener;
+    expect(webSocketClient[`on${type}`]).toBe(listener);
+
+    await receiveEvent(webSocketClient);
+
+    await waitFor(() => {
+      expect(listener).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it.each(listenerEventCases)(
+    'should not call unitary $type listeners cleared while open',
+    async ({ type, receiveEvent }) => {
+      webSocketClient = new WebSocketClient<Schema>(baseURL);
+
+      const clearedListener = vi.fn();
+      webSocketClient[`on${type}`] = clearedListener;
+
+      await webSocketClient.open();
+
+      webSocketClient[`on${type}`] = null;
+      expect(webSocketClient[`on${type}`]).toBe(null);
+
+      await webSocketClient.close();
+      clearedListener.mockClear();
+
+      // A listener kept on the client shows when the event arrives, so the cleared one could have been called.
+      const keptListener = vi.fn();
+      webSocketClient.addEventListener(type, keptListener);
+
+      await receiveEvent(webSocketClient);
+
+      await waitFor(() => {
+        expect(keptListener).toHaveBeenCalledTimes(1);
+      });
+      expect(clearedListener).not.toHaveBeenCalled();
+    },
+  );
+
+  it('should call unitary listeners on every open', async () => {
     webSocketClient = new WebSocketClient<Schema>(baseURL);
 
     const onOpen = vi.fn<WebSocketClient.EventListener<WebSocketSchema, 'open'>>();
-    const onMessage = vi.fn<WebSocketClient.EventListener<WebSocketSchema, 'message'>>();
-    const onClose = vi.fn<WebSocketClient.EventListener<WebSocketSchema, 'close'>>();
-    const onError = vi.fn<WebSocketClient.EventListener<WebSocketSchema, 'error'>>();
-
-    await interceptor.connection().effect((serverClient) => {
-      serverClient.send(
-        JSON.stringify({
-          type: 'message',
-          data: 'hello',
-        }),
-      );
-    });
-
     webSocketClient.onopen = onOpen;
-    webSocketClient.onmessage = onMessage;
-    webSocketClient.onclose = onClose;
-    webSocketClient.onerror = onError;
-
-    expect(webSocketClient.onopen).toBe(onOpen);
-    expect(webSocketClient.onmessage).toBe(onMessage);
-    expect(webSocketClient.onclose).toBe(onClose);
-    expect(webSocketClient.onerror).toBe(onError);
 
     await webSocketClient.open();
-
-    await waitFor(() => {
-      expect(onOpen).toHaveBeenCalledTimes(1);
-      expect(onMessage).toHaveBeenCalledTimes(1);
-    });
-    expect(onError).toHaveBeenCalledTimes(0);
-    expect(onClose).toHaveBeenCalledTimes(0);
-
-    webSocketClient.dispatchEvent(new Event('error'));
-
-    await waitFor(() => {
-      expect(onOpen).toHaveBeenCalledTimes(1);
-      expect(onMessage).toHaveBeenCalledTimes(1);
-      expect(onError).toHaveBeenCalledTimes(1);
-    });
-    expect(onClose).toHaveBeenCalledTimes(0);
-
     await webSocketClient.close();
-
-    await waitFor(() => {
-      expect(onOpen).toHaveBeenCalledTimes(1);
-      expect(onMessage).toHaveBeenCalledTimes(1);
-      expect(onError).toHaveBeenCalledTimes(1);
-      expect(onClose).toHaveBeenCalledTimes(1);
-    });
-
     await webSocketClient.open();
 
     expect(onOpen).toHaveBeenCalledTimes(2);
-    expect(onMessage).toHaveBeenCalledTimes(1);
-    expect(onError).toHaveBeenCalledTimes(1);
-    expect(onClose).toHaveBeenCalledTimes(1);
-
-    webSocketClient.onopen = null;
-    webSocketClient.onmessage = null;
-    webSocketClient.onclose = null;
-    webSocketClient.onerror = null;
-
-    expect(webSocketClient.onopen).toBe(null);
-    expect(webSocketClient.onmessage).toBe(null);
-    expect(webSocketClient.onclose).toBe(null);
-    expect(webSocketClient.onerror).toBe(null);
-
-    webSocketClient.dispatchEvent(new Event('error'));
-    await webSocketClient.close();
-
-    expect(onOpen).toHaveBeenCalledTimes(2);
-    expect(onMessage).toHaveBeenCalledTimes(1);
-    expect(onError).toHaveBeenCalledTimes(1);
-    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('should replace previous unitary listeners if reassigned', async () => {
