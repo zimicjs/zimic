@@ -1,57 +1,41 @@
-import { waitForDelay } from '@zimic/utils/time';
+import { createPromiseWithResolvers } from '@zimic/utils/data';
 import { vi } from 'vitest';
 
-export function delayWebSocketListenerTrigger(delayDuration: number) {
-  const originalWebSocketAddEventListener = WebSocket.prototype.addEventListener;
+import { WebSocketSchema } from '@/types/schema';
 
-  const promises = new Set<Promise<void>>();
-
-  const delayedWebSocketAddEventListener = vi
-    .spyOn(WebSocket.prototype, 'addEventListener')
-    .mockImplementationOnce(function (this: WebSocket, type, listener) {
-      const promise = waitForDelay(delayDuration).then(() => {
-        originalWebSocketAddEventListener.call(this, type, listener as () => void);
-        promises.delete(promise);
-      });
-      promises.add(promise);
-
-      return this;
-    });
-
-  return {
-    restore() {
-      delayedWebSocketAddEventListener.mockRestore();
-    },
-    asPromise() {
-      return Promise.all(promises);
-    },
+export type WebSocketClientTestSchema = WebSocketSchema<{
+  '/': {
+    message: { type: 'message'; data: string } | { type: 'count'; data: number };
   };
-}
+}>;
 
-export function delayWebSocketClose(delayDuration: number) {
-  const originalWebSocketClose = WebSocket.prototype.close;
+// Holds the events of a type until released, but only for listeners added while delaying. The sockets still change
+// state natively.
+export function delayWebSocketEvent(type: keyof WebSocketEventMap) {
+  const originalWebSocketAddEventListener = WebSocket.prototype.addEventListener;
+  const releasePromise = createPromiseWithResolvers<void>();
 
-  const promises = new Set<Promise<void>>();
-
-  const delayedWebSocketClose = vi.spyOn(WebSocket.prototype, 'close').mockImplementationOnce(function (
+  vi.spyOn(WebSocket.prototype, 'addEventListener').mockImplementation(function (
     this: WebSocket,
-    ...parameters
+    listenerType,
+    listener,
+    listenerOptions,
   ) {
-    const promise = waitForDelay(delayDuration).then(() => {
-      originalWebSocketClose.apply(this, parameters);
-      promises.delete(promise);
-    });
-    promises.add(promise);
+    const delayedListener =
+      listenerType === type
+        ? (event: Event) => {
+            void releasePromise.then(() => {
+              (listener as EventListener)(event);
+            });
+          }
+        : listener;
 
-    return this;
+    originalWebSocketAddEventListener.call(this, listenerType, delayedListener, listenerOptions);
   });
 
   return {
-    restore() {
-      delayedWebSocketClose.mockRestore();
-    },
-    toPromise() {
-      return Promise.all(promises);
+    release() {
+      releasePromise.resolve();
     },
   };
 }

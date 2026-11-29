@@ -1,14 +1,17 @@
 import { PossiblePromise, UnionHasMoreThanOneType } from '@zimic/utils/types';
-import { closeWebSocketClient } from '@zimic/utils/ws';
+import { DEFAULT_WEB_SOCKET_LIFECYCLE_TIMEOUT, WebSocketCloseTimeoutError } from '@zimic/utils/ws';
 
 import { WebSocketMessageData, WebSocketSchema, WebSocketSchemaMessage, WebSocketSchemaPath } from '@/types/schema';
 
-import { openWebSocketClient, WebSocketClientCloseOptions, WebSocketClientOpenOptions } from './utils/lifecycle';
+import {
+  createTimeoutPromise,
+  openWebSocketClient,
+  waitForSocketClose,
+  WebSocketClientCloseOptions,
+  WebSocketClientOpenOptions,
+} from './utils/lifecycle';
 
-/**
- * The path of a client when no path type argument is given: the only path of the schema, or `never` if the schema has
- * multiple paths and the client cannot tell which one it connects to.
- */
+/** @see {@link https://zimic.dev/docs/ws/guides/schemas#using-schemas-with-clients Using schemas with clients} */
 export type WebSocketClientDefaultPath<Schema extends WebSocketSchema> =
   UnionHasMoreThanOneType<WebSocketSchemaPath.Literal<Schema>> extends true
     ? never
@@ -21,29 +24,35 @@ type WebSocketClientConstructorArgument<Path extends string, Argument> = [Path] 
   : Argument;
 
 export namespace WebSocketClient {
+  /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientreadystate `client.readyState` API reference} */
   export type ReadyState =
     | typeof WebSocketClient.CONNECTING
     | typeof WebSocketClient.OPEN
     | typeof WebSocketClient.CLOSING
     | typeof WebSocketClient.CLOSED;
 
+  /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientonopen `client.onopen` API reference} */
   // The schema is not used in the event types, but it's included for consistency and future extensibility.
   // eslint-disable-next-line @typescript-eslint/naming-convention
   export type OpenEvent<_Schema extends WebSocketSchema> = globalThis.Event;
 
+  /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientonmessage `client.onmessage` API reference} */
   export type MessageEvent<
     Schema extends WebSocketSchema,
     Path extends WebSocketSchemaPath.Literal<Schema> = WebSocketClientDefaultPath<Schema>,
   > = globalThis.MessageEvent<WebSocketMessageData<WebSocketSchemaMessage<Schema, Path>>>;
 
+  /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientonclose `client.onclose` API reference} */
   // The schema is not used in the event types, but it's included for consistency and future extensibility.
   // eslint-disable-next-line @typescript-eslint/naming-convention
   export type CloseEvent<_Schema extends WebSocketSchema> = globalThis.CloseEvent;
 
+  /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientonerror `client.onerror` API reference} */
   // The schema is not used in the event types, but it's included for consistency and future extensibility.
   // eslint-disable-next-line @typescript-eslint/naming-convention
   export type ErrorEvent<_Schema extends WebSocketSchema> = globalThis.Event;
 
+  /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientaddeventlistener `client.addEventListener()` API reference} */
   interface Events<
     Schema extends WebSocketSchema = WebSocketSchema,
     Path extends WebSocketSchemaPath.Literal<Schema> = WebSocketClientDefaultPath<Schema>,
@@ -54,14 +63,17 @@ export namespace WebSocketClient {
     error: ErrorEvent<Schema>;
   }
 
+  /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientaddeventlistener `client.addEventListener()` API reference} */
   export type EventType = keyof Events;
 
+  /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientaddeventlistener `client.addEventListener()` API reference} */
   export type Event<
     Schema extends WebSocketSchema = WebSocketSchema,
     Type extends EventType = EventType,
     Path extends WebSocketSchemaPath.Literal<Schema> = WebSocketClientDefaultPath<Schema>,
   > = Events<Schema, Path>[Type];
 
+  /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientaddeventlistener `client.addEventListener()` API reference} */
   interface EventListenerParameters<Schema extends WebSocketSchema, Path extends WebSocketSchemaPath.Literal<Schema>> {
     open: [event: Event<Schema, 'open', Path>];
     message: [event: Event<Schema, 'message', Path>];
@@ -69,6 +81,7 @@ export namespace WebSocketClient {
     error: [event: Event<Schema, 'error', Path>];
   }
 
+  /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientaddeventlistener `client.addEventListener()` API reference} */
   export type EventListener<
     Schema extends WebSocketSchema,
     Type extends EventType,
@@ -81,16 +94,16 @@ export namespace WebSocketClient {
 
 type WebSocketClientRawEventListener = (this: WebSocket, event: Event) => PossiblePromise<void>;
 
-/**
- * A native-like `WebSocket` client typed with a {@link WebSocketSchema}. Schemas with multiple paths require the path of
- * the client as the second type argument, such as `new WebSocketClient<Schema, '/rooms/:roomId'>(url)`.
- */
+/** @see {@link https://zimic.dev/docs/ws/api/websocket-client `WebSocketClient` API reference} */
 export class WebSocketClient<
   Schema extends WebSocketSchema,
   Path extends WebSocketSchemaPath.Literal<Schema> = WebSocketClientDefaultPath<Schema>,
 > implements Omit<WebSocket, `${string}EventListener` | `on${string}`> {
-  private socket?: WebSocket;
-  private openingSocket?: WebSocket;
+  #connection?: { socket: WebSocket; closePromise: Promise<void> };
+
+  // A client created with a URL has not connected yet, which matches a native socket that is still connecting. After
+  // its socket closes, a client without a socket is closed.
+  #readyStateWithoutSocket: WebSocketClient.ReadyState = WebSocketClient.CONNECTING;
 
   #url: string;
   #protocols?: string | string[];
@@ -117,7 +130,9 @@ export class WebSocketClient<
     error: new Map(),
   };
 
+  /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#constructor `WebSocketClient` constructor API reference} */
   constructor(socket: WebSocketClientConstructorArgument<Path, WebSocket>);
+  /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#constructor `WebSocketClient` constructor API reference} */
   constructor(_url: WebSocketClientConstructorArgument<Path, string>, protocols?: string | string[]);
   constructor(urlOrSocket: WebSocket | string, protocols?: string | string[]) {
     if (typeof urlOrSocket === 'string') {
@@ -126,44 +141,78 @@ export class WebSocketClient<
       this.#url = urlOrSocket;
     } else {
       this.#url = urlOrSocket.url;
-      this.socket = urlOrSocket;
+
+      if (urlOrSocket.readyState === WebSocketClient.CLOSED) {
+        this.#readyStateWithoutSocket = WebSocketClient.CLOSED;
+      } else {
+        this.useSocket(urlOrSocket);
+      }
     }
 
     this.#protocols = protocols;
   }
 
+  private get socket() {
+    return this.#connection?.socket;
+  }
+
+  private useSocket(socket: WebSocket) {
+    const connection = { socket, closePromise: waitForSocketClose(socket) };
+    this.#connection = connection;
+
+    // Node's `WebSocket` leaves a socket closed while connecting in the `CLOSING` state after its `close` event, so
+    // the client stops reading the state of its socket once it closes.
+    void connection.closePromise.then(() => {
+      const isStillSameConnection = this.#connection === connection;
+
+      if (isStillSameConnection) {
+        this.#connection = undefined;
+        this.#readyStateWithoutSocket = WebSocketClient.CLOSED;
+      }
+    });
+  }
+
+  /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientconnecting `client.CONNECTING` API reference} */
   static get CONNECTING() {
     return WebSocket.CONNECTING;
   }
 
+  /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientconnecting `client.CONNECTING` API reference} */
   get CONNECTING() {
     return WebSocketClient.CONNECTING;
   }
 
+  /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientopen-1 `client.OPEN` API reference} */
   static get OPEN() {
     return WebSocket.OPEN;
   }
 
+  /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientopen-1 `client.OPEN` API reference} */
   get OPEN() {
     return WebSocketClient.OPEN;
   }
 
+  /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientclosing `client.CLOSING` API reference} */
   static get CLOSING() {
     return WebSocket.CLOSING;
   }
 
+  /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientclosing `client.CLOSING` API reference} */
   get CLOSING() {
     return WebSocketClient.CLOSING;
   }
 
+  /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientclosed `client.CLOSED` API reference} */
   static get CLOSED() {
     return WebSocket.CLOSED;
   }
 
+  /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientclosed `client.CLOSED` API reference} */
   get CLOSED() {
     return WebSocketClient.CLOSED;
   }
 
+  /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientbinarytype `client.binaryType` API reference} */
   get binaryType() {
     return this.socket?.binaryType ?? this.#binaryType;
   }
@@ -171,63 +220,77 @@ export class WebSocketClient<
   set binaryType(value: 'blob' | 'arraybuffer') {
     this.#binaryType = value;
 
-    // The socket being opened is not exposed yet, but it decodes the messages it receives as soon as it opens, so
-    // it needs the binary type set while opening, such as in open listeners.
-    const socket = this.socket ?? this.openingSocket;
-
-    if (socket) {
-      socket.binaryType = value;
+    if (this.socket) {
+      this.socket.binaryType = value;
     }
   }
 
+  /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clienturl `client.url` API reference} */
   get url() {
     return this.socket?.url ?? this.#url;
   }
 
+  /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientprotocol `client.protocol` API reference} */
   get protocol() {
     return this.socket?.protocol ?? '';
   }
 
+  /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientextensions `client.extensions` API reference} */
   get extensions() {
     return this.socket?.extensions ?? '';
   }
 
+  /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientreadystate `client.readyState` API reference} */
   get readyState(): WebSocketClient.ReadyState {
-    const readyState = this.socket?.readyState ?? WebSocket.CLOSED;
-    return readyState;
+    return this.socket?.readyState ?? this.#readyStateWithoutSocket;
   }
 
+  /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientbufferedamount `client.bufferedAmount` API reference} */
   get bufferedAmount() {
     return this.socket?.bufferedAmount ?? 0;
   }
 
-  // Unlike a native socket, opening is async and accepts a timeout, so callers can await the connection.
-  async open(options?: WebSocketClientOpenOptions) {
-    if (this.readyState === WebSocketClient.OPEN) {
+  /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientopen `client.open()` API reference} */
+  async open(options: WebSocketClientOpenOptions = {}) {
+    const socket = this.socket;
+
+    if (socket?.readyState === WebSocketClient.OPEN) {
       return;
     }
 
-    await this.close();
-
-    const socket = new WebSocket(this.#url, this.#protocols);
-    this.openingSocket = socket;
-
-    try {
-      if (socket.binaryType !== this.binaryType) {
-        socket.binaryType = this.binaryType;
-      }
-
-      this.applyListeners(socket);
-
-      await openWebSocketClient(socket, options);
-    } catch (error) {
-      socket.close();
-      throw error;
-    } finally {
-      this.openingSocket = undefined;
+    // The client owns one socket at a time, so it opens a new one only after the current one closes.
+    if (socket?.readyState === WebSocketClient.CLOSING) {
+      throw new DOMException('Still in CLOSING state. Await client.close() before opening again.', 'InvalidStateError');
     }
 
-    this.socket = socket;
+    // A call made while connecting only stops waiting on its timeout. The socket keeps connecting for other calls.
+    if (socket?.readyState === WebSocketClient.CONNECTING) {
+      await openWebSocketClient(socket, options);
+      return;
+    }
+
+    const newSocket = this.createSocket();
+    this.useSocket(newSocket);
+
+    try {
+      await openWebSocketClient(newSocket, options);
+    } catch (error) {
+      // A socket that timed out would keep connecting otherwise.
+      newSocket.close();
+      throw error;
+    }
+  }
+
+  private createSocket() {
+    const socket = new WebSocket(this.#url, this.#protocols);
+
+    if (socket.binaryType !== this.binaryType) {
+      socket.binaryType = this.binaryType;
+    }
+
+    this.applyListeners(socket);
+
+    return socket;
   }
 
   private applyListeners(socket: WebSocket) {
@@ -250,22 +313,48 @@ export class WebSocketClient<
   }
 
   // Unlike a native socket, closing is async and accepts a timeout, so callers can await the disconnection.
-  async close(code?: number, reason?: string, options?: WebSocketClientCloseOptions) {
-    if (!this.socket) {
+  /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientclose `client.close()` API reference} */
+  async close(code?: number, reason?: string, options: WebSocketClientCloseOptions = {}) {
+    // Unlike a native socket, which validates the code and reason in every state, a client without a socket does not
+    // validate them, so it does not re-implement the native validation. The native `close()` validates them whenever
+    // the client has a socket.
+    if (!this.#connection) {
+      this.#readyStateWithoutSocket = WebSocketClient.CLOSED;
       return;
     }
 
+    const { socket, closePromise } = this.#connection;
+    const { timeout: timeoutDuration = DEFAULT_WEB_SOCKET_LIFECYCLE_TIMEOUT } = options;
+
+    // Like a native socket, closing while connecting fails the connection, and closing a socket that is already
+    // closing does nothing, so every call waits for the same close.
+    socket.close(code, reason);
+
+    const timeoutPromise = createTimeoutPromise(timeoutDuration);
+
     try {
-      await closeWebSocketClient(this.socket, { ...options, code, reason });
+      await Promise.race([
+        closePromise,
+        timeoutPromise.then(() => {
+          throw new WebSocketCloseTimeoutError(timeoutDuration);
+        }),
+      ]);
     } finally {
-      this.socket = undefined;
+      timeoutPromise.clear();
     }
   }
 
+  /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientsend `client.send()` API reference} */
   send(data: WebSocketMessageData<WebSocketSchemaMessage<Schema, Path>>) {
-    this.socket?.send(data);
+    // Like a native socket, a client without a socket throws while connecting and discards the data once closed.
+    if (this.socket) {
+      this.socket.send(data);
+    } else if (this.#readyStateWithoutSocket === WebSocketClient.CONNECTING) {
+      throw new DOMException('Still in CONNECTING state.', 'InvalidStateError');
+    }
   }
 
+  /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientaddeventlistener `client.addEventListener()` API reference} */
   addEventListener<Type extends WebSocketClient.EventType>(
     type: Type,
     listener: WebSocketClient.EventListener<Schema, Type, Path>,
@@ -278,6 +367,7 @@ export class WebSocketClient<
     this.listenerToRawListener[type].set(listener, rawListener);
   }
 
+  /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientremoveeventlistener `client.removeEventListener()` API reference} */
   removeEventListener<Type extends WebSocketClient.EventType>(
     type: Type,
     listener: WebSocketClient.EventListener<Schema, Type, Path>,
@@ -291,6 +381,7 @@ export class WebSocketClient<
     }
   }
 
+  /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientonopen `client.onopen` API reference} */
   get onopen() {
     return this.unitaryListeners.open;
   }
@@ -299,6 +390,7 @@ export class WebSocketClient<
     this.setEventListener('open', listener);
   }
 
+  /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientonmessage `client.onmessage` API reference} */
   get onmessage() {
     return this.unitaryListeners.message;
   }
@@ -307,6 +399,7 @@ export class WebSocketClient<
     this.setEventListener('message', listener);
   }
 
+  /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientonclose `client.onclose` API reference} */
   get onclose() {
     return this.unitaryListeners.close;
   }
@@ -315,6 +408,7 @@ export class WebSocketClient<
     this.setEventListener('close', listener);
   }
 
+  /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientonerror `client.onerror` API reference} */
   get onerror() {
     return this.unitaryListeners.error;
   }
@@ -358,6 +452,7 @@ export class WebSocketClient<
     }
   }
 
+  /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientdispatchevent `client.dispatchEvent()` API reference} */
   dispatchEvent<Type extends WebSocketClient.EventType>(event: WebSocketClient.Event<Schema, Type, Path>) {
     return this.socket?.dispatchEvent(event) ?? false;
   }
