@@ -1,51 +1,13 @@
-import { createWebSocketInterceptor } from '@zimic/interceptor/experimental/ws';
 import { createPromiseWithResolvers } from '@zimic/utils/data';
-import { joinURL } from '@zimic/utils/url';
-import { afterAll, beforeAll, beforeEach, expect, vi } from 'vitest';
+import { vi } from 'vitest';
 
 import { WebSocketSchema } from '@/types/schema';
-import { INTERCEPTOR_SERVER_URL } from '@tests/constants';
-
-import { WebSocketClient } from '../WebSocketClient';
 
 export type WebSocketClientTestSchema = WebSocketSchema<{
   '/': {
     message: { type: 'message'; data: string } | { type: 'count'; data: number };
   };
 }>;
-
-// Starts a remote interceptor for the tests of the current suite and returns the cleanup to run after each test.
-export function useWebSocketClientTestInterceptor() {
-  // Remote interceptors serve sockets through a real server in both Node and browsers, so the clients use native
-  // sockets. The Node and browser runs share the server, so each run uses its own path.
-  const baseURL = joinURL(INTERCEPTOR_SERVER_URL, `path-${crypto.randomUUID()}`).replace(/^http/, 'ws');
-  const interceptor = createWebSocketInterceptor<WebSocketClientTestSchema>({ type: 'remote', baseURL });
-
-  beforeAll(async () => {
-    await interceptor.start();
-    expect(interceptor.isRunning).toBe(true);
-  });
-
-  beforeEach(async () => {
-    await interceptor.clear();
-  });
-
-  afterAll(async () => {
-    await interceptor.stop();
-  });
-
-  // Spies are restored before closing the client, so delayed socket events do not hold the close.
-  async function cleanUpTest(webSocketClient: WebSocketClient<WebSocketClientTestSchema> | undefined) {
-    vi.restoreAllMocks();
-    vi.useRealTimers();
-
-    await webSocketClient?.close();
-
-    await interceptor.checkTimes();
-  }
-
-  return { baseURL, interceptor, cleanUpTest };
-}
 
 // Holds the events of a type until released, but only for listeners added while delaying. The sockets still change
 // state natively.

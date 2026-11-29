@@ -5,7 +5,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WebSocketSchema } from '@/types/schema';
 
 import { WebSocketClient } from '../WebSocketClient';
-import { useWebSocketClientTestInterceptor, WebSocketClientTestSchema as Schema } from './utils';
+import { interceptor } from './interceptor';
+import { WebSocketClientTestSchema as Schema } from './utils';
 
 describe('WebSocketClient > Properties', () => {
   type BinarySchema = WebSocketSchema<{
@@ -14,12 +15,10 @@ describe('WebSocketClient > Properties', () => {
     };
   }>;
 
-  const { baseURL, cleanUpTest } = useWebSocketClientTestInterceptor();
-
   let webSocketClient: WebSocketClient<Schema> | undefined;
 
   afterEach(async () => {
-    await cleanUpTest(webSocketClient);
+    await webSocketClient?.close();
     webSocketClient = undefined;
   });
 
@@ -29,7 +28,7 @@ describe('WebSocketClient > Properties', () => {
     expect(WebSocketClient.CLOSING).toBe(WebSocket.CLOSING);
     expect(WebSocketClient.CLOSED).toBe(WebSocket.CLOSED);
 
-    webSocketClient = new WebSocketClient<Schema>(baseURL);
+    webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
     expect(webSocketClient.CONNECTING).toBe(WebSocket.CONNECTING);
     expect(webSocketClient.OPEN).toBe(WebSocket.OPEN);
@@ -39,7 +38,7 @@ describe('WebSocketClient > Properties', () => {
 
   it('should expose the protocol of the socket being opened to open listeners', async () => {
     const protocols = ['protocol1', 'protocol2'];
-    webSocketClient = new WebSocketClient<Schema>(baseURL, protocols);
+    webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL, protocols);
 
     let protocolWhileOpening: string | undefined;
 
@@ -54,9 +53,9 @@ describe('WebSocketClient > Properties', () => {
 
   it('should expose URL, protocol, extensions, state, and buffer correctly', async () => {
     const protocols = ['protocol1', 'protocol2'];
-    webSocketClient = new WebSocketClient<Schema>(baseURL, protocols);
+    webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL, protocols);
 
-    expect(webSocketClient.url).toBe(baseURL);
+    expect(webSocketClient.url).toBe(interceptor.baseURL);
     expect(webSocketClient.protocol).toBe('');
     expect(webSocketClient.extensions).toBe('');
     expect(webSocketClient.readyState).toBe(webSocketClient.CONNECTING);
@@ -71,7 +70,7 @@ describe('WebSocketClient > Properties', () => {
   });
 
   it('should support setting binary type before and after opening', async () => {
-    webSocketClient = new WebSocketClient<Schema>(baseURL);
+    webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
     expect(webSocketClient.binaryType).toBe('blob');
 
@@ -86,8 +85,11 @@ describe('WebSocketClient > Properties', () => {
   });
 
   it('should apply the binary type set while connecting to received messages', async () => {
-    const binaryInterceptor = createWebSocketInterceptor<BinarySchema>({ type: 'remote', baseURL });
-    const binaryWebSocketClient = new WebSocketClient<BinarySchema>(baseURL);
+    const binaryInterceptor = createWebSocketInterceptor<BinarySchema>({
+      type: 'remote',
+      baseURL: interceptor.baseURL,
+    });
+    const binaryWebSocketClient = new WebSocketClient<BinarySchema>(interceptor.baseURL);
 
     let readyStateWhileSettingBinaryType: WebSocketClient.ReadyState | undefined;
 

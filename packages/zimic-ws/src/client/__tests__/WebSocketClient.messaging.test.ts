@@ -4,20 +4,19 @@ import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { WebSocketSchema, WebSocketSchemaMessage } from '@/types/schema';
 
 import { WebSocketClient } from '../WebSocketClient';
-import { useWebSocketClientTestInterceptor, WebSocketClientTestSchema as Schema } from './utils';
+import { interceptor } from './interceptor';
+import { WebSocketClientTestSchema as Schema } from './utils';
 
 describe('WebSocketClient > Messaging', () => {
-  const { baseURL, interceptor, cleanUpTest } = useWebSocketClientTestInterceptor();
-
   let webSocketClient: WebSocketClient<Schema> | undefined;
 
   afterEach(async () => {
-    await cleanUpTest(webSocketClient);
+    await webSocketClient?.close();
     webSocketClient = undefined;
   });
 
   it('should throw an invalid state error if sending before opened', () => {
-    webSocketClient = new WebSocketClient<Schema>(baseURL);
+    webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
     expect(webSocketClient.readyState).toBe(webSocketClient.CONNECTING);
 
     expect(() => {
@@ -26,7 +25,7 @@ describe('WebSocketClient > Messaging', () => {
   });
 
   it('should throw an invalid state error if sending while connecting', async () => {
-    webSocketClient = new WebSocketClient<Schema>(baseURL);
+    webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
     let readyStateWhileSending: WebSocketClient.ReadyState | undefined;
     let sendError: unknown;
@@ -52,7 +51,7 @@ describe('WebSocketClient > Messaging', () => {
   });
 
   it('should not throw if sending while closing', async () => {
-    webSocketClient = new WebSocketClient<Schema>(baseURL);
+    webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
     await webSocketClient.open();
 
     const closePromise = webSocketClient.close();
@@ -66,7 +65,7 @@ describe('WebSocketClient > Messaging', () => {
   });
 
   it('should not throw if sending after closed before opened', async () => {
-    webSocketClient = new WebSocketClient<Schema>(baseURL);
+    webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
     await webSocketClient.close();
 
@@ -76,7 +75,7 @@ describe('WebSocketClient > Messaging', () => {
   });
 
   it('should send and receive messages', async () => {
-    webSocketClient = new WebSocketClient<Schema>(baseURL);
+    webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
     await interceptor
       .message()
@@ -122,7 +121,7 @@ describe('WebSocketClient > Messaging', () => {
   });
 
   it('should send messages from an open listener', async () => {
-    webSocketClient = new WebSocketClient<Schema>(baseURL);
+    webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
     const serverMessageListener = vi.fn();
     await interceptor.message().effect(serverMessageListener);

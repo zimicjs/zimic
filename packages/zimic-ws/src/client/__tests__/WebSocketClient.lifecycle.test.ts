@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WebSocketSchema } from '@/types/schema';
 
 import { WebSocketClient } from '../WebSocketClient';
-import { useWebSocketClientTestInterceptor, WebSocketClientTestSchema as Schema } from './utils';
+import { interceptor } from './interceptor';
+import { WebSocketClientTestSchema as Schema } from './utils';
 
 const nodeMajorVersion = typeof window === 'undefined' ? Number(process.versions.node.split('.')[0]) : null;
 
@@ -13,12 +14,10 @@ const nodeMajorVersion = typeof window === 'undefined' ? Number(process.versions
 const isCloseDispatchedOnFailedConnection = nodeMajorVersion === null || nodeMajorVersion >= 24;
 
 describe('WebSocketClient > Lifecycle', () => {
-  const { baseURL, interceptor, cleanUpTest } = useWebSocketClientTestInterceptor();
-
   let webSocketClient: WebSocketClient<Schema> | undefined;
 
   afterEach(async () => {
-    await cleanUpTest(webSocketClient);
+    await webSocketClient?.close();
     webSocketClient = undefined;
   });
 
@@ -30,7 +29,7 @@ describe('WebSocketClient > Lifecycle', () => {
 
   describe('Opening', () => {
     it('should be open after opened', async () => {
-      webSocketClient = new WebSocketClient<Schema>(baseURL);
+      webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
       await webSocketClient.open();
 
@@ -38,7 +37,7 @@ describe('WebSocketClient > Lifecycle', () => {
     });
 
     it('should be closed after closed', async () => {
-      webSocketClient = new WebSocketClient<Schema>(baseURL);
+      webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
       await webSocketClient.open();
 
       await webSocketClient.close();
@@ -47,7 +46,7 @@ describe('WebSocketClient > Lifecycle', () => {
     });
 
     it('should not throw an error if opened multiple times', async () => {
-      webSocketClient = new WebSocketClient<Schema>(baseURL);
+      webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
       expect(webSocketClient.readyState).toBe(webSocketClient.CONNECTING);
 
       await webSocketClient.open();
@@ -58,7 +57,7 @@ describe('WebSocketClient > Lifecycle', () => {
     });
 
     it('should open one socket if opened concurrently', async () => {
-      webSocketClient = new WebSocketClient<Schema>(baseURL);
+      webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
       await interceptor.connection().times(1);
 
@@ -68,7 +67,7 @@ describe('WebSocketClient > Lifecycle', () => {
     });
 
     it('should be connecting if the native socket is connecting when constructed', async () => {
-      const nativeWebSocketClient = new WebSocket(baseURL);
+      const nativeWebSocketClient = new WebSocket(interceptor.baseURL);
       webSocketClient = new WebSocketClient<Schema>(nativeWebSocketClient);
 
       expect(webSocketClient.readyState).toBe(WebSocket.CONNECTING);
@@ -82,7 +81,7 @@ describe('WebSocketClient > Lifecycle', () => {
     it('should open the wrapped native socket if opened while it connects', async () => {
       await interceptor.connection().times(1);
 
-      const nativeWebSocketClient = new WebSocket(baseURL);
+      const nativeWebSocketClient = new WebSocket(interceptor.baseURL);
       webSocketClient = new WebSocketClient<Schema>(nativeWebSocketClient);
 
       await Promise.all([webSocketClient.open(), webSocketClient.open()]);
@@ -92,7 +91,7 @@ describe('WebSocketClient > Lifecycle', () => {
     });
 
     async function createOpenNativeWebSocket(protocols?: string[]) {
-      const nativeWebSocketClient = new WebSocket(baseURL, protocols);
+      const nativeWebSocketClient = new WebSocket(interceptor.baseURL, protocols);
 
       await new Promise((resolve) => {
         nativeWebSocketClient.addEventListener('open', resolve, { once: true });
@@ -167,8 +166,11 @@ describe('WebSocketClient > Lifecycle', () => {
   describe('Closing while connecting', () => {
     // A client created from a native socket that is still connecting waits for that socket instead of creating one.
     const connectingClientCases = [
-      { source: 'a URL', createClient: () => new WebSocketClient<Schema>(baseURL) },
-      { source: 'a native socket', createClient: () => new WebSocketClient<Schema>(new WebSocket(baseURL)) },
+      { source: 'a URL', createClient: () => new WebSocketClient<Schema>(interceptor.baseURL) },
+      {
+        source: 'a native socket',
+        createClient: () => new WebSocketClient<Schema>(new WebSocket(interceptor.baseURL)),
+      },
     ];
 
     it.each(connectingClientCases)(
@@ -210,7 +212,7 @@ describe('WebSocketClient > Lifecycle', () => {
      * Ignoring because each test run covers only the behavior of its Node.js version. */
     if (isCloseDispatchedOnFailedConnection) {
       it('should dispatch the close event before closing finishes if closed while connecting', async () => {
-        webSocketClient = new WebSocketClient<Schema>(baseURL);
+        webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
         const closeListener = vi.fn();
         webSocketClient.addEventListener('close', closeListener);
@@ -225,7 +227,7 @@ describe('WebSocketClient > Lifecycle', () => {
     }
 
     it('should open a new socket if opened after closed while connecting', async () => {
-      webSocketClient = new WebSocketClient<Schema>(baseURL);
+      webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
       const openPromise = webSocketClient.open();
       // Node 22 rejects the open before closing finishes, so the rejection is handled before awaiting the close.
@@ -240,7 +242,7 @@ describe('WebSocketClient > Lifecycle', () => {
     it.each(invalidCloseArgumentCases)(
       'should keep opening if closed with $description while connecting',
       async ({ code, reason, errorName }) => {
-        webSocketClient = new WebSocketClient<Schema>(baseURL);
+        webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
         const openPromise = webSocketClient.open();
 
@@ -254,7 +256,7 @@ describe('WebSocketClient > Lifecycle', () => {
 
   describe('Closing from an open listener', () => {
     it('should resolve every pending open if closed from an open listener', async () => {
-      webSocketClient = new WebSocketClient<Schema>(baseURL);
+      webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
       let closePromise: Promise<void> | undefined;
 
@@ -272,7 +274,7 @@ describe('WebSocketClient > Lifecycle', () => {
 
   describe('Opening while closing', () => {
     it('should throw an invalid state error if opened while closing', async () => {
-      webSocketClient = new WebSocketClient<Schema>(baseURL);
+      webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
       await webSocketClient.open();
 
       const closePromise = webSocketClient.close();
@@ -288,7 +290,7 @@ describe('WebSocketClient > Lifecycle', () => {
 
   describe('Reopening from a close listener', () => {
     it('should open a new socket if opened from a close listener', async () => {
-      webSocketClient = new WebSocketClient<Schema>(baseURL);
+      webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
       await webSocketClient.open();
 
       let reopenPromise: Promise<void> | undefined;
@@ -308,7 +310,7 @@ describe('WebSocketClient > Lifecycle', () => {
 
   describe('Server-closed connections', () => {
     it('should open a new socket if opened after the server closed the connection', async () => {
-      webSocketClient = new WebSocketClient<Schema>(baseURL);
+      webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
       await interceptor.connection().times(2);
 
@@ -331,7 +333,7 @@ describe('WebSocketClient > Lifecycle', () => {
     });
 
     it('should fail opening if closed while connecting after the server closed the connection', async () => {
-      webSocketClient = new WebSocketClient<Schema>(baseURL);
+      webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
       await webSocketClient.open();
 
@@ -360,7 +362,7 @@ describe('WebSocketClient > Lifecycle', () => {
 
   describe('Closing', () => {
     it('should be closed if closed before opened', async () => {
-      webSocketClient = new WebSocketClient<Schema>(baseURL);
+      webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
       await webSocketClient.close();
 
@@ -368,7 +370,7 @@ describe('WebSocketClient > Lifecycle', () => {
     });
 
     it('should not throw an error if closed multiple times', async () => {
-      webSocketClient = new WebSocketClient<Schema>(baseURL);
+      webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
       await webSocketClient.open();
 
       await webSocketClient.close();
@@ -379,7 +381,7 @@ describe('WebSocketClient > Lifecycle', () => {
     });
 
     it('should close with code and reason', async () => {
-      webSocketClient = new WebSocketClient<Schema>(baseURL);
+      webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
       const closeListener = vi.fn<WebSocketClient.EventListener<WebSocketSchema, 'close'>>();
       webSocketClient.addEventListener('close', closeListener);
@@ -402,7 +404,7 @@ describe('WebSocketClient > Lifecycle', () => {
     it.each(invalidCloseArgumentCases)(
       'should stay open if closed with $description',
       async ({ code, reason, errorName }) => {
-        webSocketClient = new WebSocketClient<Schema>(baseURL);
+        webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
         await webSocketClient.open();
 
         await expect(webSocketClient.close(code, reason)).rejects.toHaveProperty('name', errorName);

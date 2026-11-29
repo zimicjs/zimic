@@ -3,20 +3,19 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WebSocketSchema } from '@/types/schema';
 
 import { WebSocketClient } from '../WebSocketClient';
-import { useWebSocketClientTestInterceptor, WebSocketClientTestSchema as Schema } from './utils';
+import { interceptor } from './interceptor';
+import { WebSocketClientTestSchema as Schema } from './utils';
 
 describe('WebSocketClient > Dispatch event', () => {
-  const { baseURL, cleanUpTest } = useWebSocketClientTestInterceptor();
-
   let webSocketClient: WebSocketClient<Schema> | undefined;
 
   afterEach(async () => {
-    await cleanUpTest(webSocketClient);
+    await webSocketClient?.close();
     webSocketClient = undefined;
   });
 
   it('should return false when dispatching with no socket', () => {
-    webSocketClient = new WebSocketClient<Schema>(baseURL);
+    webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
     const errorListener = vi.fn<WebSocketClient.EventListener<WebSocketSchema, 'error'>>();
     webSocketClient.addEventListener('error', errorListener);
@@ -28,7 +27,7 @@ describe('WebSocketClient > Dispatch event', () => {
   });
 
   it('should dispatch events through the underlying socket when open', async () => {
-    webSocketClient = new WebSocketClient<Schema>(baseURL);
+    webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
     const errorListener = vi.fn<WebSocketClient.EventListener<WebSocketSchema, 'error'>>();
     webSocketClient.addEventListener('error', errorListener);

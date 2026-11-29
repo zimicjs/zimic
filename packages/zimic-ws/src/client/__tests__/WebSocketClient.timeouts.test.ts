@@ -4,20 +4,19 @@ import { WebSocketCloseTimeoutError, WebSocketOpenTimeoutError } from '@zimic/ut
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { WebSocketClient } from '../WebSocketClient';
-import { delayWebSocketEvent, useWebSocketClientTestInterceptor, WebSocketClientTestSchema as Schema } from './utils';
+import { interceptor } from './interceptor';
+import { delayWebSocketEvent, WebSocketClientTestSchema as Schema } from './utils';
 
 describe('WebSocketClient > Timeouts', () => {
-  const { baseURL, interceptor, cleanUpTest } = useWebSocketClientTestInterceptor();
-
   let webSocketClient: WebSocketClient<Schema> | undefined;
 
   afterEach(async () => {
-    await cleanUpTest(webSocketClient);
+    await webSocketClient?.close();
     webSocketClient = undefined;
   });
 
   it('should close the socket if opening times out', async () => {
-    webSocketClient = new WebSocketClient<Schema>(baseURL);
+    webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
     const delayedWebSocketOpen = delayWebSocketEvent('open');
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
@@ -39,7 +38,7 @@ describe('WebSocketClient > Timeouts', () => {
   });
 
   it('should keep the original open connecting if a joined open times out', async () => {
-    webSocketClient = new WebSocketClient<Schema>(baseURL);
+    webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
     const connectionReleasedPromise = createPromiseWithResolvers<void>();
 
@@ -73,7 +72,7 @@ describe('WebSocketClient > Timeouts', () => {
   });
 
   it('should open a new socket if opened after closing a timed out open', async () => {
-    webSocketClient = new WebSocketClient<Schema>(baseURL);
+    webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
     const delayedWebSocketOpen = delayWebSocketEvent('open');
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
@@ -97,7 +96,7 @@ describe('WebSocketClient > Timeouts', () => {
   });
 
   it('should be closing until the socket closes if closing times out', async () => {
-    webSocketClient = new WebSocketClient<Schema>(baseURL);
+    webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
     await webSocketClient.open();
 

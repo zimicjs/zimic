@@ -4,15 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WebSocketSchema } from '@/types/schema';
 
 import { WebSocketClient } from '../WebSocketClient';
-import { useWebSocketClientTestInterceptor, WebSocketClientTestSchema as Schema } from './utils';
+import { interceptor } from './interceptor';
+import { WebSocketClientTestSchema as Schema } from './utils';
 
 describe('WebSocketClient > Listeners', () => {
-  const { baseURL, interceptor, cleanUpTest } = useWebSocketClientTestInterceptor();
-
   let webSocketClient: WebSocketClient<Schema> | undefined;
 
   afterEach(async () => {
-    await cleanUpTest(webSocketClient);
+    await webSocketClient?.close();
     webSocketClient = undefined;
   });
 
@@ -55,7 +54,7 @@ describe('WebSocketClient > Listeners', () => {
   ];
 
   it.each(listenerEventCases)('should call non-unitary $type listeners', async ({ type, receiveEvent }) => {
-    webSocketClient = new WebSocketClient<Schema>(baseURL);
+    webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
     const listener = vi.fn();
     webSocketClient.addEventListener(type, listener);
@@ -68,7 +67,7 @@ describe('WebSocketClient > Listeners', () => {
   });
 
   it.each(listenerEventCases)('should not expose non-unitary $type listeners as unitary', ({ type }) => {
-    webSocketClient = new WebSocketClient<Schema>(baseURL);
+    webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
     webSocketClient.addEventListener(type, vi.fn());
 
@@ -78,7 +77,7 @@ describe('WebSocketClient > Listeners', () => {
   it.each(listenerEventCases)(
     'should not call non-unitary $type listeners removed before opened',
     async ({ type, receiveEvent }) => {
-      webSocketClient = new WebSocketClient<Schema>(baseURL);
+      webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
       const removedListener = vi.fn();
       webSocketClient.addEventListener(type, removedListener);
@@ -98,7 +97,7 @@ describe('WebSocketClient > Listeners', () => {
   );
 
   it.each(listenerEventCases)('should call unitary $type listeners', async ({ type, receiveEvent }) => {
-    webSocketClient = new WebSocketClient<Schema>(baseURL);
+    webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
     const listener = vi.fn();
     webSocketClient[`on${type}`] = listener;
@@ -114,7 +113,7 @@ describe('WebSocketClient > Listeners', () => {
   it.each(listenerEventCases)(
     'should not call unitary $type listeners cleared while open',
     async ({ type, receiveEvent }) => {
-      webSocketClient = new WebSocketClient<Schema>(baseURL);
+      webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
       const clearedListener = vi.fn();
       webSocketClient[`on${type}`] = clearedListener;
@@ -141,7 +140,7 @@ describe('WebSocketClient > Listeners', () => {
   );
 
   it('should call unitary listeners on every open', async () => {
-    webSocketClient = new WebSocketClient<Schema>(baseURL);
+    webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
     const onOpen = vi.fn<WebSocketClient.EventListener<WebSocketSchema, 'open'>>();
     webSocketClient.onopen = onOpen;
@@ -154,7 +153,7 @@ describe('WebSocketClient > Listeners', () => {
   });
 
   it('should replace previous unitary listeners if reassigned', async () => {
-    webSocketClient = new WebSocketClient<Schema>(baseURL);
+    webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
     const openListener = vi.fn<WebSocketClient.EventListener<WebSocketSchema, 'open'>>();
     const otherOpenListener = vi.fn<WebSocketClient.EventListener<WebSocketSchema, 'open'>>();
@@ -180,7 +179,7 @@ describe('WebSocketClient > Listeners', () => {
   });
 
   it('should not replace non-unitary listeners when assigning unitary listeners', async () => {
-    webSocketClient = new WebSocketClient<Schema>(baseURL);
+    webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
     const onOpen = vi.fn<WebSocketClient.EventListener<WebSocketSchema, 'open'>>();
     const openListener = vi.fn<WebSocketClient.EventListener<WebSocketSchema, 'open'>>();
@@ -195,7 +194,7 @@ describe('WebSocketClient > Listeners', () => {
   });
 
   it('should not replace non-unitary listeners when multiple are added', async () => {
-    webSocketClient = new WebSocketClient<Schema>(baseURL);
+    webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
     const openListener = vi.fn<WebSocketClient.EventListener<WebSocketSchema, 'open'>>();
     const otherOpenListener = vi.fn<WebSocketClient.EventListener<WebSocketSchema, 'open'>>();
@@ -210,7 +209,7 @@ describe('WebSocketClient > Listeners', () => {
   });
 
   it('should not throw when removing non-unitary listeners multiple times', async () => {
-    webSocketClient = new WebSocketClient<Schema>(baseURL);
+    webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
     const openListener = vi.fn<WebSocketClient.EventListener<WebSocketSchema, 'open'>>();
 
@@ -226,7 +225,7 @@ describe('WebSocketClient > Listeners', () => {
   });
 
   it('should not throw when clearing unitary listeners multiple times', async () => {
-    webSocketClient = new WebSocketClient<Schema>(baseURL);
+    webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
     const onOpen = vi.fn<WebSocketClient.EventListener<WebSocketSchema, 'open'>>();
 
@@ -241,7 +240,7 @@ describe('WebSocketClient > Listeners', () => {
   });
 
   it('should allow non-unitary listeners added after opened', async () => {
-    webSocketClient = new WebSocketClient<Schema>(baseURL);
+    webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
     await webSocketClient.open();
 
@@ -254,7 +253,7 @@ describe('WebSocketClient > Listeners', () => {
   });
 
   it('should allow unitary listeners added after opened', async () => {
-    webSocketClient = new WebSocketClient<Schema>(baseURL);
+    webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
     await webSocketClient.open();
 
@@ -286,7 +285,7 @@ describe('WebSocketClient > Listeners', () => {
       },
     },
   ])('should call listeners added while connecting with $method', async ({ addMessageListener }) => {
-    webSocketClient = new WebSocketClient<Schema>(baseURL);
+    webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
     const message = JSON.stringify({ type: 'message' as const, data: 'hello' });
 
@@ -309,7 +308,7 @@ describe('WebSocketClient > Listeners', () => {
   });
 
   it('should not call listeners removed while connecting', async () => {
-    webSocketClient = new WebSocketClient<Schema>(baseURL);
+    webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
     const message = JSON.stringify({ type: 'message' as const, data: 'hello' });
 
