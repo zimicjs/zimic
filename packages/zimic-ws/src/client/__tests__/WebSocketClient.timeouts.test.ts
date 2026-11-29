@@ -89,7 +89,7 @@ describe('WebSocketClient > Timeouts', () => {
 
     vi.useRealTimers();
 
-    // The socket of the timed out open may still be closing, so the client waits for it before opening again.
+    // The socket of the timed out open may still be closing, so the test awaits its close before opening again.
     await webSocketClient.close();
     delayedWebSocketOpen.release();
 
@@ -100,11 +100,11 @@ describe('WebSocketClient > Timeouts', () => {
   it('should be closing until the socket closes if closing times out', async () => {
     webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
-    await webSocketClient.open();
-
-    // The interceptor always finishes the closing handshake, so a slow server is simulated by reporting closed
-    // sockets as closing and delaying their close events.
+    // The interceptor always finishes the closing handshake, so a slow server is simulated by delaying the close
+    // events of the socket, including the one the client waits for, and reporting the socket as closing.
     const delayedWebSocketClose = delayWebSocketEvent('close');
+
+    await webSocketClient.open();
 
     const nativeReadyStateGetter = Object.getOwnPropertyDescriptor(WebSocket.prototype, 'readyState')!.get!;
 

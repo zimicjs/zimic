@@ -399,6 +399,18 @@ describe('WebSocketClient > Lifecycle', () => {
   });
 
   describe('Closing', () => {
+    // Unlike native sockets, a client without a socket does not validate the code and reason.
+    it.each(invalidCloseArgumentCases)(
+      'should be closed if closed with $description before opened',
+      async ({ code, reason }) => {
+        webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
+
+        await webSocketClient.close(code, reason);
+
+        expect(webSocketClient.readyState).toBe(webSocketClient.CLOSED);
+      },
+    );
+
     it('should be closed if closed before opened', async () => {
       webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
