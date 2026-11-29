@@ -406,7 +406,21 @@ export class WebSocketClient<
     validateWebSocketCloseArguments(code, reason);
 
     if (this.openAttempt) {
-      await this.closeOpenAttempt(this.openAttempt, { ...options, code, reason });
+      this.openAttempt.isCloseRequested = true;
+      await this.closeConnectingSocket(this.openAttempt.socket, this.openAttempt.closePromise, {
+        ...options,
+        code,
+        reason,
+      });
+      return;
+    }
+
+    if (this.#socket?.readyState === WebSocketClient.CONNECTING) {
+      const socket = this.#socket;
+      await this.closeConnectingSocket(socket, waitForSocketClose(socket), { ...options, code, reason });
+
+      // Some runtimes leave a socket closed while connecting in the `CLOSING` state after its `close` event.
+      this.releaseClosedSocket(socket);
       return;
     }
 
@@ -418,19 +432,22 @@ export class WebSocketClient<
     this.#readyStateWithoutSocket = WebSocketClient.CLOSED;
   }
 
-  // Like a native socket, closing while connecting fails the connection, so the pending `open()` rejects and a later
-  // `open()` starts a new connection.
-  private async closeOpenAttempt(attempt: WebSocketClientOpenAttempt, options: WebSocketClientCloseArguments) {
+  // Like a native socket, closing while connecting fails the connection instead of rejecting with its `error` event,
+  // so a pending `open()` rejects and a later `open()` starts a new connection.
+  private async closeConnectingSocket(
+    socket: WebSocket,
+    closePromise: Promise<Event>,
+    options: WebSocketClientCloseArguments,
+  ) {
     const { code, reason, timeout: timeoutDuration = DEFAULT_WEB_SOCKET_LIFECYCLE_TIMEOUT } = options;
 
-    attempt.socket.close(code, reason);
-    attempt.isCloseRequested = true;
+    socket.close(code, reason);
 
     const timeoutPromise = createTimeoutPromise(timeoutDuration);
 
     try {
       await Promise.race([
-        attempt.closePromise,
+        closePromise,
         timeoutPromise.then(() => {
           throw new WebSocketCloseTimeoutError(timeoutDuration);
         }),

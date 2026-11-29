@@ -130,6 +130,20 @@ describe('WebSocketClient > Lifecycle', () => {
   });
 
   describe('Closing while connecting', () => {
+    it('should fail opening the native socket if closed while it connects', async () => {
+      const nativeWebSocketClient = new WebSocket(baseURL);
+      webSocketClient = new WebSocketClient<Schema>(nativeWebSocketClient);
+
+      const openPromise = webSocketClient.open();
+      // Node 22 rejects the open before closing finishes, so the rejection is handled before awaiting the close.
+      const openExpectation = expect(openPromise).rejects.toHaveProperty('type', 'error');
+
+      await webSocketClient.close();
+      expect(webSocketClient.readyState).toBe(webSocketClient.CLOSED);
+
+      await openExpectation;
+    });
+
     it('should fail opening if closed while connecting', async () => {
       webSocketClient = new WebSocketClient<Schema>(baseURL);
 
