@@ -9,7 +9,6 @@ import { JSONStringified } from '@/types/json';
 import { WebSocketSchema, WebSocketSchemaMessage } from '@/types/schema';
 import { INTERCEPTOR_SERVER_URL } from '@tests/constants';
 
-import { openWebSocketClient } from '../utils/lifecycle';
 import { WebSocketClient } from '../WebSocketClient';
 import { delayWebSocketClose, delayWebSocketListenerTrigger } from './utils';
 
@@ -549,11 +548,6 @@ describe('WebSocketClient', () => {
       expect(nativeWebSocketClient.readyState).toBe(WebSocket.CONNECTING);
       expect(webSocketClient.readyState).toBe(WebSocket.CONNECTING);
 
-      await openWebSocketClient(nativeWebSocketClient);
-
-      expect(nativeWebSocketClient.readyState).toBe(WebSocket.OPEN);
-      expect(webSocketClient.readyState).toBe(WebSocket.OPEN);
-
       await webSocketClient.open();
 
       expect(nativeWebSocketClient.readyState).toBe(WebSocket.OPEN);
@@ -571,11 +565,26 @@ describe('WebSocketClient', () => {
       expect(webSocketClient.readyState).toBe(WebSocket.CLOSED);
     });
 
+    it('should open the wrapped native socket if opened while it connects', async () => {
+      await interceptor.connection().times(1);
+
+      const nativeWebSocketClient = new WebSocket(baseURL);
+      webSocketClient = new WebSocketClient<Schema>(nativeWebSocketClient);
+
+      await Promise.all([webSocketClient.open(), webSocketClient.open()]);
+
+      expect(nativeWebSocketClient.readyState).toBe(WebSocket.OPEN);
+      expect(webSocketClient.readyState).toBe(WebSocket.OPEN);
+    });
+
     it('should be open if the native socket is already open when constructed', async () => {
       const protocols = ['protocol1'];
 
       const nativeWebSocketClient = new WebSocket(baseURL, protocols);
-      await openWebSocketClient(nativeWebSocketClient);
+
+      await new Promise((resolve) => {
+        nativeWebSocketClient.addEventListener('open', resolve, { once: true });
+      });
 
       expect(nativeWebSocketClient.readyState).toBe(WebSocket.OPEN);
 
@@ -586,11 +595,6 @@ describe('WebSocketClient', () => {
       expect(webSocketClient.protocol).toBe(protocols[0]);
 
       await webSocketClient.open();
-
-      expect(nativeWebSocketClient.readyState).toBe(WebSocket.OPEN);
-      expect(webSocketClient.readyState).toBe(WebSocket.OPEN);
-
-      await openWebSocketClient(nativeWebSocketClient);
 
       expect(nativeWebSocketClient.readyState).toBe(WebSocket.OPEN);
       expect(webSocketClient.readyState).toBe(WebSocket.OPEN);

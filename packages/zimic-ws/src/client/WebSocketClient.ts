@@ -262,6 +262,13 @@ export class WebSocketClient<
       return;
     }
 
+    // A wrapped socket that is still connecting was opened by its creator, so the client waits for it instead of
+    // replacing it. Like a joined open, a timeout only stops waiting.
+    if (this.#socket?.readyState === WebSocketClient.CONNECTING) {
+      await openWebSocketClient(this.#socket, options);
+      return;
+    }
+
     await this.startOpenAttempt(options);
   }
 

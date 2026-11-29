@@ -9,12 +9,6 @@ export interface WebSocketClientOpenOptions {
 export async function openWebSocketClient(socket: WebSocket, options: WebSocketClientOpenOptions = {}) {
   const { timeout: timeoutDuration = DEFAULT_WEB_SOCKET_LIFECYCLE_TIMEOUT } = options;
 
-  const isAlreadyOpen = socket.readyState === socket.OPEN;
-
-  if (isAlreadyOpen) {
-    return;
-  }
-
   await new Promise<void>((resolve, reject) => {
     const openTimeout = setTimeout(() => {
       const timeoutError = new WebSocketOpenTimeoutError(timeoutDuration);
