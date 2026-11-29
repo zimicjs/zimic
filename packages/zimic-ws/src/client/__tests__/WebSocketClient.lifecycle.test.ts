@@ -70,11 +70,16 @@ describe('WebSocketClient > Lifecycle', () => {
       expect(webSocketClient.readyState).toBe(webSocketClient.OPEN);
     });
 
-    it('should be connecting if the native socket is connecting when constructed', () => {
+    it('should be connecting if the native socket is connecting when constructed', async () => {
       const nativeWebSocketClient = new WebSocket(baseURL);
       webSocketClient = new WebSocketClient<Schema>(nativeWebSocketClient);
 
       expect(webSocketClient.readyState).toBe(WebSocket.CONNECTING);
+
+      // Closing while connecting could leave a handshake in flight that a later test's interceptor would count.
+      await new Promise((resolve) => {
+        nativeWebSocketClient.addEventListener('open', resolve, { once: true });
+      });
     });
 
     it('should open the wrapped native socket if opened while it connects', async () => {
