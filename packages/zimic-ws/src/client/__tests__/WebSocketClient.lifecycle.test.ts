@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WebSocketSchema } from '@/types/schema';
 
 import { WebSocketClient } from '../WebSocketClient';
-import { interceptor } from './interceptor';
+import interceptor from './interceptor';
 import { WebSocketClientTestSchema as Schema } from './utils';
 
 const nodeMajorVersion = typeof window === 'undefined' ? Number(process.versions.node.split('.')[0]) : null;

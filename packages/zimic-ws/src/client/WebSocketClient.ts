@@ -163,7 +163,9 @@ export class WebSocketClient<
     // Some runtimes leave a socket closed while connecting in the `CLOSING` state after its `close` event, so the
     // client stops reading the state of its socket once it closes.
     void connection.closePromise.then(() => {
-      if (this.#connection === connection) {
+      const isStillSameConnection = this.#connection === connection;
+
+      if (isStillSameConnection) {
         this.#connection = undefined;
         this.#readyStateWithoutSocket = WebSocketClient.CLOSED;
       }

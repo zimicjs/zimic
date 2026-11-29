@@ -4,7 +4,7 @@ import { WebSocketCloseTimeoutError, WebSocketOpenTimeoutError } from '@zimic/ut
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { WebSocketClient } from '../WebSocketClient';
-import { interceptor } from './interceptor';
+import interceptor from './interceptor';
 import { delayWebSocketEvent, WebSocketClientTestSchema as Schema } from './utils';
 
 describe('WebSocketClient > Timeouts', () => {

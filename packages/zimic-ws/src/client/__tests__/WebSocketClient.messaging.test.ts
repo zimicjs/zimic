@@ -4,7 +4,7 @@ import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { WebSocketSchema, WebSocketSchemaMessage } from '@/types/schema';
 
 import { WebSocketClient } from '../WebSocketClient';
-import { interceptor } from './interceptor';
+import interceptor from './interceptor';
 import { WebSocketClientTestSchema as Schema } from './utils';
 
 describe('WebSocketClient > Messaging', () => {
