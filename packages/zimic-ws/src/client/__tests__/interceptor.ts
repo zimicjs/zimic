@@ -13,8 +13,8 @@ export const interceptor = createWebSocketInterceptor<WebSocketClientTestSchema>
   baseURL: joinURL(INTERCEPTOR_SERVER_URL, `path-${crypto.randomUUID()}`).replace(/^http/, 'ws'),
 });
 
-// Each test file that imports this module registers these hooks. Vitest runs `afterEach` hooks in reverse order, so
-// the hooks of the test file, which close its client, run before these.
+// Each test file that imports this module registers these hooks at its root. The `afterEach` hooks of its `describe`,
+// which close its client, run before these.
 
 beforeAll(async () => {
   await interceptor.start();

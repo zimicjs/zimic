@@ -89,7 +89,7 @@ describe('WebSocketClient > Timeouts', () => {
 
     vi.useRealTimers();
 
-    // The socket of the timed out open is still closing, so the client waits for it before opening again.
+    // The socket of the timed out open may still be closing, so the client waits for it before opening again.
     await webSocketClient.close();
     delayedWebSocketOpen.release();
 

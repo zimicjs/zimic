@@ -27,6 +27,17 @@ describe('WebSocketClient > Lifecycle', () => {
     { description: 'a reason that is too long', code: 1000, reason: 'a'.repeat(124), errorName: 'SyntaxError' },
   ];
 
+  // A client created from a native socket that is still connecting waits for that socket instead of creating one.
+  const connectingClientCases = [
+    { source: 'a URL', createClient: () => new WebSocketClient<Schema>(interceptor.baseURL) },
+    { source: 'a native socket', createClient: () => new WebSocketClient<Schema>(new WebSocket(interceptor.baseURL)) },
+  ];
+
+  const closingStateError = new DOMException(
+    'Still in CLOSING state. Await client.close() before opening again.',
+    'InvalidStateError',
+  );
+
   describe('Opening', () => {
     it('should be open after opened', async () => {
       webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
@@ -164,15 +175,6 @@ describe('WebSocketClient > Lifecycle', () => {
   });
 
   describe('Closing while connecting', () => {
-    // A client created from a native socket that is still connecting waits for that socket instead of creating one.
-    const connectingClientCases = [
-      { source: 'a URL', createClient: () => new WebSocketClient<Schema>(interceptor.baseURL) },
-      {
-        source: 'a native socket',
-        createClient: () => new WebSocketClient<Schema>(new WebSocket(interceptor.baseURL)),
-      },
-    ];
-
     it.each(connectingClientCases)(
       'should fail opening if closed while connecting from $source',
       async ({ createClient }) => {
@@ -270,6 +272,28 @@ describe('WebSocketClient > Lifecycle', () => {
       await closePromise;
       expect(webSocketClient.readyState).toBe(webSocketClient.CLOSED);
     });
+
+    it('should throw an invalid state error if reopened from an open listener after closing', async () => {
+      webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
+
+      let closePromise: Promise<void> | undefined;
+      let reopenPromise: Promise<void> | undefined;
+
+      function reopenListener() {
+        webSocketClient!.removeEventListener('open', reopenListener);
+        closePromise = webSocketClient!.close();
+        reopenPromise = webSocketClient!.open();
+      }
+
+      webSocketClient.addEventListener('open', reopenListener);
+
+      await webSocketClient.open();
+
+      await expect(reopenPromise).rejects.toThrow(closingStateError);
+
+      await closePromise;
+      expect(webSocketClient.readyState).toBe(webSocketClient.CLOSED);
+    });
   });
 
   describe('Opening while closing', () => {
@@ -279,13 +303,27 @@ describe('WebSocketClient > Lifecycle', () => {
 
       const closePromise = webSocketClient.close();
 
-      await expect(webSocketClient.open()).rejects.toThrow(
-        new DOMException('Still in CLOSING state. Await client.close() before opening again.', 'InvalidStateError'),
-      );
+      await expect(webSocketClient.open()).rejects.toThrow(closingStateError);
 
       await closePromise;
       expect(webSocketClient.readyState).toBe(webSocketClient.CLOSED);
     });
+
+    it.each(connectingClientCases)(
+      'should throw an invalid state error if opened before a close while connecting from $source finishes',
+      async ({ createClient }) => {
+        webSocketClient = createClient();
+
+        const abortedOpenPromise = webSocketClient.open();
+        const closePromise = webSocketClient.close();
+
+        await expect(webSocketClient.open()).rejects.toThrow(closingStateError);
+
+        await expect(abortedOpenPromise).rejects.toHaveProperty('type', 'error');
+        await closePromise;
+        expect(webSocketClient.readyState).toBe(webSocketClient.CLOSED);
+      },
+    );
   });
 
   describe('Reopening from a close listener', () => {
