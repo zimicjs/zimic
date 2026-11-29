@@ -6,7 +6,7 @@ export interface WebSocketClientOpenOptions {
   timeout?: number;
 }
 
-export async function openWebSocketClient(socket: WebSocket, options: WebSocketClientOpenOptions = {}) {
+export async function openWebSocketClient(socket: WebSocket, options: WebSocketClientOpenOptions) {
   const { timeout: timeoutDuration = DEFAULT_WEB_SOCKET_LIFECYCLE_TIMEOUT } = options;
 
   await new Promise<void>((resolve, reject) => {
