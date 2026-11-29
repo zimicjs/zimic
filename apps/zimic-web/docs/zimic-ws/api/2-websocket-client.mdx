@@ -131,7 +131,7 @@ client.close(code, reason, options);
 
 1. **code**: `number | undefined`
 
-   Optional close code.
+   Optional close code. Unlike a native `WebSocket`, the client rejects a code that is not an integer, because runtimes convert such codes differently.
 
 2. **reason**: `string | undefined`
 

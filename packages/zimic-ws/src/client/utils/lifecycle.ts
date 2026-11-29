@@ -50,10 +50,13 @@ const MAX_CLOSE_REASON_BYTES = 123;
 
 // Like a native socket, the code and reason are validated before checking the state of the connection.
 export function validateWebSocketCloseArguments(code: number | undefined, reason: string | undefined) {
+  // Unlike a native socket, a code that is not an integer is rejected. Runtimes convert such codes differently, such
+  // as Node rounding 2999.6 to 3000 and Chromium truncating it to 2999, so the client never accepts a code that the
+  // socket would reject.
   const isValidCode =
     code === undefined ||
-    code === NORMAL_CLOSE_CODE ||
-    (code >= MIN_APPLICATION_CLOSE_CODE && code <= MAX_APPLICATION_CLOSE_CODE);
+    (Number.isInteger(code) &&
+      (code === NORMAL_CLOSE_CODE || (code >= MIN_APPLICATION_CLOSE_CODE && code <= MAX_APPLICATION_CLOSE_CODE)));
 
   if (!isValidCode) {
     throw new DOMException(

@@ -23,9 +23,11 @@ describe('WebSocketClient > Lifecycle', () => {
     webSocketClient = undefined;
   });
 
-  // Native sockets only accept the close code 1000 or codes from 3000 to 4999, and reasons up to 123 UTF-8 bytes.
+  // Native sockets only accept the close code 1000 or codes from 3000 to 4999, and reasons up to 123 UTF-8 bytes. Unlike
+  // native sockets, the client also rejects codes that are not integers.
   const invalidCloseArgumentCases = [
     { description: 'an invalid code', code: 1001, reason: undefined, errorName: 'InvalidAccessError' },
+    { description: 'a code that is not an integer', code: 1000.4, reason: undefined, errorName: 'InvalidAccessError' },
     { description: 'a reason that is too long', code: 1000, reason: 'a'.repeat(124), errorName: 'SyntaxError' },
   ];
 
