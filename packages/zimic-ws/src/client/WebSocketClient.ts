@@ -443,19 +443,22 @@ export class WebSocketClient<
     try {
       await closeWebSocketClient(socket, options);
     } finally {
-      // A native close that throws on an invalid code or reason leaves the socket unchanged, so the client keeps it.
-      const isClosingOrClosed =
-        socket.readyState === WebSocketClient.CLOSING || socket.readyState === WebSocketClient.CLOSED;
-
-      if (isClosingOrClosed) {
-        // An `open()` started while closing may have already taken over a newer socket, which must stay.
-        if (this.#socket === socket) {
-          this.#socket = undefined;
-        }
-
-        this.#readyStateWithoutSocket = WebSocketClient.CLOSED;
+      // Like a native socket, a socket still closing after a close timeout reports `CLOSING` until its `close` event.
+      if (socket.readyState === WebSocketClient.CLOSED) {
+        this.releaseClosedSocket(socket);
+      } else if (socket.readyState === WebSocketClient.CLOSING) {
+        void waitForSocketClose(socket).then(() => this.releaseClosedSocket(socket));
       }
     }
+  }
+
+  private releaseClosedSocket(socket: WebSocket) {
+    // An `open()` started while closing may have already taken over a newer socket, which must stay.
+    if (this.#socket === socket) {
+      this.#socket = undefined;
+    }
+
+    this.#readyStateWithoutSocket = WebSocketClient.CLOSED;
   }
 
   /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientsend `client.send()` API reference} */
