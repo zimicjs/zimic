@@ -221,11 +221,13 @@ describe('WebSocketClient > Lifecycle', () => {
         webSocketClient.addEventListener('close', closeListener);
 
         const openPromise = webSocketClient.open();
+        // The open rejects a task before closing finishes, so the rejection is handled before awaiting the close.
+        const openExpectation = expect(openPromise).rejects.toHaveProperty('type', 'error');
         await webSocketClient.close();
 
         expect(closeListener).toHaveBeenCalledTimes(1);
 
-        await expect(openPromise).rejects.toHaveProperty('type', 'error');
+        await openExpectation;
       });
     }
 
