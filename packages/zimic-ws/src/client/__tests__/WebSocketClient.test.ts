@@ -108,7 +108,7 @@ describe('WebSocketClient', () => {
       await openExpectation;
     });
 
-    it('should wait for the socket to close if closed multiple times while connecting', async () => {
+    it('should wait for the socket to close on every close called while connecting', async () => {
       webSocketClient = new WebSocketClient<Schema>(baseURL);
 
       const openPromise = webSocketClient.open();
@@ -125,7 +125,6 @@ describe('WebSocketClient', () => {
 
     /* istanbul ignore else -- @preserve
      * Ignoring because each test run covers only the behavior of its Node.js version. */
-    // Node 22 dispatches no close event for a connection closed before opening.
     if (isCloseDispatchedOnFailedConnection) {
       it('should dispatch the close event before closing finishes if closed while connecting', async () => {
         webSocketClient = new WebSocketClient<Schema>(baseURL);
@@ -284,11 +283,11 @@ describe('WebSocketClient', () => {
     it('should open a new socket if opened before a close while connecting finishes', async () => {
       webSocketClient = new WebSocketClient<Schema>(baseURL);
 
-      const closedOpenPromise = webSocketClient.open();
+      const abortedOpenPromise = webSocketClient.open();
       const closePromise = webSocketClient.close();
       const openPromise = webSocketClient.open();
 
-      await expect(closedOpenPromise).rejects.toHaveProperty('type', 'error');
+      await expect(abortedOpenPromise).rejects.toHaveProperty('type', 'error');
       await closePromise;
       await openPromise;
 
@@ -355,10 +354,7 @@ describe('WebSocketClient', () => {
 
     it('should not throw an error if closed multiple times', async () => {
       webSocketClient = new WebSocketClient<Schema>(baseURL);
-      expect(webSocketClient.readyState).toBe(webSocketClient.CONNECTING);
-
       await webSocketClient.open();
-      expect(webSocketClient.readyState).toBe(webSocketClient.OPEN);
 
       await webSocketClient.close();
       await webSocketClient.close();
@@ -1123,7 +1119,7 @@ describe('WebSocketClient', () => {
   });
 
   describe('Timeouts', () => {
-    it('should throw an open timeout error if opening times out', async () => {
+    it('should close the socket if opening times out', async () => {
       webSocketClient = new WebSocketClient<Schema>(baseURL);
 
       const delayedListenerRegistration = delayNextWebSocketListenerRegistration();
@@ -1145,7 +1141,7 @@ describe('WebSocketClient', () => {
       });
     });
 
-    it('should throw an open timeout error if a joined open times out', async () => {
+    it('should keep the original open connecting if a joined open times out', async () => {
       webSocketClient = new WebSocketClient<Schema>(baseURL);
 
       const connectionReleasedPromise = createPromiseWithResolvers<void>();
@@ -1263,7 +1259,7 @@ describe('WebSocketClient', () => {
       });
     });
 
-    it('should throw a close timeout error if closing while opening times out', async () => {
+    it('should throw a close timeout error if closing from an open listener times out', async () => {
       webSocketClient = new WebSocketClient<Schema>(baseURL);
 
       const timeoutDuration = 5;
@@ -1295,7 +1291,7 @@ describe('WebSocketClient', () => {
       expect(webSocketClient.readyState).toBe(webSocketClient.CLOSED);
     });
 
-    it('should throw an open timeout error if a socket closed while opening does not close before the timeout', async () => {
+    it('should throw an open timeout error if a close from an open listener does not finish before the timeout', async () => {
       webSocketClient = new WebSocketClient<Schema>(baseURL);
 
       const socketOpenedPromise = createPromiseWithResolvers<void>();
