@@ -11,6 +11,7 @@ export default defineConfig({
     hookTimeout: 5000,
     maxWorkers: process.env.CI === 'true' ? '50%' : '25%',
     clearMocks: true,
+    restoreMocks: true,
     projects: [
       {
         extends: true,

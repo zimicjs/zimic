@@ -11,6 +11,8 @@ describe('WebSocketClient > Timeouts', () => {
   let webSocketClient: WebSocketClient<Schema> | undefined;
 
   afterEach(async () => {
+    vi.useRealTimers();
+
     await webSocketClient?.close();
     webSocketClient = undefined;
   });

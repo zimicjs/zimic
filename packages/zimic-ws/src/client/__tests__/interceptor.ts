@@ -1,6 +1,6 @@
 import { createWebSocketInterceptor } from '@zimic/interceptor/experimental/ws';
 import { joinURL } from '@zimic/utils/url';
-import { afterAll, afterEach, beforeAll, beforeEach, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest';
 
 import { INTERCEPTOR_SERVER_URL } from '@tests/constants';
 
@@ -25,9 +25,6 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  vi.restoreAllMocks();
-  vi.useRealTimers();
-
   await interceptor.checkTimes();
 });
 
