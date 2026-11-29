@@ -33,6 +33,16 @@ describe('WebSocketClient > Lifecycle', () => {
     { source: 'a native socket', createClient: () => new WebSocketClient<Schema>(new WebSocket(interceptor.baseURL)) },
   ];
 
+  async function createOpenNativeWebSocket(protocols?: string[]) {
+    const nativeWebSocketClient = new WebSocket(interceptor.baseURL, protocols);
+
+    await new Promise((resolve) => {
+      nativeWebSocketClient.addEventListener('open', resolve, { once: true });
+    });
+
+    return nativeWebSocketClient;
+  }
+
   const closingStateError = new DOMException(
     'Still in CLOSING state. Await client.close() before opening again.',
     'InvalidStateError',
@@ -101,16 +111,6 @@ describe('WebSocketClient > Lifecycle', () => {
       expect(webSocketClient.readyState).toBe(WebSocket.OPEN);
     });
 
-    async function createOpenNativeWebSocket(protocols?: string[]) {
-      const nativeWebSocketClient = new WebSocket(interceptor.baseURL, protocols);
-
-      await new Promise((resolve) => {
-        nativeWebSocketClient.addEventListener('open', resolve, { once: true });
-      });
-
-      return nativeWebSocketClient;
-    }
-
     it('should be open if the native socket is already open when constructed', async () => {
       const nativeWebSocketClient = await createOpenNativeWebSocket();
       webSocketClient = new WebSocketClient<Schema>(nativeWebSocketClient);
@@ -118,7 +118,7 @@ describe('WebSocketClient > Lifecycle', () => {
       expect(webSocketClient.readyState).toBe(WebSocket.OPEN);
     });
 
-    it('should be closed if the native socket is already closed when constructed', async () => {
+    it('should close without waiting if the native socket is already closed when constructed', async () => {
       const nativeWebSocketClient = await createOpenNativeWebSocket();
 
       nativeWebSocketClient.close();
@@ -128,6 +128,7 @@ describe('WebSocketClient > Lifecycle', () => {
       });
 
       webSocketClient = new WebSocketClient<Schema>(nativeWebSocketClient);
+      await webSocketClient.close();
 
       expect(webSocketClient.readyState).toBe(WebSocket.CLOSED);
     });
@@ -279,13 +280,10 @@ describe('WebSocketClient > Lifecycle', () => {
       let closePromise: Promise<void> | undefined;
       let reopenPromise: Promise<void> | undefined;
 
-      function reopenListener() {
-        webSocketClient!.removeEventListener('open', reopenListener);
+      webSocketClient.addEventListener('open', () => {
         closePromise = webSocketClient!.close();
         reopenPromise = webSocketClient!.open();
-      }
-
-      webSocketClient.addEventListener('open', reopenListener);
+      });
 
       await webSocketClient.open();
 
@@ -407,6 +405,48 @@ describe('WebSocketClient > Lifecycle', () => {
 
         await webSocketClient.close(code, reason);
 
+        expect(webSocketClient.readyState).toBe(webSocketClient.CLOSED);
+      },
+    );
+
+    it.each(invalidCloseArgumentCases)(
+      'should be closed if closed with $description after closed',
+      async ({ code, reason }) => {
+        webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
+        await webSocketClient.open();
+        await webSocketClient.close();
+
+        await webSocketClient.close(code, reason);
+
+        expect(webSocketClient.readyState).toBe(webSocketClient.CLOSED);
+      },
+    );
+
+    it.each([
+      {
+        source: 'a URL',
+        createOpenClient: async () => {
+          const client = new WebSocketClient<Schema>(interceptor.baseURL);
+          await client.open();
+          return client;
+        },
+      },
+      {
+        source: 'an open native socket',
+        createOpenClient: async () => new WebSocketClient<Schema>(await createOpenNativeWebSocket()),
+      },
+    ])(
+      'should wait for the close event if an error was dispatched on a client from $source',
+      async ({ createOpenClient }) => {
+        webSocketClient = await createOpenClient();
+
+        const closeListener = vi.fn();
+        webSocketClient.addEventListener('close', closeListener);
+
+        webSocketClient.dispatchEvent(new Event('error'));
+        await webSocketClient.close();
+
+        expect(closeListener).toHaveBeenCalledTimes(1);
         expect(webSocketClient.readyState).toBe(webSocketClient.CLOSED);
       },
     );
