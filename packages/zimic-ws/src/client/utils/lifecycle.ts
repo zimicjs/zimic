@@ -60,8 +60,8 @@ export function validateWebSocketCloseArguments(code: number | undefined, reason
 
   if (!isValidCode) {
     throw new DOMException(
-      `The close code must be either ${NORMAL_CLOSE_CODE}, or between ${MIN_APPLICATION_CLOSE_CODE} and ` +
-        `${MAX_APPLICATION_CLOSE_CODE}. ${code} is neither.`,
+      `The close code must be an integer that is either ${NORMAL_CLOSE_CODE}, or between ` +
+        `${MIN_APPLICATION_CLOSE_CODE} and ${MAX_APPLICATION_CLOSE_CODE}. ${code} is neither.`,
       'InvalidAccessError',
     );
   }
