@@ -94,14 +94,7 @@ URLs are plain strings, so they are not checked against the `Path` type argument
 
 ## `client.open()`
 
-Connects the client with a new native `WebSocket`. Unlike a native `WebSocket`, the method is async and accepts a timeout, so you can await the connection. If the client is already open, the method returns without reconnecting. If the client is connecting, such as when another call is pending or the wrapped native `WebSocket` has not opened yet, the method waits for that connection instead of creating another socket. Otherwise, it creates a new socket with the URL and protocols of the client. Listeners and the [binary type](#clientbinarytype) of the client are applied to the new socket.
-
-A client has one socket at a time. To reconnect, await [`client.close()`](#clientclose) before calling the method again.
-
-```ts
-await client.close();
-await client.open();
-```
+Connects the client with a new native `WebSocket`. Unlike a native `WebSocket`, the method is async and accepts a timeout, so you can await the connection. If the client is already open, the method returns without reconnecting. If the client is connecting, such as when another call is pending or the wrapped native `WebSocket` has not opened yet, the method waits for that connection instead of creating another socket. Otherwise, it creates a new socket with the URL and protocols of the client. Listeners and the [binary type](#clientbinarytype) of the client are applied to the new socket. A client has one socket at a time, so await [`client.close()`](#clientclose) before calling the method again to reconnect.
 
 ```ts
 client.open();
@@ -117,10 +110,14 @@ client.open(options);
 
 **Returns**: `Promise<void>`
 
-The promise rejects with a [`WebSocketOpenTimeoutError`](#websocketopentimeouterror) if the connection does not open before the timeout, and the client then closes the socket. It rejects with the `error` or `close` event of the socket if the connection fails, such as when [`client.close()`](#clientclose) is called before it opens. While the socket is closing, the promise rejects with an `InvalidStateError` `DOMException`.
+The promise rejects with a [`WebSocketOpenTimeoutError`](#websocketopentimeouterror) if the connection does not open before the timeout. If the call created the socket, the client then closes it. The promise rejects with the `error` or `close` event of the socket if the connection fails, such as when [`client.close()`](#clientclose) is called before it opens. While the socket is closing, the promise rejects with an `InvalidStateError` `DOMException`.
 
 ```ts
 await client.open({ timeout: 5000 });
+
+// Reconnecting
+await client.close();
+await client.open();
 ```
 
 ## `client.close()`
