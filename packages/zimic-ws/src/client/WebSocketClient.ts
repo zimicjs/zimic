@@ -12,6 +12,7 @@ import { WebSocketMessageData, WebSocketSchema, WebSocketSchemaMessage, WebSocke
 import {
   createTimeoutPromise,
   openWebSocketClient,
+  validateWebSocketCloseArguments,
   waitForSocketClose,
   WebSocketClientCloseOptions,
   WebSocketClientOpenOptions,
@@ -402,6 +403,8 @@ export class WebSocketClient<
   // Unlike a native socket, closing is async and accepts a timeout, so callers can await the disconnection.
   /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientclose `client.close()` API reference} */
   async close(code?: number, reason?: string, options: WebSocketClientCloseOptions = {}) {
+    validateWebSocketCloseArguments(code, reason);
+
     if (this.openAttempt) {
       await this.closeOpenAttempt(this.openAttempt, { ...options, code, reason });
       return;
@@ -420,8 +423,6 @@ export class WebSocketClient<
   private async closeOpenAttempt(attempt: WebSocketClientOpenAttempt, options: WebSocketClientCloseArguments) {
     const { code, reason, timeout: timeoutDuration = DEFAULT_WEB_SOCKET_LIFECYCLE_TIMEOUT } = options;
 
-    // A native close that throws on an invalid code or reason leaves the socket connecting, so the close is marked as
-    // requested only after it succeeds.
     attempt.socket.close(code, reason);
     attempt.isCloseRequested = true;
 
@@ -446,7 +447,7 @@ export class WebSocketClient<
       // Like a native socket, a socket still closing after a close timeout reports `CLOSING` until its `close` event.
       if (socket.readyState === WebSocketClient.CLOSED) {
         this.releaseClosedSocket(socket);
-      } else if (socket.readyState === WebSocketClient.CLOSING) {
+      } else {
         void waitForSocketClose(socket).then(() => this.releaseClosedSocket(socket));
       }
     }

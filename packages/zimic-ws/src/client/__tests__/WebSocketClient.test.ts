@@ -515,29 +515,61 @@ describe('WebSocketClient', () => {
       );
     });
 
-    it('should keep opening if closed with an invalid code while connecting', async () => {
-      webSocketClient = new WebSocketClient<Schema>(baseURL);
+    // Native sockets only accept the close code 1000 or codes from 3000 to 4999, and reasons up to 123 UTF-8 bytes.
+    const invalidCloseArgumentCases = [
+      { description: 'an invalid code', code: 1001, reason: undefined, errorName: 'InvalidAccessError' },
+      { description: 'a reason that is too long', code: 1000, reason: 'a'.repeat(124), errorName: 'SyntaxError' },
+    ];
 
-      const openPromise = webSocketClient.open();
+    it.each(invalidCloseArgumentCases)(
+      'should stay connecting if closed with $description before opened',
+      async ({ code, reason, errorName }) => {
+        webSocketClient = new WebSocketClient<Schema>(baseURL);
 
-      // Native sockets only accept the close code 1000 or codes from 3000 to 4999.
-      const invalidCloseCode = 1001;
-      await expect(webSocketClient.close(invalidCloseCode)).rejects.toHaveProperty('name', 'InvalidAccessError');
+        await expect(webSocketClient.close(code, reason)).rejects.toHaveProperty('name', errorName);
 
-      await openPromise;
-      expect(webSocketClient.readyState).toBe(webSocketClient.OPEN);
-    });
+        expect(webSocketClient.readyState).toBe(webSocketClient.CONNECTING);
+      },
+    );
 
-    it('should stay open if closed with an invalid code', async () => {
-      webSocketClient = new WebSocketClient<Schema>(baseURL);
-      await webSocketClient.open();
+    it.each(invalidCloseArgumentCases)(
+      'should keep opening if closed with $description while connecting',
+      async ({ code, reason, errorName }) => {
+        webSocketClient = new WebSocketClient<Schema>(baseURL);
 
-      // Native sockets only accept the close code 1000 or codes from 3000 to 4999.
-      const invalidCloseCode = 1001;
-      await expect(webSocketClient.close(invalidCloseCode)).rejects.toHaveProperty('name', 'InvalidAccessError');
+        const openPromise = webSocketClient.open();
 
-      expect(webSocketClient.readyState).toBe(webSocketClient.OPEN);
-    });
+        await expect(webSocketClient.close(code, reason)).rejects.toHaveProperty('name', errorName);
+
+        await openPromise;
+        expect(webSocketClient.readyState).toBe(webSocketClient.OPEN);
+      },
+    );
+
+    it.each(invalidCloseArgumentCases)(
+      'should stay open if closed with $description',
+      async ({ code, reason, errorName }) => {
+        webSocketClient = new WebSocketClient<Schema>(baseURL);
+        await webSocketClient.open();
+
+        await expect(webSocketClient.close(code, reason)).rejects.toHaveProperty('name', errorName);
+
+        expect(webSocketClient.readyState).toBe(webSocketClient.OPEN);
+      },
+    );
+
+    it.each(invalidCloseArgumentCases)(
+      'should throw if closed with $description after closed',
+      async ({ code, reason, errorName }) => {
+        webSocketClient = new WebSocketClient<Schema>(baseURL);
+        await webSocketClient.open();
+        await webSocketClient.close();
+
+        await expect(webSocketClient.close(code, reason)).rejects.toHaveProperty('name', errorName);
+
+        expect(webSocketClient.readyState).toBe(webSocketClient.CLOSED);
+      },
+    );
 
     it('should support construction from a native socket', async () => {
       const protocols = ['protocol1'];

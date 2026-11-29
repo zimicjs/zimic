@@ -42,6 +42,37 @@ export async function openWebSocketClient(socket: WebSocket, options: WebSocketC
 /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientclose `client.close()` API reference} */
 export type WebSocketClientCloseOptions = WebSocketClientOpenOptions;
 
+// Limits from the WHATWG WebSocket `close()` method.
+const NORMAL_CLOSE_CODE = 1000;
+const MIN_APPLICATION_CLOSE_CODE = 3000;
+const MAX_APPLICATION_CLOSE_CODE = 4999;
+const MAX_CLOSE_REASON_BYTES = 123;
+
+// Like a native socket, the code and reason are validated before checking the state of the connection.
+export function validateWebSocketCloseArguments(code: number | undefined, reason: string | undefined) {
+  const isValidCode =
+    code === undefined ||
+    code === NORMAL_CLOSE_CODE ||
+    (code >= MIN_APPLICATION_CLOSE_CODE && code <= MAX_APPLICATION_CLOSE_CODE);
+
+  if (!isValidCode) {
+    throw new DOMException(
+      `The close code must be either ${NORMAL_CLOSE_CODE}, or between ${MIN_APPLICATION_CLOSE_CODE} and ` +
+        `${MAX_APPLICATION_CLOSE_CODE}. ${code} is neither.`,
+      'InvalidAccessError',
+    );
+  }
+
+  const isValidReason = reason === undefined || new TextEncoder().encode(reason).byteLength <= MAX_CLOSE_REASON_BYTES;
+
+  if (!isValidReason) {
+    throw new DOMException(
+      `The close reason must not be greater than ${MAX_CLOSE_REASON_BYTES} UTF-8 bytes.`,
+      'SyntaxError',
+    );
+  }
+}
+
 // Uses a message channel because a microtask can run between the `error` and `close` listeners of one task, and timers
 // may be faked by callers.
 async function waitForNextTask() {
