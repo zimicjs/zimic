@@ -313,8 +313,9 @@ export class WebSocketClient<
   // Unlike a native socket, closing is async and accepts a timeout, so callers can await the disconnection.
   /** @see {@link https://zimic.dev/docs/ws/api/websocket-client#clientclose `client.close()` API reference} */
   async close(code?: number, reason?: string, options: WebSocketClientCloseOptions = {}) {
-    // Closing a client without a socket does nothing more than a native socket that is already closed. The native
-    // `close()` validates the code and reason whenever the client has a socket.
+    // Unlike a native socket, which validates the code and reason in every state, a client without a socket does not
+    // validate them, so it does not re-implement the native validation. The native `close()` validates them whenever
+    // the client has a socket.
     if (!this.#connection) {
       this.#readyStateWithoutSocket = WebSocketClient.CLOSED;
       return;
