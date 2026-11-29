@@ -147,48 +147,46 @@ describe('WebSocketClient > Lifecycle', () => {
   });
 
   describe('Closing while connecting', () => {
-    it('should fail opening the native socket if closed while it connects', async () => {
-      const nativeWebSocketClient = new WebSocket(baseURL);
-      webSocketClient = new WebSocketClient<Schema>(nativeWebSocketClient);
+    // A client created from a native socket that is still connecting waits for that socket instead of creating one.
+    const connectingClientCases = [
+      { source: 'a URL', createClient: () => new WebSocketClient<Schema>(baseURL) },
+      { source: 'a native socket', createClient: () => new WebSocketClient<Schema>(new WebSocket(baseURL)) },
+    ];
 
-      const openPromise = webSocketClient.open();
-      // Node 22 rejects the open before closing finishes, so the rejection is handled before awaiting the close.
-      const openExpectation = expect(openPromise).rejects.toHaveProperty('type', 'error');
+    it.each(connectingClientCases)(
+      'should fail opening if closed while connecting from $source',
+      async ({ createClient }) => {
+        webSocketClient = createClient();
 
-      await webSocketClient.close();
-      expect(webSocketClient.readyState).toBe(webSocketClient.CLOSED);
+        const openPromise = webSocketClient.open();
+        // Node 22 rejects the open before closing finishes, so the rejection is handled before awaiting the close.
+        const openExpectation = expect(openPromise).rejects.toHaveProperty('type', 'error');
+        expect(webSocketClient.readyState).toBe(webSocketClient.CONNECTING);
 
-      await openExpectation;
-    });
+        await webSocketClient.close();
+        expect(webSocketClient.readyState).toBe(webSocketClient.CLOSED);
 
-    it('should fail opening if closed while connecting', async () => {
-      webSocketClient = new WebSocketClient<Schema>(baseURL);
+        await openExpectation;
+      },
+    );
 
-      const openPromise = webSocketClient.open();
-      // Node 22 rejects the open before closing finishes, so the rejection is handled before awaiting the close.
-      const openExpectation = expect(openPromise).rejects.toHaveProperty('type', 'error');
-      expect(webSocketClient.readyState).toBe(webSocketClient.CONNECTING);
+    it.each(connectingClientCases)(
+      'should wait for the socket to close on every close called while connecting from $source',
+      async ({ createClient }) => {
+        webSocketClient = createClient();
 
-      await webSocketClient.close();
-      expect(webSocketClient.readyState).toBe(webSocketClient.CLOSED);
+        const openPromise = webSocketClient.open();
+        // Node 22 rejects the open before closing finishes, so the rejection is handled before awaiting the close.
+        const openExpectation = expect(openPromise).rejects.toHaveProperty('type', 'error');
+        const firstClosePromise = webSocketClient.close();
 
-      await openExpectation;
-    });
+        await webSocketClient.close();
+        expect(webSocketClient.readyState).toBe(webSocketClient.CLOSED);
 
-    it('should wait for the socket to close on every close called while connecting', async () => {
-      webSocketClient = new WebSocketClient<Schema>(baseURL);
-
-      const openPromise = webSocketClient.open();
-      // Node 22 rejects the open before closing finishes, so the rejection is handled before awaiting the close.
-      const openExpectation = expect(openPromise).rejects.toHaveProperty('type', 'error');
-      const firstClosePromise = webSocketClient.close();
-
-      await webSocketClient.close();
-      expect(webSocketClient.readyState).toBe(webSocketClient.CLOSED);
-
-      await firstClosePromise;
-      await openExpectation;
-    });
+        await firstClosePromise;
+        await openExpectation;
+      },
+    );
 
     /* istanbul ignore else -- @preserve
      * Ignoring because each test run covers only the behavior of its Node.js version. */
@@ -221,19 +219,22 @@ describe('WebSocketClient > Lifecycle', () => {
       expect(webSocketClient.readyState).toBe(webSocketClient.OPEN);
     });
 
-    it('should open a new socket if opened before a close while connecting finishes', async () => {
-      webSocketClient = new WebSocketClient<Schema>(baseURL);
+    it.each(connectingClientCases)(
+      'should open a new socket if opened before a close while connecting from $source finishes',
+      async ({ createClient }) => {
+        webSocketClient = createClient();
 
-      const abortedOpenPromise = webSocketClient.open();
-      const closePromise = webSocketClient.close();
-      const openPromise = webSocketClient.open();
+        const abortedOpenPromise = webSocketClient.open();
+        const closePromise = webSocketClient.close();
+        const openPromise = webSocketClient.open();
 
-      await expect(abortedOpenPromise).rejects.toHaveProperty('type', 'error');
-      await closePromise;
-      await openPromise;
+        await expect(abortedOpenPromise).rejects.toHaveProperty('type', 'error');
+        await closePromise;
+        await openPromise;
 
-      expect(webSocketClient.readyState).toBe(webSocketClient.OPEN);
-    });
+        expect(webSocketClient.readyState).toBe(webSocketClient.OPEN);
+      },
+    );
 
     it.each(invalidCloseArgumentCases)(
       'should keep opening if closed with $description while connecting',

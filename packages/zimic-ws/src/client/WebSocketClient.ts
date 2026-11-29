@@ -121,6 +121,10 @@ export class WebSocketClient<
   #socket?: WebSocket;
   private openAttempt?: WebSocketClientOpenAttempt;
 
+  // A wrapped socket closed while connecting dispatches `error` before `close`, so later closes and reopens wait for
+  // its close instead of closing it again.
+  private closingConnectingSocket?: { socket: WebSocket; closePromise: Promise<Event> };
+
   // A client created with a URL has not connected yet, which matches a native socket that is still connecting. After
   // an open attempt or a close, a client without a socket is closed.
   #readyStateWithoutSocket: WebSocketClient.ReadyState = WebSocketClient.CONNECTING;
@@ -297,7 +301,10 @@ export class WebSocketClient<
     // The new socket replaces the previous one before any await, so a `close()` called while reopening closes the
     // socket being opened instead of only the previous one.
     const previousSocket = this.#socket;
+    const previousSocketClosePromise = this.closingConnectingSocket?.closePromise;
+
     this.#socket = undefined;
+    this.closingConnectingSocket = undefined;
     this.#readyStateWithoutSocket = WebSocketClient.CLOSED;
 
     const newSocket = this.createSocket();
@@ -308,7 +315,8 @@ export class WebSocketClient<
 
     // Started before the attempt listens for the close of its socket, so these steps see each socket event first.
     const openStepsPromise = Promise.all([
-      previousSocket && closeWebSocketClient(previousSocket, { timeout: timeoutDuration }),
+      previousSocket &&
+        (previousSocketClosePromise ?? closeWebSocketClient(previousSocket, { timeout: timeoutDuration })),
       openWebSocketClient(newSocket, { timeout: timeoutDuration }),
     ]);
 
@@ -416,8 +424,12 @@ export class WebSocketClient<
     }
 
     if (this.#socket?.readyState === WebSocketClient.CONNECTING) {
-      const socket = this.#socket;
-      await this.closeConnectingSocket(socket, waitForSocketClose(socket), { ...options, code, reason });
+      this.closingConnectingSocket = { socket: this.#socket, closePromise: waitForSocketClose(this.#socket) };
+    }
+
+    if (this.closingConnectingSocket) {
+      const { socket, closePromise } = this.closingConnectingSocket;
+      await this.closeConnectingSocket(socket, closePromise, { ...options, code, reason });
 
       // Some runtimes leave a socket closed while connecting in the `CLOSING` state after its `close` event.
       this.releaseClosedSocket(socket);
@@ -474,6 +486,7 @@ export class WebSocketClient<
     // An `open()` started while closing may have already taken over a newer socket, which must stay.
     if (this.#socket === socket) {
       this.#socket = undefined;
+      this.closingConnectingSocket = undefined;
     }
 
     this.#readyStateWithoutSocket = WebSocketClient.CLOSED;
