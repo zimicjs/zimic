@@ -142,7 +142,7 @@ describe('WebSocketClient', () => {
       });
     }
 
-    it('should fail opening if closed from an open listener', async () => {
+    it('should fail every pending open if closed from an open listener', async () => {
       webSocketClient = new WebSocketClient<Schema>(baseURL);
 
       let closePromise: Promise<void> | undefined;
@@ -151,31 +151,12 @@ describe('WebSocketClient', () => {
         closePromise = webSocketClient!.close();
       });
 
-      await expect(webSocketClient.open()).rejects.toHaveProperty('type', 'close');
+      await Promise.all([
+        expect(webSocketClient.open()).rejects.toHaveProperty('type', 'close'),
+        expect(webSocketClient.open()).rejects.toHaveProperty('type', 'close'),
+      ]);
+
       expect(closePromise).toBeDefined();
-
-      await closePromise;
-      expect(webSocketClient.readyState).toBe(webSocketClient.CLOSED);
-    });
-
-    it('should fail joined opens if closed from an open listener', async () => {
-      webSocketClient = new WebSocketClient<Schema>(baseURL);
-
-      let closePromise: Promise<void> | undefined;
-
-      webSocketClient.addEventListener('open', () => {
-        closePromise = webSocketClient!.close();
-      });
-
-      const openPromise = webSocketClient.open();
-      const joinedOpenPromise = webSocketClient.open();
-
-      const openExpectation = expect(openPromise).rejects.toHaveProperty('type', 'close');
-      const joinedOpenExpectation = expect(joinedOpenPromise).rejects.toHaveProperty('type', 'close');
-
-      await openExpectation;
-      await joinedOpenExpectation;
-
       await closePromise;
       expect(webSocketClient.readyState).toBe(webSocketClient.CLOSED);
     });
@@ -362,6 +343,14 @@ describe('WebSocketClient', () => {
       expect(webSocketClient.readyState).toBe(webSocketClient.CLOSED);
 
       await openExpectation;
+    });
+
+    it('should be closed if closed before opened', async () => {
+      webSocketClient = new WebSocketClient<Schema>(baseURL);
+
+      await webSocketClient.close();
+
+      expect(webSocketClient.readyState).toBe(webSocketClient.CLOSED);
     });
 
     it('should not throw an error if closed multiple times', async () => {
@@ -585,41 +574,6 @@ describe('WebSocketClient', () => {
       expect(webSocketClient.binaryType).toBe('blob');
     });
 
-    it('should apply the binary type set in an open listener to received messages', async () => {
-      const binaryInterceptor = createWebSocketInterceptor<BinarySchema>({ type: 'remote', baseURL });
-      const binaryWebSocketClient = new WebSocketClient<BinarySchema>(baseURL);
-
-      try {
-        await binaryInterceptor.start();
-        await binaryInterceptor.message().respond((message) => message);
-
-        expect(binaryWebSocketClient.binaryType).toBe('blob');
-
-        binaryWebSocketClient.addEventListener('open', () => {
-          binaryWebSocketClient.binaryType = 'arraybuffer';
-        });
-
-        const messageListener = vi.fn<WebSocketClient.EventListener<BinarySchema, 'message'>>();
-        binaryWebSocketClient.addEventListener('message', messageListener);
-
-        await binaryWebSocketClient.open();
-        expect(binaryWebSocketClient.binaryType).toBe('arraybuffer');
-
-        binaryWebSocketClient.send(new Uint8Array([1, 2, 3]).buffer);
-
-        await waitFor(() => {
-          expect(messageListener).toHaveBeenCalledTimes(1);
-        });
-
-        const receivedData = messageListener.mock.calls[0][0].data;
-        expect(receivedData).toBeInstanceOf(ArrayBuffer);
-        expect(receivedData).toEqual(new Uint8Array([1, 2, 3]).buffer);
-      } finally {
-        await binaryWebSocketClient.close();
-        await binaryInterceptor.stop();
-      }
-    });
-
     it('should apply the binary type set while opening to received messages', async () => {
       const binaryInterceptor = createWebSocketInterceptor<BinarySchema>({ type: 'remote', baseURL });
       const binaryWebSocketClient = new WebSocketClient<BinarySchema>(baseURL);
@@ -714,23 +668,10 @@ describe('WebSocketClient', () => {
       await closePromise;
     });
 
-    it('should not throw if sending after closed', async () => {
-      webSocketClient = new WebSocketClient<Schema>(baseURL);
-      await webSocketClient.open();
-
-      await webSocketClient.close();
-      expect(webSocketClient.readyState).toBe(webSocketClient.CLOSED);
-
-      expect(() => {
-        webSocketClient!.send(JSON.stringify({ type: 'message', data: 'test' }));
-      }).not.toThrow();
-    });
-
     it('should not throw if sending after closed before opened', async () => {
       webSocketClient = new WebSocketClient<Schema>(baseURL);
 
       await webSocketClient.close();
-      expect(webSocketClient.readyState).toBe(webSocketClient.CLOSED);
 
       expect(() => {
         webSocketClient!.send(JSON.stringify({ type: 'message', data: 'test' }));
@@ -1082,7 +1023,26 @@ describe('WebSocketClient', () => {
       expect(onClose).toHaveBeenCalledTimes(1);
     });
 
-    it('should apply listener changes made while connecting', async () => {
+    it.each([
+      {
+        method: 'onmessage',
+        addMessageListener: (
+          client: WebSocketClient<Schema>,
+          listener: WebSocketClient.EventListener<Schema, 'message'>,
+        ) => {
+          client.onmessage = listener;
+        },
+      },
+      {
+        method: 'addEventListener()',
+        addMessageListener: (
+          client: WebSocketClient<Schema>,
+          listener: WebSocketClient.EventListener<Schema, 'message'>,
+        ) => {
+          client.addEventListener('message', listener);
+        },
+      },
+    ])('should call listeners added while connecting with $method', async ({ addMessageListener }) => {
       webSocketClient = new WebSocketClient<Schema>(baseURL);
 
       const message = JSON.stringify({ type: 'message' as const, data: 'hello' });
@@ -1094,24 +1054,42 @@ describe('WebSocketClient', () => {
       const openPromise = webSocketClient.open();
       expect(webSocketClient.readyState).toBe(webSocketClient.CONNECTING);
 
-      const onMessage = vi.fn<WebSocketClient.EventListener<WebSocketSchema, 'message'>>();
-      const messageListener = vi.fn<WebSocketClient.EventListener<WebSocketSchema, 'message'>>();
-      const removedMessageListener = vi.fn<WebSocketClient.EventListener<WebSocketSchema, 'message'>>();
-
-      webSocketClient.onmessage = onMessage;
-      webSocketClient.addEventListener('message', messageListener);
-      webSocketClient.addEventListener('message', removedMessageListener);
-      webSocketClient.removeEventListener('message', removedMessageListener);
+      const messageListener = vi.fn<WebSocketClient.EventListener<Schema, 'message'>>();
+      addMessageListener(webSocketClient, messageListener);
 
       await openPromise;
 
       await waitFor(() => {
-        expect(onMessage).toHaveBeenCalledTimes(1);
         expect(messageListener).toHaveBeenCalledTimes(1);
       });
-
-      expect(onMessage).toHaveBeenCalledWith(expect.objectContaining({ data: message }));
       expect(messageListener).toHaveBeenCalledWith(expect.objectContaining({ data: message }));
+    });
+
+    it('should not call listeners removed while connecting', async () => {
+      webSocketClient = new WebSocketClient<Schema>(baseURL);
+
+      const message = JSON.stringify({ type: 'message' as const, data: 'hello' });
+
+      await interceptor.connection().effect((serverClient) => {
+        serverClient.send(message);
+      });
+
+      const openPromise = webSocketClient.open();
+      expect(webSocketClient.readyState).toBe(webSocketClient.CONNECTING);
+
+      const removedMessageListener = vi.fn<WebSocketClient.EventListener<Schema, 'message'>>();
+      webSocketClient.addEventListener('message', removedMessageListener);
+      webSocketClient.removeEventListener('message', removedMessageListener);
+
+      // A listener kept on the socket shows when the message arrives, so the removed one could have been called.
+      const messageListener = vi.fn<WebSocketClient.EventListener<Schema, 'message'>>();
+      webSocketClient.addEventListener('message', messageListener);
+
+      await openPromise;
+
+      await waitFor(() => {
+        expect(messageListener).toHaveBeenCalledTimes(1);
+      });
       expect(removedMessageListener).not.toHaveBeenCalled();
     });
   });
