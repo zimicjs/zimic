@@ -473,11 +473,9 @@ export class WebSocketClient<
     try {
       await closeWebSocketClient(socket, options);
     } finally {
-      // Like a native socket, a socket still closing after a close timeout reports `CLOSING` until its `close` event.
+      // Like a native socket, a socket still closing after a close timeout keeps reporting its own state.
       if (socket.readyState === WebSocketClient.CLOSED) {
         this.releaseClosedSocket(socket);
-      } else {
-        void waitForSocketClose(socket).then(() => this.releaseClosedSocket(socket));
       }
     }
   }
