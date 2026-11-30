@@ -264,6 +264,26 @@ type Schema = HttpSchema<{
 }>;
 ```
 
+### Using the HTTP schema
+
+Use the schema to type headers, search params, and form data with the structure of your API.
+
+```ts
+import { HttpSearchParams } from '@zimic/http';
+
+type UserSearchParams = Schema['/users']['GET']['request']['searchParams'];
+
+const searchParams = new HttpSearchParams<UserSearchParams>({
+  query: 'u',
+  limit: 10,
+});
+
+// highlight-next-line
+const limit = searchParams.get('limit'); // `${number}` | null
+```
+
+Pass the schema to [`@zimic/fetch`](/docs/zimic-fetch/1-index.md) or [`@zimic/interceptor`](/docs/zimic-interceptor/1-index.md) to type requests and mocks.
+
 ## Next steps
 
 ### Guides
