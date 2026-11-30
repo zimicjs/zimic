@@ -16,7 +16,7 @@ function isPackageManagerName(name: string | null): name is PackageManagerName {
 
 interface Props {
   packages: string[];
-  isDevelopmentOnly: boolean;
+  isDevelopmentOnly?: boolean;
 }
 
 function InstallCommand({ packages, isDevelopmentOnly }: Props) {

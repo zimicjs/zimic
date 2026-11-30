@@ -7,16 +7,16 @@ import * as snippets from './snippets';
 
 export interface PackageUsage {
   protocol: Protocol;
-  isExperimental: boolean;
+  isExperimental?: boolean;
   packages: string[];
-  isDevelopmentOnly: boolean;
+  isDevelopmentOnly?: boolean;
   example: { title: string; code: string };
 }
 
 export interface PackageInfo {
   id: string;
   name: string;
-  isExperimental: boolean;
+  isExperimental?: boolean;
   href: string;
   summary: string;
   description: ReactNode;
@@ -30,7 +30,6 @@ const webSocketSchemaLink = <Link href="/docs/ws/guides/schemas">WebSocket schem
 const httpPackage: PackageInfo = {
   id: 'http',
   name: '@zimic/http',
-  isExperimental: false,
   href: '/docs/http',
   summary: 'Describe your API once, in TypeScript',
   description: (
@@ -68,9 +67,7 @@ const httpPackage: PackageInfo = {
   usages: [
     {
       protocol: 'http',
-      isExperimental: false,
       packages: ['@zimic/http'],
-      isDevelopmentOnly: false,
       example: { title: 'schema.ts', code: snippets.httpSchema },
     },
   ],
@@ -79,7 +76,6 @@ const httpPackage: PackageInfo = {
 const fetchPackage: PackageInfo = {
   id: 'fetch',
   name: '@zimic/fetch',
-  isExperimental: false,
   href: '/docs/fetch',
   summary: 'The fetch you know, with types',
   description: (
@@ -118,9 +114,7 @@ const fetchPackage: PackageInfo = {
   usages: [
     {
       protocol: 'http',
-      isExperimental: false,
       packages: ['@zimic/http', '@zimic/fetch'],
-      isDevelopmentOnly: false,
       example: { title: 'users.ts', code: snippets.fetch },
     },
   ],
@@ -166,9 +160,7 @@ const webSocketPackage: PackageInfo = {
   usages: [
     {
       protocol: 'websocket',
-      isExperimental: false,
       packages: ['@zimic/ws'],
-      isDevelopmentOnly: false,
       example: { title: 'chat.ts', code: snippets.webSocket },
     },
   ],
@@ -177,7 +169,6 @@ const webSocketPackage: PackageInfo = {
 const interceptorPackage: PackageInfo = {
   id: 'interceptor',
   name: '@zimic/interceptor',
-  isExperimental: false,
   href: '/docs/interceptor',
   summary: 'Mock your API with the same types as your client',
   description: (
@@ -256,7 +247,6 @@ const interceptorPackage: PackageInfo = {
   usages: [
     {
       protocol: 'http',
-      isExperimental: false,
       packages: ['@zimic/http', '@zimic/interceptor'],
       isDevelopmentOnly: true,
       example: { title: 'users.test.ts', code: snippets.httpInterceptor },
