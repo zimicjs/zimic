@@ -54,5 +54,5 @@ export async function verifyUnhandledMessageWarning(
     expect(warnArguments).toContainEqual(data);
   }
 
-  expect(message).toContain('Learn more: https://zimic.dev/docs/interceptor/guides/ws/unhandled-messages');
+  expect(warnArguments.at(-1)).toBe('\n\nLearn more: https://zimic.dev/docs/interceptor/guides/ws/unhandled-messages');
 }
