@@ -79,9 +79,10 @@ export interface WebSocketInterceptorProtocol<Message> {
   start: (context: WebSocketInterceptorProtocolContext<Message>) => PossiblePromise<void>;
 
   /**
-   * Also called when a later step of `interceptor.start()` fails after `start` resolved. The interceptor does not close
-   * the connections the protocol claimed, so the protocol closes them here and aborts the signals of the clients it
-   * opened. Errors reject the `interceptor.stop()` or `interceptor.start()` call that stopped the protocol.
+   * Called when the interceptor stops, or when a later step of `interceptor.start()` fails after `start` resolved. The
+   * interceptor does not close the connections the protocol claimed, so the protocol closes them here and aborts the
+   * signals of the clients it opened. Errors reject the `interceptor.stop()` or `interceptor.start()` call that stopped
+   * the protocol.
    */
   stop: () => PossiblePromise<void>;
 
