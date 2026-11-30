@@ -26,7 +26,7 @@ A [WebSocket schema](/docs/ws/guides/schemas) declares the messages a connection
 
 - :star: **WebSocket schemas**
 
-  Declare the messages of your WebSocket connections in a [WebSocket schema](/docs/zimic-ws/guides/1-schemas.md) and use it to type your clients, servers, and messages. Share the schema between both sides to keep them in sync.
+  Declare the messages of your WebSocket connections in a [WebSocket schema](/docs/zimic-ws/guides/1-schemas.md) and use it to type your clients, servers, and messages. Share the schema between client and server to keep them in sync.
 
 - :zap: **Typed clients**
 
