@@ -9,8 +9,6 @@ import {
 import { LocalWebSocketInterceptor, RemoteWebSocketInterceptor } from './public';
 
 /**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
  * Infers the schema of a {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor `WebSocketInterceptor`}.
  *
  * @example
@@ -63,8 +61,6 @@ export type DeclaredWebSocketInterceptorPath<Schema extends WebSocketSchema, Pat
 >;
 
 /**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
  * The messages of the schema paths described by a handler path. A handler without a path, typed as `string`, describes
  * all of them.
  */

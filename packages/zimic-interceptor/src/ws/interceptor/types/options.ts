@@ -5,25 +5,13 @@ import type { WebSocketInterceptorMessageData } from './messages';
 import type { WebSocketInterceptorProtocol } from './protocol';
 import { WebSocketInterceptorConnectionSaving, WebSocketInterceptorMessageSaving } from './public';
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor#interceptortype `interceptor.type` API reference}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor#interceptortype `interceptor.type` API reference} */
 export type WebSocketInterceptorType = 'local' | 'remote';
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor#interceptorplatform `interceptor.platform` API reference}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor#interceptorplatform `interceptor.platform` API reference} */
 export type WebSocketInterceptorPlatform = 'node' | 'browser';
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/guides/ws/unhandled-messages Unhandled messages}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/guides/ws/unhandled-messages Unhandled messages} */
 export namespace UnhandledMessageStrategy {
   /** @see {@link https://zimic.dev/docs/interceptor/guides/ws/unhandled-messages Unhandled messages} */
   export interface Declaration {
@@ -42,11 +30,7 @@ export namespace UnhandledMessageStrategy {
 // Typed with the schema, unlike unhandled HTTP requests, because a message has no method or path of its own. It arrives
 // on a connection the interceptor accepted, as the messages of handlers do, whereas an unhandled HTTP request may target
 // a route the schema does not declare.
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/guides/ws/unhandled-messages Unhandled messages}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/guides/ws/unhandled-messages Unhandled messages} */
 export type UnhandledMessageStrategy<Schema extends WebSocketSchema = WebSocketSchema> =
   UnhandledMessageStrategy.Declaration | UnhandledMessageStrategy.DeclarationFactory<WebSocketSchemaMessage<Schema>>;
 
@@ -75,8 +59,6 @@ export interface SharedWebSocketInterceptorOptions<Schema extends WebSocketSchem
 }
 
 /**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
  * @see {@link https://zimic.dev/docs/interceptor/guides/ws/local-interceptors#creating-a-local-websocket-interceptor Creating a local WebSocket interceptor}
  * @see {@link https://zimic.dev/docs/interceptor/api/create-websocket-interceptor `createWebSocketInterceptor()` API reference}
  */
@@ -87,19 +69,13 @@ export interface LocalWebSocketInterceptorOptions<
   type?: 'local';
 }
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/guides/ws/remote-interceptors#interceptor-server-authentication Interceptor server authentication}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/guides/ws/remote-interceptors#interceptor-server-authentication Interceptor server authentication} */
 export interface WebSocketInterceptorAuthOptions {
   /** @see {@link https://zimic.dev/docs/interceptor/guides/ws/remote-interceptors#interceptor-server-authentication Interceptor server authentication} */
   token: string;
 }
 
 /**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
  * @see {@link https://zimic.dev/docs/interceptor/guides/ws/remote-interceptors#creating-a-remote-websocket-interceptor Creating a remote WebSocket interceptor}
  * @see {@link https://zimic.dev/docs/interceptor/api/create-websocket-interceptor `createWebSocketInterceptor()` API reference}
  */
@@ -113,10 +89,6 @@ export interface RemoteWebSocketInterceptorOptions<
   auth?: WebSocketInterceptorAuthOptions;
 }
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/create-websocket-interceptor `createWebSocketInterceptor()` API reference}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/api/create-websocket-interceptor `createWebSocketInterceptor()` API reference} */
 export type WebSocketInterceptorOptions<Schema extends WebSocketSchema = WebSocketSchema> =
   LocalWebSocketInterceptorOptions<Schema> | RemoteWebSocketInterceptorOptions<Schema>;

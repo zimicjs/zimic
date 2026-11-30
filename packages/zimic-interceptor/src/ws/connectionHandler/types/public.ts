@@ -11,11 +11,7 @@ export interface InternalWebSocketConnectionHandler<Schema extends WebSocketSche
   implementation: WebSocketConnectionHandlerImplementation<Schema, Path>;
 }
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlereffect `handler.effect()` API reference}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlereffect `handler.effect()` API reference} */
 export type WebSocketConnectionHandlerConnectionCallback<
   Schema extends WebSocketSchema,
   Path extends string = string,
@@ -24,21 +20,13 @@ export type WebSocketConnectionHandlerConnectionCallback<
   request: WebSocketInterceptorConnectionRequest<Schema, Path>,
 ) => PossiblePromise<void>;
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerrespond `handler.respond()` API reference}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerrespond `handler.respond()` API reference} */
 export interface WebSocketConnectionHandlerResponseStaticDeclaration {
   /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerrespond `handler.respond()` API reference} */
   action: 'accept' | 'reject';
 }
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerrespond `handler.respond()` API reference}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerrespond `handler.respond()` API reference} */
 export type WebSocketConnectionHandlerResponseComputedDeclaration<
   Schema extends WebSocketSchema = WebSocketSchema,
   Path extends string = string,
@@ -46,11 +34,7 @@ export type WebSocketConnectionHandlerResponseComputedDeclaration<
   request: WebSocketInterceptorConnectionRequest<Schema, Path>,
 ) => PossiblePromise<WebSocketConnectionHandlerResponseStaticDeclaration>;
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerrespond `handler.respond()` API reference}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerrespond `handler.respond()` API reference} */
 export type WebSocketConnectionHandlerResponseDeclaration<
   Schema extends WebSocketSchema = WebSocketSchema,
   Path extends string = string,
@@ -58,11 +42,7 @@ export type WebSocketConnectionHandlerResponseDeclaration<
   | WebSocketConnectionHandlerResponseStaticDeclaration
   | WebSocketConnectionHandlerResponseComputedDeclaration<Schema, Path>;
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler `WebSocketConnectionHandler` API reference}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler `WebSocketConnectionHandler` API reference} */
 export interface LocalWebSocketConnectionHandler<Schema extends WebSocketSchema, Path extends string = string> {
   /**
    * @readonly
@@ -106,11 +86,7 @@ export interface LocalWebSocketConnectionHandler<Schema extends WebSocketSchema,
   get connections(): readonly WebSocketInterceptorConnectionRequest<Schema, Path>[];
 }
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler `WebSocketConnectionHandler` API reference}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler `WebSocketConnectionHandler` API reference} */
 export interface SyncedRemoteWebSocketConnectionHandler<Schema extends WebSocketSchema, Path extends string = string> {
   /**
    * @readonly
@@ -165,11 +141,7 @@ export interface SyncedRemoteWebSocketConnectionHandler<Schema extends WebSocket
   get connections(): readonly WebSocketInterceptorConnectionRequest<Schema, Path>[];
 }
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler `WebSocketConnectionHandler` API reference}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler `WebSocketConnectionHandler` API reference} */
 export interface PendingRemoteWebSocketConnectionHandler<
   Schema extends WebSocketSchema,
   Path extends string = string,
@@ -190,20 +162,12 @@ export interface PendingRemoteWebSocketConnectionHandler<
   finally: (onFinally?: (() => void) | null) => Promise<SyncedRemoteWebSocketConnectionHandler<Schema, Path>>;
 }
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler `WebSocketConnectionHandler` API reference}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler `WebSocketConnectionHandler` API reference} */
 export type RemoteWebSocketConnectionHandler<
   Schema extends WebSocketSchema,
   Path extends string = string,
 > = PendingRemoteWebSocketConnectionHandler<Schema, Path>;
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler `WebSocketConnectionHandler` API reference}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler `WebSocketConnectionHandler` API reference} */
 export type WebSocketConnectionHandler<Schema extends WebSocketSchema, Path extends string = string> =
   LocalWebSocketConnectionHandler<Schema, Path> | RemoteWebSocketConnectionHandler<Schema, Path>;

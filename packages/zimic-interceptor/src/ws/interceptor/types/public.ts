@@ -8,11 +8,7 @@ import { WebSocketInterceptorClient, WebSocketInterceptorServer } from './messag
 import { RemoteWebSocketInterceptorOptions, UnhandledMessageStrategy, WebSocketInterceptorPlatform } from './options';
 import { WebSocketInterceptorHandlerPath } from './schema';
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor#interceptormessagesaving `interceptor.messageSaving` API reference}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor#interceptormessagesaving `interceptor.messageSaving` API reference} */
 export interface WebSocketInterceptorMessageSaving {
   /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor#interceptormessagesaving `interceptor.messageSaving` API reference} */
   enabled: boolean;
@@ -21,11 +17,7 @@ export interface WebSocketInterceptorMessageSaving {
   safeLimit: number;
 }
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor#interceptorconnectionsaving `interceptor.connectionSaving` API reference}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor#interceptorconnectionsaving `interceptor.connectionSaving` API reference} */
 export interface WebSocketInterceptorConnectionSaving {
   /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor#interceptorconnectionsaving `interceptor.connectionSaving` API reference} */
   enabled: boolean;
@@ -34,11 +26,7 @@ export interface WebSocketInterceptorConnectionSaving {
   safeLimit: number;
 }
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor `WebSocketInterceptor` API reference}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor `WebSocketInterceptor` API reference} */
 export interface WebSocketInterceptor<Schema extends WebSocketSchema> {
   /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor#interceptorbaseurl `interceptor.baseURL` API reference} */
   baseURL: string;
@@ -90,8 +78,6 @@ export interface WebSocketInterceptor<Schema extends WebSocketSchema> {
 }
 
 /**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
  * @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor `WebSocketInterceptor` API reference}
  * @see {@link https://zimic.dev/docs/interceptor/guides/ws/local-interceptors Using local WebSocket interceptors}
  */
@@ -120,8 +106,6 @@ export interface LocalWebSocketInterceptor<Schema extends WebSocketSchema> exten
 }
 
 /**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
  * @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor `WebSocketInterceptor` API reference}
  * @see {@link https://zimic.dev/docs/interceptor/guides/ws/remote-interceptors Using remote WebSocket interceptors}
  */

@@ -12,11 +12,7 @@ import {
 
 import { DeclaredWebSocketInterceptorPath, WebSocketInterceptorPathMessage } from './schema';
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/guides/ws/messages#default-message-parsing Default message parsing}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/guides/ws/messages#default-message-parsing Default message parsing} */
 export type WebSocketInterceptorMessageData<Message extends WebSocketMessageSchema> =
   Message extends UnparsedWebSocketJSONPrimitive
     ? UnparsedWebSocketJSONPrimitiveText<Message>
@@ -35,11 +31,7 @@ type UnparsedWebSocketJSONPrimitiveText<Message extends UnparsedWebSocketJSONPri
     ? 'false'
     : `${number}`;
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlermessages `handler.messages` API reference}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlermessages `handler.messages` API reference} */
 export interface InterceptedWebSocketInterceptorMessage<
   Schema extends WebSocketSchema,
   Path extends string = string,
@@ -89,11 +81,7 @@ export type WebSocketInterceptorConnectionProtocol<
   Path extends string,
 > = WebSocketConnectionProtocolSchema<Schema[DeclaredWebSocketInterceptorPath<Schema, Path>]>;
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerwith `handler.with()` API reference}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerwith `handler.with()` API reference} */
 export interface WebSocketInterceptorConnectionRequest<
   Schema extends WebSocketSchema = WebSocketSchema,
   Path extends string = string,
@@ -111,11 +99,7 @@ export interface WebSocketInterceptorConnectionRequest<
   pathParams: InferPathParams<Path>;
 }
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor-client `WebSocketInterceptorClient` API reference}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor-client `WebSocketInterceptorClient` API reference} */
 export interface WebSocketInterceptorClient<
   Schema extends WebSocketSchema = WebSocketSchema,
   Path extends string = string,
@@ -155,21 +139,13 @@ export interface WebSocketInterceptorClient<
   close: (code?: number, reason?: string) => void;
 }
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor#interceptorserver `interceptor.server` API reference}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor#interceptorserver `interceptor.server` API reference} */
 export interface WebSocketInterceptorServerSendOptions<Schema extends WebSocketSchema> {
   /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor#interceptorserver `interceptor.server` API reference} */
   to?: WebSocketInterceptorClient<Schema> | readonly WebSocketInterceptorClient<Schema>[];
 }
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor#interceptorserver `interceptor.server` API reference}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor#interceptorserver `interceptor.server` API reference} */
 export interface WebSocketInterceptorServer<Schema extends WebSocketSchema = WebSocketSchema> {
   /**
    * @readonly

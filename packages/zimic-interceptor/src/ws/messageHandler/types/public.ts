@@ -31,8 +31,6 @@ export interface InternalWebSocketMessageHandler<
 }
 
 /**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
  * @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlereffect `handler.effect()` API reference}
  * @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlerrespond `handler.respond()` API reference}
  */
@@ -44,11 +42,7 @@ export interface WebSocketMessageHandlerMessageContext<Schema extends WebSocketS
   receiver: WebSocketInterceptorServer<Schema>;
 }
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlereffect `handler.effect()` API reference}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlereffect `handler.effect()` API reference} */
 export type WebSocketMessageHandlerMessageCallback<
   Schema extends WebSocketSchema,
   Path extends string = string,
@@ -61,21 +55,13 @@ export type WebSocketMessageHandlerMessageCallback<
   context: WebSocketMessageHandlerMessageContext<Schema, Path>,
 ) => PossiblePromise<void>;
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlerrespond `handler.respond()` API reference}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlerrespond `handler.respond()` API reference} */
 export type WebSocketMessageHandlerMessageStaticDeclaration<
   Schema extends WebSocketSchema,
   Path extends string = string,
 > = WebSocketInterceptorPathMessage<Schema, Path>;
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlerrespond `handler.respond()` API reference}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlerrespond `handler.respond()` API reference} */
 export type WebSocketMessageHandlerMessageComputedDeclaration<
   Schema extends WebSocketSchema,
   Path extends string = string,
@@ -88,11 +74,7 @@ export type WebSocketMessageHandlerMessageComputedDeclaration<
   context: WebSocketMessageHandlerMessageContext<Schema, Path>,
 ) => PossiblePromise<WebSocketMessageHandlerMessageStaticDeclaration<Schema, Path>>;
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlerrespond `handler.respond()` API reference}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlerrespond `handler.respond()` API reference} */
 export type WebSocketMessageHandlerMessageDeclaration<
   Schema extends WebSocketSchema,
   Path extends string = string,
@@ -154,11 +136,7 @@ export type WebSocketMessageHandlerMessageWithRestriction<Message extends WebSoc
       ? WebSocketMessageHandlerMessageCompatibleWithStaticRestriction<Message, Restriction>
       : Message;
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler `WebSocketMessageHandler` API reference}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler `WebSocketMessageHandler` API reference} */
 export interface LocalWebSocketMessageHandler<
   Schema extends WebSocketSchema,
   Path extends string = string,
@@ -218,11 +196,7 @@ export interface LocalWebSocketMessageHandler<
   get messages(): readonly InterceptedWebSocketInterceptorMessage<Schema, Path, RestrictedMessage>[];
 }
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler `WebSocketMessageHandler` API reference}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler `WebSocketMessageHandler` API reference} */
 export interface SyncedRemoteWebSocketMessageHandler<
   Schema extends WebSocketSchema,
   Path extends string = string,
@@ -297,11 +271,7 @@ export interface SyncedRemoteWebSocketMessageHandler<
   get messages(): readonly InterceptedWebSocketInterceptorMessage<Schema, Path, RestrictedMessage>[];
 }
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler `WebSocketMessageHandler` API reference}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler `WebSocketMessageHandler` API reference} */
 export interface PendingRemoteWebSocketMessageHandler<
   Schema extends WebSocketSchema,
   Path extends string = string,
@@ -334,11 +304,7 @@ export interface PendingRemoteWebSocketMessageHandler<
   ) => Promise<SyncedRemoteWebSocketMessageHandler<Schema, Path, RestrictedMessage>>;
 }
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler `WebSocketMessageHandler` API reference}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler `WebSocketMessageHandler` API reference} */
 export type RemoteWebSocketMessageHandler<
   Schema extends WebSocketSchema,
   Path extends string = string,
@@ -348,11 +314,7 @@ export type RemoteWebSocketMessageHandler<
   >,
 > = PendingRemoteWebSocketMessageHandler<Schema, Path, RestrictedMessage>;
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler `WebSocketMessageHandler` API reference}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler `WebSocketMessageHandler` API reference} */
 export type WebSocketMessageHandler<
   Schema extends WebSocketSchema,
   Path extends string = string,

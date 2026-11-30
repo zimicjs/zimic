@@ -12,11 +12,7 @@ interface SocketIOPollingErrorBody {
   message: string;
 }
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/guides/ws/socket-io#polling Socket.IO polling}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/guides/ws/socket-io#polling Socket.IO polling} */
 // eslint-disable-next-line @typescript-eslint/consistent-type-definitions -- HTTP schemas need the implicit index signature of type aliases.
 export type SocketIOPollingSchema = {
   '/': {
@@ -65,11 +61,7 @@ interface SocketIOPollingHandler<Method extends keyof SocketIOPollingSchema['/']
   ) => unknown;
 }
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/guides/ws/socket-io#polling Socket.IO polling}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/guides/ws/socket-io#polling Socket.IO polling} */
 export interface SocketIOPollingInterceptor {
   /** @see {@link https://zimic.dev/docs/interceptor/guides/ws/socket-io#polling Socket.IO polling} */
   readonly type: 'local' | 'remote';

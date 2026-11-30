@@ -3,11 +3,7 @@ import { WebSocketMessageSchema } from '@zimic/ws';
 
 import { WebSocketInterceptorMessageData, UnparsedWebSocketJSONPrimitive } from '@/ws/interceptor/types/messages';
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlerwith `handler.with()` API reference}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlerwith `handler.with()` API reference} */
 export type WebSocketMessageHandlerStaticRestriction<Message extends WebSocketMessageSchema> = Message extends
   Blob | BufferSource
   ? Blob | BufferSource
@@ -17,11 +13,7 @@ export type WebSocketMessageHandlerStaticRestriction<Message extends WebSocketMe
 
 // Unlike HTTP, where `exact` is a field of the static restriction, a WebSocket static restriction is the partial
 // message itself, so a field would be ambiguous with message data.
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlerwith `handler.with()` API reference}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlerwith `handler.with()` API reference} */
 export interface WebSocketMessageHandlerStaticRestrictionOptions {
   /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlerwith `handler.with()` API reference} */
   exact?: boolean;
@@ -38,11 +30,7 @@ export type WebSocketMessageHandlerComputedTypeGuardRestriction<
   PredicateMessage extends WebSocketInterceptorMessageData<Message> = WebSocketInterceptorMessageData<Message>,
 > = (message: WebSocketInterceptorMessageData<Message>) => message is PredicateMessage;
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlerwith `handler.with()` API reference}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlerwith `handler.with()` API reference} */
 export type WebSocketMessageHandlerComputedRestriction<
   Message extends WebSocketMessageSchema,
   PredicateMessage extends WebSocketInterceptorMessageData<Message> = WebSocketInterceptorMessageData<Message>,
@@ -50,11 +38,7 @@ export type WebSocketMessageHandlerComputedRestriction<
   | WebSocketMessageHandlerComputedBooleanRestriction<Message>
   | WebSocketMessageHandlerComputedTypeGuardRestriction<Message, PredicateMessage>;
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlerwith `handler.with()` API reference}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlerwith `handler.with()` API reference} */
 export type WebSocketMessageHandlerRestriction<Message extends WebSocketMessageSchema> =
   WebSocketMessageHandlerStaticRestriction<Message> | WebSocketMessageHandlerComputedRestriction<Message>;
 

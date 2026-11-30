@@ -167,8 +167,6 @@ function createTimesCheckErrorMessage(options: WebSocketTimesCheckErrorOptions) 
 }
 
 /**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
  * @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlertimes `WebSocketMessageHandler` `handler.times()` API reference}
  * @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlertimes `WebSocketConnectionHandler` `handler.times()` API reference}
  */

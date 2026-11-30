@@ -70,11 +70,7 @@ export interface WebSocketInterceptorProtocolContext<Message> {
   ) => Promise<WebSocketInterceptorProtocolOpenClientResult>;
 }
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/guides/ws/socket-io#enabling-socketio-in-a-websocket-interceptor Enabling Socket.IO in a WebSocket interceptor}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/guides/ws/socket-io#enabling-socketio-in-a-websocket-interceptor Enabling Socket.IO in a WebSocket interceptor} */
 export interface WebSocketInterceptorProtocol<Message> {
   /**
    * Called when the interceptor starts, before connections reach it. On an error, the protocol undoes the work it

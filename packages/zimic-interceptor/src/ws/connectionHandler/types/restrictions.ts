@@ -14,11 +14,7 @@ type PartialHttpSearchParamsOrSchema<Schema extends HttpSearchParamsSchema.Loose
   Partial<Schema> | HttpSearchParams<Partial<Schema>> | HttpSearchParams<Schema>
 >;
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerwith `handler.with()` API reference}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerwith `handler.with()` API reference} */
 export interface WebSocketConnectionHandlerStaticRestriction<
   Schema extends WebSocketSchema = WebSocketSchema,
   Path extends string = string,
@@ -33,21 +29,13 @@ export interface WebSocketConnectionHandlerStaticRestriction<
   exact?: boolean;
 }
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerwith `handler.with()` API reference}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerwith `handler.with()` API reference} */
 export type WebSocketConnectionHandlerComputedRestriction<
   Schema extends WebSocketSchema = WebSocketSchema,
   Path extends string = string,
 > = (request: WebSocketInterceptorConnectionRequest<Schema, Path>) => PossiblePromise<boolean>;
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerwith `handler.with()` API reference}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerwith `handler.with()` API reference} */
 export type WebSocketConnectionHandlerRestriction<
   Schema extends WebSocketSchema = WebSocketSchema,
   Path extends string = string,

@@ -43,4 +43,4 @@ Diverge between protocols only for a protocol reason, such as WebSocket connecti
 ## API reference
 
 - Keep WebSocket reference pages and guides in parity with their HTTP counterparts, as "Page parity" in `apps/zimic-web/AGENTS.md` describes.
-- Match the JSDoc of WebSocket declarations to their HTTP counterparts. Where an HTTP declaration links to a page or section, link the WebSocket one to the matching WebSocket page or section. Keep the experimental notice on WebSocket public entry points while the API is experimental.
+- Match the JSDoc of WebSocket declarations to their HTTP counterparts. Where an HTTP declaration links to a page or section, link the WebSocket one to the matching WebSocket page or section. Keep the experimental notice on `createWebSocketInterceptor` and `createSocketIOProtocol` while the API is experimental.
