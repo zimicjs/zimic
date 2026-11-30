@@ -435,7 +435,9 @@ test('example', async () => {
     .times(1);
   // highlight-end
 
-  const response = await fetch('http://localhost:3000/users');
+  const response = await fetch('http://localhost:3000/users', {
+    headers: { authorization: 'Bearer my-token' },
+  });
   expect(await response.json()).toEqual(users);
 });
 ```
@@ -458,7 +460,9 @@ test('example', async () => {
     .times(1);
   // highlight-end
 
-  const response = await fetch('http://localhost:3000/users');
+  const response = await fetch('http://localhost:3000/users', {
+    headers: { authorization: 'Bearer my-token' },
+  });
   expect(await response.json()).toEqual(users);
 });
 ```
