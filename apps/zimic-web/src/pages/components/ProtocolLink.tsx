@@ -9,7 +9,6 @@ interface Props {
   children: ReactNode;
 }
 
-/** Links to the page of the protocol last selected in the `protocols` tabs, or HTTP when there is none. */
 function ProtocolLink({ hrefs, children }: Props) {
   // The docs save the selected tab of each `<Tabs groupId>` under this key.
   const [selectedProtocol] = useStorageSlot('docusaurus.tab.protocols');
