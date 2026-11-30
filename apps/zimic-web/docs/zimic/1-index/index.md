@@ -8,6 +8,34 @@ slug: /
 
 Zimic lets you declare an HTTP or WebSocket API once, as a TypeScript schema, and use it to type your requests, messages, and test mocks. Code that does not match the schema does not compile. Each package works on its own, so start with the one you need.
 
+## Quick start
+
+```bash
+npm install @zimic/http @zimic/fetch
+```
+
+```ts
+import { HttpSchema } from '@zimic/http';
+import { createFetch } from '@zimic/fetch';
+
+type Schema = HttpSchema<{
+  '/users': {
+    GET: {
+      response: {
+        200: { body: { username: string }[] };
+      };
+    };
+  };
+}>;
+
+const fetch = createFetch<Schema>({ baseURL: 'http://localhost:3000' });
+
+const response = await fetch('/users', { method: 'GET' });
+const users = await response.json(); // { username: string }[]
+```
+
+Mock the same endpoint in tests with [`@zimic/interceptor`](/docs/zimic-interceptor/2-getting-started.mdx), or type WebSocket clients and servers with [`@zimic/ws`](/docs/zimic-ws/2-getting-started.mdx).
+
 ## Motivation
 
 Integrating with real-world HTTP APIs is very common in web development, yet keeping clients and servers in sync is still a challenging task. Developers often have to rely on documentation, SDKs, or even source code review and experimentation to declare correct types for the interactions with the API. In the end, we might end up with code like this:
