@@ -203,6 +203,9 @@ importers:
       '@docusaurus/theme-classic':
         specifier: ^3.10.2
         version: 3.10.2(@types/react@19.3.0)(@typescript/typescript6@6.0.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@docusaurus/theme-common':
+        specifier: ^3.10.2
+        version: 3.10.2(@docusaurus/plugin-content-docs@3.10.2(@mdx-js/react@3.1.1(@types/react@19.3.0)(react@19.3.1))(@typescript/typescript6@6.0.2)(postcss@8.5.32)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(postcss@8.5.32)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@docusaurus/theme-search-algolia':
         specifier: ^3.10.2
         version: 3.10.2(@algolia/client-search@5.56.0)(@mdx-js/react@3.1.1(@types/react@19.3.0)(react@19.3.1))(@types/react@19.3.0)(@typescript/typescript6@6.0.2)(postcss@8.5.32)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(search-insights@2.17.3)
@@ -12820,7 +12823,7 @@ snapshots:
       prism-react-renderer: 2.4.1(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
-      tslib: 2.8.1
+      tslib: 2.9.1
       utility-types: 3.11.0
     transitivePeerDependencies:
       - '@minify-html/node'

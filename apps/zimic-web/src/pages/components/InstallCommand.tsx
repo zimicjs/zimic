@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useStorageSlot } from '@docusaurus/theme-common';
 
 import Snippet from './Snippet';
 
@@ -11,24 +11,7 @@ const packageManagers = {
 type PackageManagerName = keyof typeof packageManagers;
 
 function isPackageManagerName(name: string | null): name is PackageManagerName {
-  return name !== null && name in packageManagers;
-}
-
-// The docs save the selected tab of each `<Tabs groupId>` under this prefix.
-const PACKAGE_MANAGER_STORAGE_KEY = 'docusaurus.tab.package-managers';
-
-function subscribeToStorage(onChange: () => void) {
-  window.addEventListener('storage', onChange);
-  return () => window.removeEventListener('storage', onChange);
-}
-
-function readStoredPackageManagerName() {
-  try {
-    return localStorage.getItem(PACKAGE_MANAGER_STORAGE_KEY);
-  } catch {
-    // Browsers may block storage access, such as in private modes.
-    return null;
-  }
+  return name !== null && Object.hasOwn(packageManagers, name);
 }
 
 interface Props {
@@ -36,11 +19,10 @@ interface Props {
   isDevelopmentOnly: boolean;
 }
 
-/** Shows the install command for the package manager last selected in the docs, or npm when there is none. */
 function InstallCommand({ packages, isDevelopmentOnly }: Props) {
-  // The server snapshot is `null`, so the static page renders npm and hydrates without a mismatch.
-  const selectedName = useSyncExternalStore(subscribeToStorage, readStoredPackageManagerName, () => null);
-  const packageManager = packageManagers[isPackageManagerName(selectedName) ? selectedName : 'npm'];
+  // The docs save the selected tab of each `<Tabs groupId>` under this key.
+  const [packageManagerName] = useStorageSlot('docusaurus.tab.package-managers');
+  const packageManager = packageManagers[isPackageManagerName(packageManagerName) ? packageManagerName : 'npm'];
 
   return (
     <Snippet
