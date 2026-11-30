@@ -293,25 +293,27 @@ You can also set other options, such as default headers, credentials, parameters
 You can now use the `fetch` instance to make requests to your API. All paths, methods, parameters, requests, and responses are typed by default based on the schema.
 
 ```ts
-const response = await fetch('/users', {
-  method: 'GET',
-  headers: { authorization: 'Bearer my-token' },
-  searchParams: { query: 'u', limit: 10 },
-});
+async function listUsers() {
+  const response = await fetch('/users', {
+    method: 'GET',
+    headers: { authorization: 'Bearer my-token' },
+    searchParams: { query: 'u', limit: 10 },
+  });
 
-// If unauthorized, return null
-if (response.status === 401) {
-  return null;
+  // If unauthorized, return null
+  if (response.status === 401) {
+    return null;
+  }
+
+  // If the request status is 4XX or 5XX, throw an error
+  if (!response.ok) {
+    throw response.error;
+  }
+
+  // If the request was ok, the body type is inferred as User[]
+  const users = await response.json();
+  return users;
 }
-
-// If the request status is 4XX or 5XX, throw an error
-if (!response.ok) {
-  throw response.error;
-}
-
-// If the request was ok, the body type is inferred as User[]
-const users = await response.json();
-return users;
 ```
 
 ## Next steps
