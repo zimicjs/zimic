@@ -34,7 +34,7 @@
 
 `@zimic/interceptor` is a type-safe interceptor library for handling and mocking HTTP requests and WebSocket messages in development and testing.
 
-Interceptors use the schema of your API to type your mocks: an [HTTP schema](https://zimic.dev/docs/http/guides/schemas) from [`@zimic/http`](https://zimic.dev/docs/http) for HTTP interceptors, and a [WebSocket schema](https://zimic.dev/docs/ws/guides/schemas) from [`@zimic/ws`](https://zimic.dev/docs/ws) for WebSocket interceptors. Interception happens at the network level, so it works with any client, including the native `fetch`, [`@zimic/fetch`](https://zimic.dev/docs/fetch), and [axios](https://axios-http.com).
+Interceptors use the schema of your API to type your mocks: an [HTTP schema](https://zimic.dev/docs/http/guides/schemas) from [`@zimic/http`](https://zimic.dev/docs/http) for HTTP interceptors, and a [WebSocket schema](https://zimic.dev/docs/ws/guides/schemas) from [`@zimic/ws`](https://zimic.dev/docs/ws) for WebSocket interceptors. You only need the schema package of the protocol you mock. Interception happens at the network level, so it works with any client, including the native `fetch`, [`@zimic/fetch`](https://zimic.dev/docs/fetch), and [axios](https://www.npmjs.com/package/axios).
 
 ## When to use
 
