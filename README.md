@@ -86,7 +86,7 @@ A minimal and type-safe `fetch`-like API client.
 
   `@zimic/fetch` has no external dependencies, making it a lightweight and fast alternative to other HTTP clients.
 
-- :muscle: **Developer experience**
+- :muscle: **Defaults and listeners**
 
   Define default options to apply to your requests, such as a base URL, headers, search parameters, and more. Inspect and modify requests and responses using [`onRequest`](https://zimic.dev/docs/fetch/api/fetch#fetchonrequest) and [`onResponse`](https://zimic.dev/docs/fetch/api/fetch#fetchonresponse) listeners.
 
