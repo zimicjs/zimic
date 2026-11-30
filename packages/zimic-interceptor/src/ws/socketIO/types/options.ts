@@ -21,7 +21,7 @@ export interface SocketIOParser {
 /**
  * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
  *
- * @see {@link https://zimic.dev/docs/interceptor/guides/ws/socket-io#creating-a-socketio-interceptor Creating a Socket.IO interceptor}
+ * @see {@link https://zimic.dev/docs/interceptor/guides/ws/socket-io#enabling-socketio-in-a-websocket-interceptor Enabling Socket.IO in a WebSocket interceptor}
  */
 export interface SocketIOProtocolOptions {
   /** @see {@link https://zimic.dev/docs/interceptor/guides/ws/socket-io#namespaces Socket.IO namespaces} */
