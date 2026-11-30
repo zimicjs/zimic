@@ -27,9 +27,8 @@ export namespace UnhandledMessageStrategy {
   ) => PossiblePromise<Declaration>;
 }
 
-// Typed with the schema, unlike unhandled HTTP requests, because a message has no method or path of its own. It arrives
-// on a connection the interceptor accepted, as the messages of handlers do, whereas an unhandled HTTP request may target
-// a route the schema does not declare.
+// Typed with the schema, unlike unhandled HTTP requests, which may have a method or path the schema does not declare. A
+// message has neither to check against the schema, so it is typed as in message handlers, without runtime validation.
 /** @see {@link https://zimic.dev/docs/interceptor/guides/ws/unhandled-messages Unhandled messages} */
 export type UnhandledMessageStrategy<Schema extends WebSocketSchema = WebSocketSchema> =
   UnhandledMessageStrategy.Declaration | UnhandledMessageStrategy.DeclarationFactory<WebSocketSchemaMessage<Schema>>;
