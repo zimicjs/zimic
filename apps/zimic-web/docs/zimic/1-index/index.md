@@ -36,6 +36,16 @@ const users = await response.json(); // { username: string }[]
 
 Mock the same endpoint in tests with [`@zimic/interceptor`](/docs/zimic-interceptor/2-getting-started.mdx), or type WebSocket clients and servers with [`@zimic/ws`](/docs/zimic-ws/2-getting-started.mdx).
 
+## Which package do I need?
+
+| You want to                                       | Install                                |
+| ------------------------------------------------- | -------------------------------------- |
+| Type an HTTP API, by hand or from OpenAPI         | `@zimic/http`                          |
+| Make typed HTTP requests                          | `@zimic/http` and `@zimic/fetch`       |
+| Mock HTTP requests in tests or development        | `@zimic/http` and `@zimic/interceptor` |
+| Type WebSocket clients and servers (experimental) | `@zimic/ws`                            |
+| Mock WebSocket messages (experimental)            | `@zimic/ws` and `@zimic/interceptor`   |
+
 ## Motivation
 
 Integrating with real-world HTTP APIs is very common in web development, yet keeping clients and servers in sync is still a challenging task. Developers often have to rely on documentation, SDKs, or even source code review and experimentation to declare correct types for the interactions with the API. In the end, we might end up with code like this:

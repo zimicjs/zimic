@@ -60,6 +60,16 @@ const users = await response.json(); // { username: string }[]
 
 Mock the same endpoint in tests with [`@zimic/interceptor`](https://zimic.dev/docs/interceptor/getting-started), or type WebSocket clients and servers with [`@zimic/ws`](https://zimic.dev/docs/ws/getting-started).
 
+## Which package do I need?
+
+| You want to                                       | Install                                |
+| ------------------------------------------------- | -------------------------------------- |
+| Type an HTTP API, by hand or from OpenAPI         | `@zimic/http`                          |
+| Make typed HTTP requests                          | `@zimic/http` and `@zimic/fetch`       |
+| Mock HTTP requests in tests or development        | `@zimic/http` and `@zimic/interceptor` |
+| Type WebSocket clients and servers (experimental) | `@zimic/ws`                            |
+| Mock WebSocket messages (experimental)            | `@zimic/ws` and `@zimic/interceptor`   |
+
 ## Highlights
 
 - ⚡ **TypeScript-first**
