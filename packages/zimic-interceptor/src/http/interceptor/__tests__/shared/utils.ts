@@ -76,6 +76,9 @@ export async function verifyUnhandledRequestMessage(
       expect(message).toContain('Body: [object Object]');
     }
   }
+
+  const footer = '\n\nLearn more: https://zimic.dev/docs/interceptor/guides/http/unhandled-requests';
+  expect(message.slice(-footer.length)).toBe(footer);
 }
 
 export function verifyUnhandledRequest(request: UnhandledHttpInterceptorRequest) {

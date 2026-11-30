@@ -71,6 +71,9 @@ export function declareRequestSavingHttpInterceptorTests(options: RuntimeSharedH
               expect(handler.requests).toHaveLength(numberOfRequests);
             } else {
               const error = new DisabledRequestSavingError();
+              expect(error.message).toContain(
+                '\n\nLearn more: https://zimic.dev/docs/interceptor/api/http-interceptor#interceptorrequestsaving',
+              );
 
               expect(() => {
                 // eslint-disable-next-line @typescript-eslint/no-unused-expressions
@@ -316,6 +319,9 @@ export function declareRequestSavingHttpInterceptorTests(options: RuntimeSharedH
           for (const [index, call] of console.warn.mock.calls.entries()) {
             const numberOfSavedRequestsAtCall = safeLimit + index + 1;
             const error = new RequestSavingSafeLimitExceededError(numberOfSavedRequestsAtCall, safeLimit);
+            expect(error.message).toContain(
+              '\n\nLearn more: https://zimic.dev/docs/interceptor/api/http-interceptor#interceptorrequestsaving',
+            );
             expect(call).toEqual([error]);
           }
         });

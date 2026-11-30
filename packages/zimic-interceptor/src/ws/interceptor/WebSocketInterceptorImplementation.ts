@@ -20,7 +20,7 @@ import {
 import ConnectionSavingSafeLimitExceededError from './errors/ConnectionSavingSafeLimitExceededError';
 import NotRunningWebSocketInterceptorError from './errors/NotRunningWebSocketInterceptorError';
 import RunningWebSocketInterceptorError from './errors/RunningWebSocketInterceptorError';
-import type { WebSocketInterceptorMessageData, WebSocketInterceptorConnectionRequest } from './types/messages';
+import type { WebSocketInterceptorConnectionRequest, WebSocketInterceptorMessageData } from './types/messages';
 import type { UnhandledMessageStrategy, WebSocketInterceptorType } from './types/options';
 import type { WebSocketInterceptorProtocol, WebSocketInterceptorProtocolContext } from './types/protocol';
 import type { WebSocketInterceptorConnectionSaving, WebSocketInterceptorMessageSaving } from './types/public';

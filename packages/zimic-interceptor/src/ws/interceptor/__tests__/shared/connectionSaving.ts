@@ -126,6 +126,9 @@ export function declareConnectionSavingWebSocketInterceptorTests(
           const handler = await promiseIfRemote(interceptor.connection().respond({ action: 'reject' }), interceptor);
 
           const error = new DisabledConnectionSavingError();
+          expect(error.message).toContain(
+            '\n\nLearn more: https://zimic.dev/docs/interceptor/api/websocket-interceptor#interceptorconnectionsaving',
+          );
           expect(() => handler.connections).toThrow(error);
 
           await expectWebSocketConnectionToBeRefused(baseURL);
@@ -303,6 +306,9 @@ export function declareConnectionSavingWebSocketInterceptorTests(
             for (const [index, call] of console.warn.mock.calls.entries()) {
               const numberOfSavedConnectionsAtCall = safeLimit + index + 1;
               const error = new ConnectionSavingSafeLimitExceededError(numberOfSavedConnectionsAtCall, safeLimit);
+              expect(error.message).toContain(
+                '\n\nLearn more: https://zimic.dev/docs/interceptor/api/websocket-interceptor#interceptorconnectionsaving',
+              );
               expect(call).toEqual([error]);
             }
           });
