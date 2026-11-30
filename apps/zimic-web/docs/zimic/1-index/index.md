@@ -222,6 +222,4 @@ The packages share schemas, so a `@zimic/fetch` client and a `@zimic/interceptor
 
 ## Contributing
 
-If you find an issue with this documentation or this project in general, feel free to [open an issue](https://github.com/zimicjs/zimic/issues/new/choose). If you have a question, please [open a discussion](https://github.com/zimicjs/zimic/discussions/new/choose) instead.
-
-In case you are interested in contributing to Zimic, first of all, thank you! Check out our [contributing guide](https://github.com/zimicjs/zimic/blob/canary/CONTRIBUTING.md) to get started. Please create an issue or discussion before working on a new feature or bug fix. Let's make sure that your contribution is aligned with the project's goals and vision first!
+Found a problem? [Open an issue](https://github.com/zimicjs/zimic/issues/new/choose). Have a question? [Open a discussion](https://github.com/zimicjs/zimic/discussions/new/choose). To contribute code, read the [contributing guide](https://github.com/zimicjs/zimic/blob/canary/CONTRIBUTING.md) and open an issue or discussion first, so we can agree on the approach.
