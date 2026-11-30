@@ -86,13 +86,9 @@ console.log(repository);
 
 These issues grow with the number of endpoints and with how often the API changes. Types, casts, and path strings spread across the codebase, and nothing tells you when they fall out of sync.
 
-This is where Zimic comes in.
+Zimic replaces these types, casts, and path strings with one [schema](/docs/zimic-http/guides/1-schemas.md) that describes your endpoints. You write it by hand or [generate it from OpenAPI](/docs/zimic-http/guides/2-typegen.mdx).
 
-Zimic replaces them with one [schema](/docs/zimic-http/guides/1-schemas.md) that describes your endpoints. You write it by hand or [generate it from OpenAPI](/docs/zimic-http/guides/2-typegen.mdx).
-
-With Zimic, all requests, paths, parameters, and responses are type-checked using the schema, so that you can be confident that your code is communicating with the API correctly. This makes it easy to catch errors early in the development process without manually casting or checking types.
-
-Since the schema is centralized and easy to understand, migrating to a new API version can be as simple as updating it and refactoring which parts of the codebase start reporting type errors. The schema can also type and validate your [network mocks](/docs/zimic-interceptor/1-index.md) during testing, ensuring that your application, your tests, and your mocks are fully typed _by default_ and in sync with the API.
+The compiler checks every request, path, parameter, and response against the schema, without casts. When the API changes, update the schema and fix the code that stops compiling. The same schema types your [network mocks](/docs/zimic-interceptor/1-index.md), so your application and your tests stay in sync.
 
 [`@zimic/ws`](/docs/zimic-ws/1-index.md) applies the same idea to WebSocket services, with a [schema](/docs/zimic-ws/guides/1-schemas.md) that types the messages of your clients, servers, and mocks.
 
@@ -146,7 +142,7 @@ A minimal and type-safe `fetch`-like API client.
 
 - :zap: **Type-safe `fetch`**
 
-  Use your [`@zimic/http` schema](/docs/zimic-http/guides/1-schemas.md) to create a type-safe [`fetch`-like](https://developer.mozilla.org/docs/Web/API/Fetch_API) API client and have your requests and responses fully typed by default. Checking `response.status` narrows the type of the response body, which makes [handling errors](/docs/fetch/guides/errors) explicit.
+  Use your [`@zimic/http` schema](/docs/zimic-http/guides/1-schemas.md) to create a type-safe [`fetch`-like](https://developer.mozilla.org/docs/Web/API/Fetch_API) API client and have your requests and responses fully typed by default. Checking `response.status` narrows the type of the response body, which makes [handling errors](/docs/zimic-fetch/guides/6-errors.md) explicit.
 
 - :sparkles: **Zero dependencies**
 
@@ -154,11 +150,11 @@ A minimal and type-safe `fetch`-like API client.
 
 - :muscle: **Defaults and listeners**
 
-  Define default options to apply to your requests, such as a base URL, headers, search parameters, and more. Inspect and modify requests and responses using [`onRequest`](/docs/zimic-fetch/api/2-fetch.md#fetchonrequest) and [`onResponse`](/docs/zimic-fetch/api/2-fetch.md#fetchonresponse) listeners, for example to [authenticate requests](/docs/fetch/guides/authentication).
+  Define default options to apply to your requests, such as a base URL, headers, search parameters, and more. Inspect and modify requests and responses using [`onRequest`](/docs/zimic-fetch/api/2-fetch.md#fetchonrequest) and [`onResponse`](/docs/zimic-fetch/api/2-fetch.md#fetchonresponse) listeners, for example to [authenticate requests](/docs/zimic-fetch/guides/5-authentication.md).
 
 - :test_tube: **Testing**
 
-  Mock the requests of your client with [`@zimic/interceptor`](/docs/interceptor), typed by the same schema. See our [testing guide](/docs/fetch/guides/testing) for more information.
+  Mock the requests of your client with [`@zimic/interceptor`](/docs/zimic-interceptor/1-index.md), typed by the same schema. See our [testing guide](/docs/zimic-fetch/guides/7-testing.md) for more information.
 
 **Learn more**:
 
@@ -216,7 +212,7 @@ A type-safe interceptor library for handling and mocking HTTP requests and WebSo
 
 :::tip TIP: <span>`@zimic/fetch`, `@zimic/ws`, and `@zimic/interceptor` share schemas</span>
 
-The packages share schemas, so a `@zimic/fetch` client and a `@zimic/interceptor` mock use the types of the same `@zimic/http` schema. Each package also works alone. `@zimic/interceptor` intercepts at the network level, so it mocks any client, and `@zimic/fetch` and `@zimic/ws` work with any mocking library. See our [`@zimic/fetch` testing guide](/docs/zimic-fetch/guides/7-testing.md#zimicinterceptor) and [WebSocket interceptor testing guide](/docs/zimic-interceptor/guides/ws/6-testing.mdx) for more information.
+A `@zimic/fetch` client and a `@zimic/interceptor` mock use the types of the same `@zimic/http` schema. Each package also works alone. `@zimic/interceptor` intercepts at the network level, so it mocks any client, and `@zimic/fetch` and `@zimic/ws` work with any mocking library. See our [`@zimic/fetch` testing guide](/docs/zimic-fetch/guides/7-testing.md#zimicinterceptor) and [WebSocket interceptor testing guide](/docs/zimic-interceptor/guides/ws/6-testing.mdx) for more information.
 
 :::
 
