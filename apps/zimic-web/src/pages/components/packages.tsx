@@ -106,8 +106,8 @@ const fetchPackage: PackageInfo = {
       ),
     },
     {
-      title: 'About 2 kB, zero dependencies',
-      description: 'Small enough for any bundle, in browsers and Node.js.',
+      title: 'Zero dependencies',
+      description: 'Nothing extra to install. Runs in browsers and Node.js.',
     },
   ],
   usages: [
