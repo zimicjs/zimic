@@ -295,15 +295,16 @@ You can now use the `fetch` instance to make requests to your API. All paths, me
 ```ts
 const response = await fetch('/users', {
   method: 'GET',
+  headers: { authorization: 'Bearer my-token' },
   searchParams: { query: 'u', limit: 10 },
 });
 
-// If not found, return null
-if (response.status === 404) {
+// If unauthorized, return null
+if (response.status === 401) {
   return null;
 }
 
-// If the request status is 4XX or 5XX), throw an error
+// If the request status is 4XX or 5XX, throw an error
 if (!response.ok) {
   throw response.error;
 }
