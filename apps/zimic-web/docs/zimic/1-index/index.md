@@ -60,35 +60,35 @@ Since the schema is centralized and easy to understand, migrating to a new API v
 
 ## Highlights
 
-- :zap: **TypeScript-first**
+- ⚡ **TypeScript-first**
 
-  Zimic has **first-class TypeScript support**, providing type safety, inference, validation, and autocompletion out of the box. "Typed by default" is one of the core principles of Zimic.
+  The compiler checks paths, parameters, bodies, status codes, and messages. Your editor autocompletes them.
 
 - ⚙️ **Lightweight**
 
-  The Zimic libraries are designed with minimal bundle sizes and few external dependencies in mind, making them perfect for both client and server-side applications.
+  Schemas are types that ship no code, and `@zimic/fetch` has zero dependencies. Add only the packages you use.
 
-- 📦 **Developer friendly**
+- 📦 **Native APIs**
 
-  We believe that developer experience is key to building great applications. The Zimic API strives to be as simple and intuitive as possible, and we're always looking for ways to improve it.
+  Requests, responses, headers, and WebSocket clients follow the native APIs. You already know how to use them.
 
 - 🧪 **Thoroughly tested**
 
-  Zimic has a comprehensive test suite and high code coverage. Testing is a main part of our development process, and we take reliability and developer confidence very seriously.
+  Every package runs its test suite in Node.js and in browsers, with 100% coverage.
 
 ## Ecosystem
 
 ### `@zimic/http`
 
-Type-safe utilities to handle HTTP requests and responses, including headers, search params, and form data.
+Type-safe utilities to describe and handle HTTP requests and responses, including headers, search params, and form data.
 
 - :star: **HTTP schemas**
 
-  Declare the structure of your endpoints in an [HTTP schema](/docs/zimic-http/guides/1-schemas.md) and use it to type your HTTP requests and responses.
+  Declare the structure of your endpoints in an [HTTP schema](/docs/zimic-http/guides/1-schemas.md) and use it to type your HTTP requests and responses. When the API changes, update the schema and the compiler points to the code that needs attention.
 
 - :bulb: **Type generation**
 
-  Infer types from [OpenAPI](https://www.openapis.org) documentation and generate ready-to-use HTTP schemas with our [typegen CLI](/docs/zimic-http/guides/2-typegen.mdx).
+  Infer the types from [OpenAPI](https://www.openapis.org) documentation, in a local file or a URL, and generate ready-to-use HTTP schemas with our [typegen CLI](/docs/zimic-http/guides/2-typegen.mdx).
 
 - :pushpin: **Type-safe APIs**
 
@@ -99,6 +99,8 @@ Type-safe utilities to handle HTTP requests and responses, including headers, se
 - [`@zimic/http` - Introduction](/docs/zimic-http/1-index.md)
 - [`@zimic/http` - Getting started](/docs/zimic-http/2-getting-started.mdx)
 - [`@zimic/http` - Guides](/docs/http/guides)
+- [`@zimic/http` - API](/docs/http/api)
+- [`@zimic/http` - CLI](/docs/http/cli)
 
 ### `@zimic/fetch`
 
@@ -106,7 +108,7 @@ A minimal and type-safe `fetch`-like API client.
 
 - :zap: **Type-safe `fetch`**
 
-  Use your [`@zimic/http` schema](/docs/zimic-http/guides/1-schemas.md) to create a type-safe [`fetch`-like](https://developer.mozilla.org/docs/Web/API/Fetch_API) API client and have your requests and responses fully typed by default.
+  Use your [`@zimic/http` schema](/docs/zimic-http/guides/1-schemas.md) to create a type-safe [`fetch`-like](https://developer.mozilla.org/docs/Web/API/Fetch_API) API client and have your requests and responses fully typed by default. Checking `response.status` narrows the type of the response body, which makes [handling errors](/docs/fetch/guides/errors) explicit.
 
 - :sparkles: **Zero dependencies**
 
@@ -114,13 +116,18 @@ A minimal and type-safe `fetch`-like API client.
 
 - :muscle: **Defaults and listeners**
 
-  Define default options to apply to your requests, such as a base URL, headers, search parameters, and more. Inspect and modify requests and responses using [`onRequest`](/docs/zimic-fetch/api/2-fetch.md#fetchonrequest) and [`onResponse`](/docs/zimic-fetch/api/2-fetch.md#fetchonresponse) listeners.
+  Define default options to apply to your requests, such as a base URL, headers, search parameters, and more. Inspect and modify requests and responses using [`onRequest`](/docs/zimic-fetch/api/2-fetch.md#fetchonrequest) and [`onResponse`](/docs/zimic-fetch/api/2-fetch.md#fetchonresponse) listeners, for example to [authenticate requests](/docs/fetch/guides/authentication).
+
+- :test_tube: **Testing**
+
+  Mock the requests of your client with [`@zimic/interceptor`](/docs/interceptor), typed by the same schema. See our [testing guide](/docs/fetch/guides/testing) for more information.
 
 **Learn more**:
 
 - [`@zimic/fetch` - Introduction](/docs/zimic-fetch/1-index.md)
 - [`@zimic/fetch` - Getting started](/docs/zimic-fetch/2-getting-started.mdx)
 - [`@zimic/fetch` - Guides](/docs/fetch/guides)
+- [`@zimic/fetch` - API](/docs/fetch/api)
 
 ### `@zimic/ws`
 
@@ -128,7 +135,7 @@ A minimal and type-safe WebSocket client and server.
 
 - :star: **WebSocket schemas**
 
-  Declare the messages of your WebSocket connections in a [WebSocket schema](/docs/zimic-ws/guides/1-schemas.md) and use it to type your clients, servers, and messages.
+  Declare the messages of your WebSocket connections in a [WebSocket schema](/docs/zimic-ws/guides/1-schemas.md) and use it to type your clients, servers, and messages. Share the schema between client and server to keep them in sync.
 
 - :zap: **Typed clients**
 
@@ -143,6 +150,7 @@ A minimal and type-safe WebSocket client and server.
 - [`@zimic/ws` - Introduction](/docs/zimic-ws/1-index.md)
 - [`@zimic/ws` - Getting started](/docs/zimic-ws/2-getting-started.mdx)
 - [`@zimic/ws` - Guides](/docs/ws/guides)
+- [`@zimic/ws` - API](/docs/ws/api)
 
 ### `@zimic/interceptor`
 
@@ -165,6 +173,8 @@ A type-safe interceptor library for handling and mocking HTTP requests and WebSo
 - [`@zimic/interceptor` - Introduction](/docs/zimic-interceptor/1-index.md)
 - [`@zimic/interceptor` - Getting started](/docs/zimic-interceptor/2-getting-started.mdx)
 - [`@zimic/interceptor` - Guides](/docs/interceptor/guides)
+- [`@zimic/interceptor` - API](/docs/interceptor/api)
+- [`@zimic/interceptor` - CLI](/docs/interceptor/cli)
 
 :::tip TIP: <span>`@zimic/fetch`, `@zimic/ws`, and `@zimic/interceptor` share schemas</span>
 
