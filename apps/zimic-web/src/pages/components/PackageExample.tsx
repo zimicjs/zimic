@@ -1,24 +1,14 @@
 import TabItem from '@theme/TabItem';
 import Tabs from '@theme/Tabs';
 
-import InstallCommand from './InstallCommand';
-import { PackageInfo, PackageUsage } from './packages';
+import { PackageInfo } from './packages';
 import { Protocol } from './ProtocolLink';
-import Snippet from './Snippet';
+import UsageExample from './UsageExample';
 
 const protocolLabels: Record<Protocol, string> = {
   http: 'HTTP',
   websocket: 'WebSocket',
 };
-
-function UsageExample({ usage }: { usage: PackageUsage }) {
-  return (
-    <div className="flex flex-col gap-4">
-      <InstallCommand packages={usage.packages} isDevelopmentOnly={usage.isDevelopmentOnly} />
-      <Snippet title={usage.example.title} code={usage.example.code} />
-    </div>
-  );
-}
 
 interface Props {
   package: PackageInfo;
