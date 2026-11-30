@@ -84,7 +84,7 @@ A minimal and type-safe `fetch`-like API client.
 
 - :sparkles: **Zero dependencies**
 
-  `@zimic/fetch` has no external dependencies, making it a lightweight and fast alternative to other HTTP clients.
+  `@zimic/fetch` has no runtime dependencies besides its `@zimic/http` peer and wraps the native `fetch`, so it adds little to your bundle.
 
 - :muscle: **Defaults and listeners**
 
@@ -142,7 +142,7 @@ A type-safe interceptor library for handling and mocking HTTP requests in develo
 
 > [!TIP]
 >
-> `@zimic/fetch`, `@zimic/ws`, and `@zimic/interceptor` work best together, providing a seamless and type-safe experience for making and mocking HTTP requests and WebSocket connections. With that in mind, it's perfectly possible to use `@zimic/interceptor` with any HTTP or WebSocket client implementation, or `@zimic/fetch` and `@zimic/ws` with any mocking library. See our [`@zimic/fetch` testing guide](https://zimic.dev/docs/fetch/guides/testing#zimicinterceptor) and [WebSocket interceptor testing guide](https://zimic.dev/docs/interceptor/guides/ws/testing) for more information.
+> The packages share schemas, so a `@zimic/fetch` client and a `@zimic/interceptor` mock use the types of the same `@zimic/http` schema. Each package also works alone. `@zimic/interceptor` intercepts at the network level, so it mocks any client, and `@zimic/fetch` and `@zimic/ws` work with any mocking library. See our [`@zimic/fetch` testing guide](https://zimic.dev/docs/fetch/guides/testing#zimicinterceptor) and [WebSocket interceptor testing guide](https://zimic.dev/docs/interceptor/guides/ws/testing) for more information.
 
 ## Examples
 

@@ -24,7 +24,7 @@ slug: /fetch
 
 - :sparkles: **Zero dependencies**
 
-  `@zimic/fetch` has no external dependencies, making it a lightweight and fast alternative to other HTTP clients.
+  `@zimic/fetch` has no runtime dependencies besides its `@zimic/http` peer and wraps the native `fetch`, so it adds little to your bundle.
 
 - :muscle: **Defaults and listeners**
 
