@@ -39,6 +39,9 @@ export namespace UnhandledMessageStrategy {
   ) => PossiblePromise<Declaration>;
 }
 
+// Typed with the schema, unlike unhandled HTTP requests, because a message has no method or path of its own. It arrives
+// on a connection the interceptor accepted, as the messages of handlers do, whereas an unhandled HTTP request may target
+// a route the schema does not declare.
 /**
  * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
  *
