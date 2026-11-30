@@ -69,7 +69,6 @@ export type {
   WebSocketInterceptorMessageData,
   WebSocketInterceptorConnectionRequest,
   InterceptedWebSocketInterceptorMessage,
-  UnhandledWebSocketInterceptorMessage,
   WebSocketInterceptorClient,
   WebSocketInterceptorServer,
   WebSocketInterceptorServerSendOptions,

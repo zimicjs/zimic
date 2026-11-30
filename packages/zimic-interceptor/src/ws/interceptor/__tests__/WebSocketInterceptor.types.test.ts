@@ -7,7 +7,6 @@ import type {
 } from '@/ws/messageHandler/types/public';
 
 import { createWebSocketInterceptor } from '../factory';
-import { UnhandledWebSocketInterceptorMessage } from '../types/messages';
 import { UnhandledMessageStrategy, WebSocketInterceptorOptions, WebSocketInterceptorType } from '../types/options';
 import { LocalWebSocketInterceptor, RemoteWebSocketInterceptor } from '../types/public';
 import { InferWebSocketInterceptorSchema } from '../types/schema';
@@ -126,7 +125,6 @@ describe('WebSocketInterceptor > Types', () => {
         createWebSocketInterceptor<Schema>({
           baseURL,
           onUnhandledMessage(message) {
-            expectTypeOf(message).toEqualTypeOf<UnhandledWebSocketInterceptorMessage<Schema>>();
             expectTypeOf(message).toEqualTypeOf<Message | ArrayBuffer | `${number}`>();
             return { log: true };
           },

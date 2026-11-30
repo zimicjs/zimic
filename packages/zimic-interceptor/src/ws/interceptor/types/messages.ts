@@ -23,14 +23,6 @@ export type WebSocketInterceptorMessageData<Message extends WebSocketMessageSche
     : Replace<Message, Blob | ArrayBufferView, ArrayBuffer>;
 
 /**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/guides/ws/unhandled-messages Unhandled messages}
- */
-export type UnhandledWebSocketInterceptorMessage<Schema extends WebSocketSchema = WebSocketSchema> =
-  WebSocketInterceptorMessageData<WebSocketSchemaMessage<Schema>>;
-
-/**
  * The top-level JSON values that text messages keep as text, because only objects and arrays are parsed. Top-level
  * `null` is absent because a `WebSocketMessageSchema` cannot be `null`.
  */
