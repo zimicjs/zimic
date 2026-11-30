@@ -4,14 +4,12 @@
   "keywords": [
     "zimic",
     "fetch",
+    "client",
     "typescript",
     "types",
-    "typegen",
-    "validation",
     "inference",
     "http",
-    "api",
-    "static"
+    "api"
   ],
   "version": "1.6.3",
   "homepage": "https://zimic.dev/docs/fetch",
