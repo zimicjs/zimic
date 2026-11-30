@@ -109,6 +109,9 @@ export function declareMessageSavingWebSocketInterceptorTests(options: RuntimeSh
           );
 
           const error = new DisabledMessageSavingError();
+          expect(error.message).toContain(
+            '\n\nLearn more: https://zimic.dev/docs/interceptor/api/websocket-interceptor#interceptormessagesaving',
+          );
 
           expect(() => handler.messages).toThrow(error);
 
@@ -294,6 +297,9 @@ export function declareMessageSavingWebSocketInterceptorTests(options: RuntimeSh
               for (const [index, call] of console.warn.mock.calls.entries()) {
                 const numberOfSavedMessagesAtCall = safeLimit + index + 1;
                 const error = new MessageSavingSafeLimitExceededError(numberOfSavedMessagesAtCall, safeLimit);
+                expect(error.message).toContain(
+                  '\n\nLearn more: https://zimic.dev/docs/interceptor/api/websocket-interceptor#interceptormessagesaving',
+                );
                 expect(call).toEqual([error]);
               }
             });
