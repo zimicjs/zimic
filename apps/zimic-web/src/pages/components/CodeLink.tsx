@@ -6,8 +6,7 @@ interface Props {
   children: ReactNode;
 }
 
-/** An API name rendered as inline code and linked to its documentation. */
-function DocsCode({ href, children }: Props) {
+function CodeLink({ href, children }: Props) {
   return (
     <Link href={href}>
       <code>{children}</code>
@@ -15,4 +14,4 @@ function DocsCode({ href, children }: Props) {
   );
 }
 
-export default DocsCode;
+export default CodeLink;

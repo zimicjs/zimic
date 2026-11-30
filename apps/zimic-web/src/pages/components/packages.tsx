@@ -1,7 +1,7 @@
 import Link from '@docusaurus/Link';
 import { ReactNode } from 'react';
 
-import DocsCode from './DocsCode';
+import CodeLink from './CodeLink';
 import * as snippets from './snippets';
 
 export interface PackageUsage {
@@ -41,7 +41,7 @@ const httpPackage: PackageInfo = {
       title: 'Generated from OpenAPI',
       description: (
         <>
-          Already have an OpenAPI document? <DocsCode href="/docs/http/guides/typegen">zimic-http typegen</DocsCode>{' '}
+          Already have an OpenAPI document? <CodeLink href="/docs/http/guides/typegen">zimic-http typegen</CodeLink>{' '}
           writes the schema for you.
         </>
       ),
@@ -50,9 +50,9 @@ const httpPackage: PackageInfo = {
       title: 'Typed headers, search params, and form data',
       description: (
         <>
-          <DocsCode href="/docs/http/api/http-headers">HttpHeaders</DocsCode>,{' '}
-          <DocsCode href="/docs/http/api/http-search-params">HttpSearchParams</DocsCode>, and{' '}
-          <DocsCode href="/docs/http/api/http-form-data">HttpFormData</DocsCode> are drop-in replacements for the native
+          <CodeLink href="/docs/http/api/http-headers">HttpHeaders</CodeLink>,{' '}
+          <CodeLink href="/docs/http/api/http-search-params">HttpSearchParams</CodeLink>, and{' '}
+          <CodeLink href="/docs/http/api/http-form-data">HttpFormData</CodeLink> are drop-in replacements for the native
           classes.
         </>
       ),
@@ -79,7 +79,7 @@ const fetchPackage: PackageInfo = {
   summary: 'The fetch you know, with types',
   description: (
     <>
-      <DocsCode href="/docs/fetch/api/create-fetch">createFetch</DocsCode> turns your {httpSchemaLink} into a client
+      <CodeLink href="/docs/fetch/api/create-fetch">createFetch</CodeLink> turns your {httpSchemaLink} into a client
       with the same API as the native <code>fetch</code>. Paths, parameters, and bodies autocomplete, and a mistake is a
       compile error.
     </>
@@ -90,7 +90,7 @@ const fetchPackage: PackageInfo = {
       description: (
         <>
           Check <code>response.status</code> and the body type narrows to match. Throw{' '}
-          <DocsCode href="/docs/fetch/api/fetch-response#responseerror">response.error</DocsCode> to{' '}
+          <CodeLink href="/docs/fetch/api/fetch-response#responseerror">response.error</CodeLink> to{' '}
           <Link href="/docs/fetch/guides/errors">handle failures</Link> in one place.
         </>
       ),
@@ -100,8 +100,8 @@ const fetchPackage: PackageInfo = {
       description: (
         <>
           Set a base URL and headers once. Refresh tokens or retry requests with{' '}
-          <DocsCode href="/docs/fetch/api/fetch#fetchonrequest">fetch.onRequest</DocsCode> and{' '}
-          <DocsCode href="/docs/fetch/api/fetch#fetchonresponse">fetch.onResponse</DocsCode>.
+          <CodeLink href="/docs/fetch/api/fetch#fetchonrequest">fetch.onRequest</CodeLink> and{' '}
+          <CodeLink href="/docs/fetch/api/fetch#fetchonresponse">fetch.onResponse</CodeLink>.
         </>
       ),
     },
@@ -136,9 +136,9 @@ const webSocketPackage: PackageInfo = {
       title: 'A client you already know',
       description: (
         <>
-          <DocsCode href="/docs/ws/api/websocket-client">WebSocketClient</DocsCode> follows the native{' '}
+          <CodeLink href="/docs/ws/api/websocket-client">WebSocketClient</CodeLink> follows the native{' '}
           <code>WebSocket</code>. It adds typed messages and an awaitable{' '}
-          <DocsCode href="/docs/ws/api/websocket-client#clientopen">client.open()</DocsCode>.
+          <CodeLink href="/docs/ws/api/websocket-client#clientopen">client.open()</CodeLink>.
         </>
       ),
     },
@@ -146,7 +146,7 @@ const webSocketPackage: PackageInfo = {
       title: 'A typed server',
       description: (
         <>
-          <DocsCode href="/docs/ws/api/websocket-server">WebSocketServer</DocsCode> attaches to any Node.js HTTP or
+          <CodeLink href="/docs/ws/api/websocket-server">WebSocketServer</CodeLink> attaches to any Node.js HTTP or
           HTTPS server.
         </>
       ),
@@ -173,8 +173,8 @@ const interceptorPackage: PackageInfo = {
   summary: 'Mocks that cannot drift from your API',
   description: (
     <>
-      Reuse the {httpSchemaLink} from <DocsCode href="/docs/http">@zimic/http</DocsCode> or the {webSocketSchemaLink}{' '}
-      from <DocsCode href="/docs/ws">@zimic/ws</DocsCode> to mock an API in tests and development. Interceptors answer
+      Reuse the {httpSchemaLink} from <CodeLink href="/docs/http">@zimic/http</CodeLink> or the {webSocketSchemaLink}{' '}
+      from <CodeLink href="/docs/ws">@zimic/ws</CodeLink> to mock an API in tests and development. Interceptors answer
       the real requests and messages of your application, whichever client it uses.
     </>
   ),
@@ -188,11 +188,11 @@ const interceptorPackage: PackageInfo = {
       description: (
         <>
           State what you expect with{' '}
-          <DocsCode href="/docs/interceptor/api/http-request-handler#handlerwith">handler.with()</DocsCode> and{' '}
-          <DocsCode href="/docs/interceptor/api/http-request-handler#handlertimes">handler.times()</DocsCode>.{' '}
-          <DocsCode href="/docs/interceptor/api/http-interceptor#interceptorchecktimes">
+          <CodeLink href="/docs/interceptor/api/http-request-handler#handlerwith">handler.with()</CodeLink> and{' '}
+          <CodeLink href="/docs/interceptor/api/http-request-handler#handlertimes">handler.times()</CodeLink>.{' '}
+          <CodeLink href="/docs/interceptor/api/http-interceptor#interceptorchecktimes">
             interceptor.checkTimes()
-          </DocsCode>{' '}
+          </CodeLink>{' '}
           fails the test when your application sent something else.
         </>
       ),
