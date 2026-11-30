@@ -48,8 +48,8 @@ function HomePage() {
             <span className="text-2xl font-medium">{siteConfig.tagline}</span>
 
             <p className="mb-0 max-w-2xl text-lg text-slate-700 dark:text-slate-200">
-              Declare your API once as a TypeScript type. Get typed requests, typed responses, and mocks that cannot
-              drift from the real API.
+              Declare your API once in a TypeScript schema. Get typed requests, responses, and messages, plus mocks that
+              cannot drift from the real API.
             </p>
           </div>
 
@@ -82,7 +82,7 @@ function HomePage() {
           <div className="grid grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] gap-6">
             <FeatureCard
               title="TypeScript-first"
-              description="The compiler checks paths, parameters, bodies, and status codes. Your editor autocompletes them."
+              description="The compiler checks paths, parameters, bodies, status codes, and messages. Your editor autocompletes them."
               icon={<HighVoltageIcon aria-hidden="true" />}
             />
             <FeatureCard
@@ -92,12 +92,12 @@ function HomePage() {
             />
             <FeatureCard
               title="Native APIs"
-              description="Requests, responses, headers, and search params extend the native classes. You already know the API."
+              description="Requests, responses, headers, and WebSocket clients follow the native APIs. You already know how to use them."
               icon={<OpenPackageIcon aria-hidden="true" />}
             />
             <FeatureCard
               title="Thoroughly tested"
-              description="Every package runs its test suite in Node.js and in browsers, with high coverage."
+              description="Every package runs its test suite in Node.js and in browsers, with 100% coverage."
               icon={<ChecklistIcon aria-hidden="true" />}
             />
           </div>
