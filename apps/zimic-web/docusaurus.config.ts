@@ -86,11 +86,6 @@ const config: Docusaurus.Config = {
     locales: ['en'],
   },
 
-  customFields: {
-    description:
-      'Zimic is a set of modern, lightweight, TypeScript-first, and thoroughly tested HTTP and WebSocket integration libraries.',
-  },
-
   staticDirectories: ['public'],
 
   webpack: {
