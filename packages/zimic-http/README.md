@@ -38,8 +38,7 @@ At its core is the [HTTP schema](https://zimic.dev/docs/http/guides/schemas), a 
 
 ## When to use
 
-- You call or implement an HTTP API and want TypeScript to check its paths, parameters, and responses.
-- Your API has [OpenAPI](https://www.openapis.org) documentation and you prefer generating types to writing them by hand.
+- You call or implement an HTTP API and want TypeScript to check its paths, parameters, and responses. Declare the schema by hand, or [generate it](https://zimic.dev/docs/http/guides/typegen) from an [OpenAPI](https://www.openapis.org) document if your API has one.
 - You want typed headers, search params, and form data without leaving the native APIs.
 
 ## Highlights
