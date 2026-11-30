@@ -3,7 +3,13 @@ import Tabs from '@theme/Tabs';
 
 import InstallCommand from './InstallCommand';
 import { PackageInfo, PackageUsage } from './packages';
+import { Protocol } from './ProtocolLink';
 import Snippet from './Snippet';
+
+const protocolLabels: Record<Protocol, string> = {
+  http: 'HTTP',
+  websocket: 'WebSocket',
+};
 
 function UsageExample({ usage }: { usage: PackageUsage }) {
   return (
@@ -18,7 +24,6 @@ interface Props {
   package: PackageInfo;
 }
 
-/** The install command and code example of a package, with one tab per usage when it has several. */
 function PackageExample({ package: packageInfo }: Props) {
   const [firstUsage] = packageInfo.usages;
 
@@ -27,9 +32,10 @@ function PackageExample({ package: packageInfo }: Props) {
       {packageInfo.usages.length === 1 ? (
         <UsageExample usage={firstUsage} />
       ) : (
+        // The values match the protocol tabs in the docs, so the selection carries across pages.
         <Tabs groupId="protocols">
           {packageInfo.usages.map((usage) => (
-            <TabItem key={usage.label} value={usage.label} label={usage.label}>
+            <TabItem key={usage.protocol} value={usage.protocol} label={protocolLabels[usage.protocol]}>
               <UsageExample usage={usage} />
             </TabItem>
           ))}

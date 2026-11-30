@@ -2,11 +2,11 @@ import Link from '@docusaurus/Link';
 import { ReactNode } from 'react';
 
 import CodeLink from './CodeLink';
+import ProtocolLink, { Protocol } from './ProtocolLink';
 import * as snippets from './snippets';
 
 export interface PackageUsage {
-  /** Names the usage when a package has more than one, such as the protocols of an interceptor. */
-  label: string;
+  protocol: Protocol;
   packages: string[];
   isDevelopmentOnly: boolean;
   example: { title: string; code: string };
@@ -64,7 +64,7 @@ const httpPackage: PackageInfo = {
   ],
   usages: [
     {
-      label: 'HTTP',
+      protocol: 'http',
       packages: ['@zimic/http'],
       isDevelopmentOnly: false,
       example: { title: 'schema.ts', code: snippets.httpSchema },
@@ -112,7 +112,7 @@ const fetchPackage: PackageInfo = {
   ],
   usages: [
     {
-      label: 'HTTP',
+      protocol: 'http',
       packages: ['@zimic/http', '@zimic/fetch'],
       isDevelopmentOnly: false,
       example: { title: 'users.ts', code: snippets.fetch },
@@ -158,7 +158,7 @@ const webSocketPackage: PackageInfo = {
   ],
   usages: [
     {
-      label: 'WebSocket',
+      protocol: 'websocket',
       packages: ['@zimic/ws'],
       isDevelopmentOnly: false,
       example: { title: 'chat.ts', code: snippets.webSocket },
@@ -188,11 +188,32 @@ const interceptorPackage: PackageInfo = {
       description: (
         <>
           State what you expect with{' '}
-          <CodeLink href="/docs/interceptor/api/http-request-handler#handlerwith">handler.with()</CodeLink> and{' '}
-          <CodeLink href="/docs/interceptor/api/http-request-handler#handlertimes">handler.times()</CodeLink>.{' '}
-          <CodeLink href="/docs/interceptor/api/http-interceptor#interceptorchecktimes">
-            interceptor.checkTimes()
-          </CodeLink>{' '}
+          <ProtocolLink
+            hrefs={{
+              http: '/docs/interceptor/api/http-request-handler#handlerwith',
+              websocket: '/docs/interceptor/api/websocket-message-handler#handlerwith',
+            }}
+          >
+            <code>handler.with()</code>
+          </ProtocolLink>{' '}
+          and{' '}
+          <ProtocolLink
+            hrefs={{
+              http: '/docs/interceptor/api/http-request-handler#handlertimes',
+              websocket: '/docs/interceptor/api/websocket-message-handler#handlertimes',
+            }}
+          >
+            <code>handler.times()</code>
+          </ProtocolLink>
+          .{' '}
+          <ProtocolLink
+            hrefs={{
+              http: '/docs/interceptor/api/http-interceptor#interceptorchecktimes',
+              websocket: '/docs/interceptor/api/websocket-interceptor#interceptorchecktimes',
+            }}
+          >
+            <code>interceptor.checkTimes()</code>
+          </ProtocolLink>{' '}
           fails the test when your application sent something else.
         </>
       ),
@@ -201,22 +222,37 @@ const interceptorPackage: PackageInfo = {
       title: 'Local or remote',
       description: (
         <>
-          <Link href="/docs/interceptor/guides/http/local-interceptors">Local interceptors</Link> run inside your test
-          process. <Link href="/docs/interceptor/guides/http/remote-interceptors">Remote interceptors</Link> use an{' '}
-          <Link href="/docs/interceptor/cli/server">interceptor server</Link>, for end-to-end tests.
+          <ProtocolLink
+            hrefs={{
+              http: '/docs/interceptor/guides/http/local-interceptors',
+              websocket: '/docs/interceptor/guides/ws/local-interceptors',
+            }}
+          >
+            Local interceptors
+          </ProtocolLink>{' '}
+          run inside your test process.{' '}
+          <ProtocolLink
+            hrefs={{
+              http: '/docs/interceptor/guides/http/remote-interceptors',
+              websocket: '/docs/interceptor/guides/ws/remote-interceptors',
+            }}
+          >
+            Remote interceptors
+          </ProtocolLink>{' '}
+          use an <Link href="/docs/interceptor/cli/server">interceptor server</Link>, for end-to-end tests.
         </>
       ),
     },
   ],
   usages: [
     {
-      label: 'HTTP',
+      protocol: 'http',
       packages: ['@zimic/http', '@zimic/interceptor'],
       isDevelopmentOnly: true,
       example: { title: 'users.test.ts', code: snippets.httpInterceptor },
     },
     {
-      label: 'WebSocket',
+      protocol: 'websocket',
       packages: ['@zimic/ws', '@zimic/interceptor'],
       isDevelopmentOnly: true,
       example: { title: 'chat.test.ts', code: snippets.webSocketInterceptor },
