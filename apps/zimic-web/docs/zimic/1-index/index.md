@@ -88,7 +88,7 @@ These issues grow with the number of endpoints and with how often the API change
 
 Zimic replaces these types, casts, and path strings with one [schema](/docs/zimic-http/guides/1-schemas.md) that describes your endpoints. You write it by hand or [generate it from OpenAPI](/docs/zimic-http/guides/2-typegen.mdx).
 
-The compiler checks every request, path, parameter, and response against the schema, without casts. When the API changes, update the schema and fix the code that stops compiling. The same schema types your [network mocks](/docs/zimic-interceptor/1-index.md), so your application and your tests stay in sync.
+The compiler checks every request, path, and parameter against the schema and types each response by status, without casts. When the API changes, update the schema and fix the code that stops compiling. The same schema types your [network mocks](/docs/zimic-interceptor/1-index.md), so your application and your tests stay in sync.
 
 [`@zimic/ws`](/docs/zimic-ws/1-index.md) applies the same idea to WebSocket services, with a [schema](/docs/zimic-ws/guides/1-schemas.md) that types the messages of your clients, servers, and mocks.
 
@@ -212,7 +212,7 @@ A type-safe interceptor library for handling and mocking HTTP requests and WebSo
 
 :::tip TIP: <span>`@zimic/fetch`, `@zimic/ws`, and `@zimic/interceptor` share schemas</span>
 
-A `@zimic/fetch` client and a `@zimic/interceptor` mock use the types of the same `@zimic/http` schema. Each package also works alone. `@zimic/interceptor` intercepts at the network level, so it mocks any client, and `@zimic/fetch` and `@zimic/ws` work with any mocking library. See our [`@zimic/fetch` testing guide](/docs/zimic-fetch/guides/7-testing.md#zimicinterceptor) and [WebSocket interceptor testing guide](/docs/zimic-interceptor/guides/ws/6-testing.mdx) for more information.
+A `@zimic/fetch` client and a `@zimic/interceptor` mock use the types of the same `@zimic/http` schema, and a `@zimic/ws` client and a WebSocket interceptor use the same `@zimic/ws` schema. Each package also works alone. `@zimic/interceptor` intercepts at the network level, so it mocks any client, and `@zimic/fetch` and `@zimic/ws` work with any mocking library. See our [`@zimic/fetch` testing guide](/docs/zimic-fetch/guides/7-testing.md#zimicinterceptor) and [WebSocket interceptor testing guide](/docs/zimic-interceptor/guides/ws/6-testing.mdx) for more information.
 
 :::
 
