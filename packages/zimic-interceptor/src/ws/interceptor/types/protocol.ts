@@ -80,9 +80,8 @@ export interface WebSocketInterceptorProtocol<Message> {
 
   /**
    * Called when the interceptor stops, or when a later step of `interceptor.start()` fails after `start` resolved. The
-   * interceptor does not close the connections the protocol claimed, so the protocol closes them here and aborts the
-   * signals of the clients it opened. Errors reject the `interceptor.stop()` or `interceptor.start()` call that stopped
-   * the protocol.
+   * protocol closes the connections it claimed and aborts the signals of the clients it opened. Errors reject the
+   * `interceptor.stop()` or `interceptor.start()` call that stopped the protocol.
    */
   stop: () => PossiblePromise<void>;
 
@@ -93,8 +92,8 @@ export interface WebSocketInterceptorProtocol<Message> {
   clear: () => void;
 
   /**
-   * Returns a claim to take the connection. The protocol closes the connections it claims, including when it stops,
-   * because the interceptor never closes them. Errors are logged.
+   * Returns a claim to take the connection. The protocol closes the connections it claims, because the interceptor
+   * never closes them. Errors are logged.
    */
   claimConnection: (
     connection: WebSocketInterceptorProtocolConnection,
