@@ -194,7 +194,7 @@ A type-safe interceptor library for handling and mocking HTTP requests and WebSo
 
 ## Examples
 
-Visit our [examples](https://zimic.dev/docs/examples) to see how to use Zimic with popular frameworks, libraries, and use cases.
+Runnable projects show Zimic with Next.js (App and Pages Router), Vitest (Node.js, browser mode, JSDOM), Jest (Node.js, JSDOM), Playwright, and OpenAPI typegen. See the [examples](https://zimic.dev/docs/examples).
 
 ## Sponsors
 

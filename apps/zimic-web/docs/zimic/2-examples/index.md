@@ -6,6 +6,8 @@ slug: /examples
 
 # Examples
 
+Each example is a standalone project. Clone it and run it with the steps in its README.
+
 ## Application frameworks
 
 ### Next.js
