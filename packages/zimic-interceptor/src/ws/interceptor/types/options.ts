@@ -19,19 +19,15 @@ export namespace UnhandledMessageStrategy {
     log?: boolean;
   }
 
-  // Generic over the message, not the schema. TypeScript does not relate the messages of two schemas by variance, so a
-  // schema parameter would reject a factory of the default schema on an interceptor with a declared schema.
   /** @see {@link https://zimic.dev/docs/interceptor/guides/ws/unhandled-messages Unhandled messages} */
-  export type DeclarationFactory<Message extends WebSocketMessageSchema = WebSocketMessageSchema> = (
-    message: WebSocketInterceptorMessageData<Message>,
+  export type DeclarationFactory = (
+    message: WebSocketInterceptorMessageData<WebSocketMessageSchema>,
   ) => PossiblePromise<Declaration>;
 }
 
-// Typed with the schema, unlike unhandled HTTP requests, which may have a method or path the schema does not declare. A
-// message has neither to check against the schema, so it is typed as in message handlers, without runtime validation.
 /** @see {@link https://zimic.dev/docs/interceptor/guides/ws/unhandled-messages Unhandled messages} */
-export type UnhandledMessageStrategy<Schema extends WebSocketSchema = WebSocketSchema> =
-  UnhandledMessageStrategy.Declaration | UnhandledMessageStrategy.DeclarationFactory<WebSocketSchemaMessage<Schema>>;
+export type UnhandledMessageStrategy =
+  UnhandledMessageStrategy.Declaration | UnhandledMessageStrategy.DeclarationFactory;
 
 /** @see {@link https://zimic.dev/docs/interceptor/api/create-websocket-interceptor `createWebSocketInterceptor()` API reference} */
 export interface SharedWebSocketInterceptorOptions<Schema extends WebSocketSchema = WebSocketSchema> {
@@ -54,7 +50,7 @@ export interface SharedWebSocketInterceptorOptions<Schema extends WebSocketSchem
   protocol?: WebSocketInterceptorProtocol<WebSocketSchemaMessage<Schema>>;
 
   /** @see {@link https://zimic.dev/docs/interceptor/guides/ws/unhandled-messages Unhandled messages} */
-  onUnhandledMessage?: UnhandledMessageStrategy<Schema>;
+  onUnhandledMessage?: UnhandledMessageStrategy;
 }
 
 /**

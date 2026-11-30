@@ -7,7 +7,7 @@ import type {
 } from '@/ws/messageHandler/types/public';
 
 import { createWebSocketInterceptor } from '../factory';
-import { UnhandledMessageStrategy, WebSocketInterceptorOptions, WebSocketInterceptorType } from '../types/options';
+import { WebSocketInterceptorOptions, WebSocketInterceptorType } from '../types/options';
 import { LocalWebSocketInterceptor, RemoteWebSocketInterceptor } from '../types/public';
 import { InferWebSocketInterceptorSchema } from '../types/schema';
 import { declareWebSocketInterceptorTypes } from './shared/utils';
@@ -111,35 +111,5 @@ describe('WebSocketInterceptor > Types', () => {
     expectTypeOf<UnknownSchema>().toEqualTypeOf<never>();
   });
 
-  describe('Unhandled messages', () => {
-    // No WebSocket counterpart for "should correctly type the unhandled request strategy": WebSocket strategies do not differ between local and remote interceptors.
-
-    it('should type unhandled message factories with the messages of the schema', () => {
-      function declareInterceptor(baseURL: string) {
-        type Schema = WebSocketSchema<{
-          '/': {
-            message: Message | Blob | number;
-          };
-        }>;
-
-        createWebSocketInterceptor<Schema>({
-          baseURL,
-          onUnhandledMessage(message) {
-            expectTypeOf(message).toEqualTypeOf<Message | ArrayBuffer | `${number}`>();
-            return { log: true };
-          },
-        });
-      }
-
-      expectTypeOf(declareInterceptor).toBeFunction();
-    });
-
-    it('should accept unhandled message strategies of the default schema', () => {
-      function declareInterceptor(baseURL: string, onUnhandledMessage: UnhandledMessageStrategy) {
-        createWebSocketInterceptor<MessageSchema>({ baseURL, onUnhandledMessage });
-      }
-
-      expectTypeOf(declareInterceptor).toBeFunction();
-    });
-  });
+  // No WebSocket counterpart for "Unhandled requests": WebSocket strategies do not differ between local and remote interceptors.
 });

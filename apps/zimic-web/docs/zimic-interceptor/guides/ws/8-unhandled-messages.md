@@ -34,7 +34,7 @@ const interceptor = createWebSocketInterceptor<Schema>({
 
 ## Dynamically ignoring unhandled messages
 
-You can also provide a function to `onUnhandledMessage` that receives the unhandled message and returns the strategy to use. This allows you to dynamically determine whether to log the message based on its contents. The message is parsed as in [message handlers](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx). Its type is the parsed union of the messages in the interceptor schema. [Unhandled HTTP requests](/docs/zimic-interceptor/guides/http/10-unhandled-requests.md) are not typed with the schema, because their method or path may be undeclared. A message has neither, so it is typed as in message handlers.
+You can also provide a function to `onUnhandledMessage` that receives the unhandled message and returns the strategy to use. This allows you to dynamically determine whether to log the message based on its contents. The message is parsed as in [message handlers](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx). Its type is not narrowed by the interceptor schema, so check its shape before reading its fields.
 
 ```ts
 import { createWebSocketInterceptor } from '@zimic/interceptor/experimental/ws';
@@ -51,8 +51,11 @@ const interceptor = createWebSocketInterceptor<Schema>({
 
   // highlight-start
   async onUnhandledMessage(message) {
+    const hasType = typeof message === 'object' && 'type' in message;
+    const isPing = hasType && message.type === 'ping';
+
     // Ignore only unhandled heartbeats and log all other unhandled messages
-    return { log: message.type !== 'ping' };
+    return { log: !isPing };
   },
   // highlight-end
 });

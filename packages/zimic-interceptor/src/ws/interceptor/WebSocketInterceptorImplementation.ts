@@ -60,7 +60,7 @@ class WebSocketInterceptorImplementation<
   connectionSaving: WebSocketInterceptorConnectionSaving;
   private numberOfSavedConnections = 0;
 
-  onUnhandledMessage?: UnhandledMessageStrategy<Schema>;
+  onUnhandledMessage?: UnhandledMessageStrategy;
 
   isRunning = false;
 
@@ -90,7 +90,7 @@ class WebSocketInterceptorImplementation<
     baseURL: URL;
     messageSaving?: Partial<WebSocketInterceptorMessageSaving>;
     connectionSaving?: Partial<WebSocketInterceptorConnectionSaving>;
-    onUnhandledMessage?: UnhandledMessageStrategy<Schema>;
+    onUnhandledMessage?: UnhandledMessageStrategy;
     protocol: WebSocketInterceptorProtocol<WebSocketSchemaMessage<Schema>> | undefined;
     MessageHandler: MessageHandlerConstructor;
     ConnectionHandler: WebSocketConnectionHandlerConstructor;
