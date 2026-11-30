@@ -30,7 +30,7 @@
 
 ---
 
-Zimic is a collection of TypeScript-first HTTP and WebSocket integration libraries.
+Zimic lets you declare an HTTP or WebSocket API once, as a TypeScript schema, and use it to type your requests, messages, and test mocks. Code that does not match the schema does not compile. Each package works on its own, so start with the one you need.
 
 ## Highlights
 

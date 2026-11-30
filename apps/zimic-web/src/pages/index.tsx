@@ -48,8 +48,8 @@ function HomePage() {
             <span className="text-2xl font-medium">{siteConfig.tagline}</span>
 
             <p className="mb-0 max-w-2xl text-lg text-slate-700 dark:text-slate-200">
-              Declare your API once in a TypeScript schema. Get typed requests, responses, and messages, plus mocks that
-              cannot drift from the real API.
+              Declare your API once in a TypeScript schema. Your requests, responses, messages, and mocks all use its
+              types, so a change to the schema fails the build wherever the code no longer matches.
             </p>
           </div>
 
