@@ -7,7 +7,7 @@
 </h1>
 
 <p align="center">
-  Next-gen TypeScript-first HTTP and WebSocket integrations
+  Type-safe HTTP and WebSocket tools for TypeScript
 </p>
 
 <p align="center">

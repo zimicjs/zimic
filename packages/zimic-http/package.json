@@ -1,6 +1,6 @@
 {
   "name": "@zimic/http",
-  "description": "Next-gen TypeScript-first HTTP utilities",
+  "description": "Type-safe HTTP utilities for TypeScript",
   "keywords": [
     "zimic",
     "typescript",

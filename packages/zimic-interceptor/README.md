@@ -7,7 +7,7 @@
 </h1>
 
 <p align="center">
-  Next-gen TypeScript-first HTTP and WebSocket intercepting and mocking
+  Type-safe HTTP and WebSocket mocking for TypeScript
 </p>
 
 <p align="center">

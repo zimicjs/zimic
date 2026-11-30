@@ -7,7 +7,7 @@
 </h1>
 
 <p align="center">
-  Next-gen TypeScript-first Fetch client
+  Type-safe Fetch client for TypeScript
 </p>
 
 <p align="center">

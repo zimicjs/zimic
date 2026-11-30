@@ -1,6 +1,6 @@
 {
   "name": "@zimic/ws",
-  "description": "Next-gen TypeScript-first WebSocket client and server",
+  "description": "Type-safe WebSocket client and server for TypeScript",
   "keywords": [
     "zimic",
     "typescript",
