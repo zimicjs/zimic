@@ -147,7 +147,7 @@ A minimal and type-safe WebSocket client and server.
 
 - :zap: **A client you already know**
 
-  [`WebSocketClient`](https://zimic.dev/docs/ws/api/websocket-client) follows the native [`WebSocket`](https://developer.mozilla.org/docs/Web/API/WebSocket), in browsers and Node.js.
+  [`WebSocketClient`](https://zimic.dev/docs/ws/api/websocket-client) follows the native [`WebSocket`](https://developer.mozilla.org/docs/Web/API/WebSocket) API, in browsers and Node.js.
 
 - :hourglass: **Awaitable connections**
 

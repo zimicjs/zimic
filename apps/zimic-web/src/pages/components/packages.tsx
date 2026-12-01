@@ -146,7 +146,7 @@ const webSocketPackage: PackageInfo = {
     },
     {
       title: 'A client you already know',
-      description: 'WebSocketClient follows the native WebSocket, in browsers and Node.js.',
+      description: 'WebSocketClient follows the native WebSocket API, in browsers and Node.js.',
     },
     {
       title: 'Awaitable connections',
