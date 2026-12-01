@@ -14,7 +14,7 @@
   },
   "devDependencies": {
     "@jest/globals": "^30.5.2",
-    "@swc/core": "^1.16.20",
+    "@swc/core": "^1.16.22",
     "@swc/jest": "^0.2.39",
     "@zimic/interceptor": "latest",
     "dotenv-cli": "^11.1.0",

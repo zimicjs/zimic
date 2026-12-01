@@ -9,6 +9,7 @@ const sidebars: SidebarsConfig = {
     {
       type: 'category',
       label: 'Getting started',
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- False positive: resolves to `String.prototype.link`.
       link: {
         type: 'generated-index',
         slug: 'getting-started',
@@ -51,6 +52,7 @@ const sidebars: SidebarsConfig = {
     {
       type: 'category',
       label: 'API',
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- False positive: resolves to `String.prototype.link`.
       link: { type: 'generated-index', slug: 'api' },
       items: [
         {
@@ -82,6 +84,7 @@ const sidebars: SidebarsConfig = {
     {
       type: 'category',
       label: 'CLI',
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- False positive: resolves to `String.prototype.link`.
       link: { type: 'generated-index', slug: 'cli' },
       items: [
         {
