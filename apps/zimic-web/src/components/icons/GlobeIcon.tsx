@@ -2,7 +2,7 @@ import { SVGProps } from '@/types/svg';
 
 type Props = SVGProps;
 
-function ChecklistIcon({ title, ...rest }: Props) {
+function GlobeIcon({ title, ...rest }: Props) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -17,13 +17,11 @@ function ChecklistIcon({ title, ...rest }: Props) {
       {...rest}
     >
       {title && <title>{title}</title>}
-      <path d="m3 17 2 2 4-4" />
-      <path d="m3 7 2 2 4-4" />
-      <path d="M13 6h8" />
-      <path d="M13 12h8" />
-      <path d="M13 18h8" />
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
+      <path d="M2 12h20" />
     </svg>
   );
 }
 
-export default ChecklistIcon;
+export default GlobeIcon;

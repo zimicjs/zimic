@@ -6,8 +6,8 @@ import Tabs from '@theme/Tabs';
 import ZimicLogo from '@@/public/images/logo.svg';
 
 import Button from '@/components/common/Button';
-import ChecklistIcon from '@/components/icons/ChecklistIcon';
 import CogIcon from '@/components/icons/CogIcon';
+import GlobeIcon from '@/components/icons/GlobeIcon';
 import HeartIcon from '@/components/icons/HeartIcon';
 import HighVoltageIcon from '@/components/icons/HighVoltageIcon';
 import OpenPackageIcon from '@/components/icons/OpenPackageIcon';
@@ -96,9 +96,9 @@ function HomePage() {
               icon={<OpenPackageIcon aria-hidden="true" />}
             />
             <FeatureCard
-              title="Thoroughly tested"
-              description="Every package runs its test suite in Node.js and in browsers, with 100% coverage."
-              icon={<ChecklistIcon aria-hidden="true" />}
+              title="Node.js and browsers"
+              description="Clients and interceptors run in Node.js and in browsers, so the same mocks work in unit tests, browser tests, and development."
+              icon={<GlobeIcon aria-hidden="true" />}
             />
           </div>
         </HomeSection>

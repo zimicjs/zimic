@@ -106,9 +106,9 @@ The compiler checks every request made with the schema, including paths and para
 
   Requests, responses, headers, and WebSocket clients follow the native APIs. You already know how to use them.
 
-- 🧪 **Thoroughly tested**
+- 🌐 **Node.js and browsers**
 
-  Every package runs its test suite in Node.js and in browsers, with 100% coverage.
+  Clients and interceptors run in Node.js and in browsers, so the same mocks work in unit tests, browser tests, and development.
 
 ## Ecosystem
 
