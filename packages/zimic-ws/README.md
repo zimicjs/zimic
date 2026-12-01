@@ -38,7 +38,7 @@
 >
 > Status: 🚧 Experimental
 
-A [WebSocket schema](https://zimic.dev/docs/ws/guides/schemas) declares the messages a connection can exchange. The client and the server use it to type every message sent and received, while following APIs you already know: [`WebSocketClient`](https://zimic.dev/docs/ws/api/websocket-client) mirrors the native [`WebSocket`](https://developer.mozilla.org/docs/Web/API/WebSocket), and [`WebSocketServer`](https://zimic.dev/docs/ws/api/websocket-server) mirrors the server of the [`ws`](https://github.com/websockets/ws) package.
+A [WebSocket schema](https://zimic.dev/docs/ws/guides/schemas) declares the messages a connection can exchange. The client and the server use it to type every message sent and received. [`WebSocketClient`](https://zimic.dev/docs/ws/api/websocket-client) mirrors the native [`WebSocket`](https://developer.mozilla.org/docs/Web/API/WebSocket), and [`WebSocketServer`](https://zimic.dev/docs/ws/api/websocket-server) attaches to an existing Node.js HTTP or HTTPS server.
 
 ## When to use
 
