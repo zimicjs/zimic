@@ -45,17 +45,17 @@ Interceptors use the schema of your API to type your mocks: an [HTTP schema](htt
 
 ## Highlights
 
-- :globe_with_meridians: **Typed interceptors**
+- :globe_with_meridians: **Typed mocks**
 
-  Use your [`@zimic/http`](https://zimic.dev/docs/http/guides/schemas) and [`@zimic/ws`](https://zimic.dev/docs/ws/guides/schemas) schemas to declare [HTTP](https://zimic.dev/docs/interceptor/guides/http/local-interceptors) and [WebSocket](https://zimic.dev/docs/interceptor/guides/ws/local-interceptors) interceptors that run locally or through an [interceptor server](https://zimic.dev/docs/interceptor/cli/server). Mock external services and simulate success, loading, and error states with type safety. WebSocket support is experimental.
+  Declare [HTTP](https://zimic.dev/docs/interceptor/guides/http/local-interceptors) and [WebSocket](https://zimic.dev/docs/interceptor/guides/ws/local-interceptors) interceptors with your [`@zimic/http`](https://zimic.dev/docs/http/guides/schemas) and [`@zimic/ws`](https://zimic.dev/docs/ws/guides/schemas) schemas. A mock with the wrong path, parameters, body, or message does not compile. WebSocket support is experimental.
 
 - :link: **Network-level interception**
 
-  `@zimic/interceptor` combines [MSW](https://github.com/mswjs/msw) and [interceptor servers](https://zimic.dev/docs/interceptor/cli/server) to handle real HTTP requests and WebSocket connections. From your application's point of view, the mocked responses and messages are indistinguishable from the real ones.
+  Interceptors handle the real requests and messages your application sends, so its code stays unchanged. Local interceptors run in your test process, and remote interceptors use an [interceptor server](https://zimic.dev/docs/interceptor/cli/server) for end-to-end tests.
 
-- :bulb: **Readability**
+- :bulb: **Declarative assertions**
 
-  `@zimic/interceptor` was designed to encourage clarity and readability. Verify that your application makes the expected requests and sends the expected messages with declarative assertions for [HTTP](https://zimic.dev/docs/interceptor/guides/http/declarative-assertions) and [WebSocket](https://zimic.dev/docs/interceptor/guides/ws/declarative-assertions).
+  Restrict what each handler matches with `handler.with()`, set how many times with `handler.times()`, and let `interceptor.checkTimes()` fail the test when your application sent something else. See the guides for [HTTP](https://zimic.dev/docs/interceptor/guides/http/declarative-assertions) and [WebSocket](https://zimic.dev/docs/interceptor/guides/ws/declarative-assertions).
 
 **Learn more**:
 

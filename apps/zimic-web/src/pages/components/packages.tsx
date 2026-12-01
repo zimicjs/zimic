@@ -183,7 +183,33 @@ const interceptorPackage: PackageInfo = {
   features: [
     {
       title: 'Typed mocks',
-      description: 'A mock with the wrong path, parameters, or body does not compile.',
+      description: 'A mock with the wrong path, parameters, body, or message does not compile.',
+    },
+    {
+      title: 'Network-level interception',
+      description: (
+        <>
+          Your application sends real requests.{' '}
+          <ProtocolLink
+            hrefs={{
+              http: '/docs/interceptor/guides/http/local-interceptors',
+              websocket: '/docs/interceptor/guides/ws/local-interceptors',
+            }}
+          >
+            Local
+          </ProtocolLink>{' '}
+          or{' '}
+          <ProtocolLink
+            hrefs={{
+              http: '/docs/interceptor/guides/http/remote-interceptors',
+              websocket: '/docs/interceptor/guides/ws/remote-interceptors',
+            }}
+          >
+            remote
+          </ProtocolLink>{' '}
+          interceptors answer them.
+        </>
+      ),
     },
     {
       title: 'Declarative assertions',
@@ -217,31 +243,6 @@ const interceptorPackage: PackageInfo = {
             <code>interceptor.checkTimes()</code>
           </ProtocolLink>{' '}
           fails the test when your application sent something else.
-        </>
-      ),
-    },
-    {
-      title: 'Local or remote',
-      description: (
-        <>
-          <ProtocolLink
-            hrefs={{
-              http: '/docs/interceptor/guides/http/local-interceptors',
-              websocket: '/docs/interceptor/guides/ws/local-interceptors',
-            }}
-          >
-            Local interceptors
-          </ProtocolLink>{' '}
-          run inside your test process.{' '}
-          <ProtocolLink
-            hrefs={{
-              http: '/docs/interceptor/guides/http/remote-interceptors',
-              websocket: '/docs/interceptor/guides/ws/remote-interceptors',
-            }}
-          >
-            Remote interceptors
-          </ProtocolLink>{' '}
-          use an <Link href="/docs/interceptor/cli/server">interceptor server</Link>, for end-to-end tests.
         </>
       ),
     },
