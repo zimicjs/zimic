@@ -41,7 +41,7 @@ const httpPackage: PackageInfo = {
   features: [
     {
       title: 'HTTP schemas',
-      description: 'Write paths, methods, parameters, and responses by hand, in one type.',
+      description: 'Write paths, methods, parameters, bodies, and responses by hand, in one type.',
     },
     {
       title: 'Generated from OpenAPI',
@@ -77,7 +77,7 @@ const fetchPackage: PackageInfo = {
   id: 'fetch',
   name: '@zimic/fetch',
   href: '/docs/fetch',
-  summary: 'The fetch you know, with types',
+  summary: 'A typed fetch for your API',
   description: (
     <>
       <CodeLink href="/docs/fetch/api/create-fetch">createFetch</CodeLink> turns your {httpSchemaLink} into a client
