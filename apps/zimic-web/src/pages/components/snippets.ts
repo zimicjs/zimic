@@ -132,7 +132,7 @@ import {
   createWebSocketInterceptor,
 } from '@zimic/interceptor/experimental/ws';
 
-import { Schema } from './chat';
+import type { Schema } from './chat';
 
 const interceptor = createWebSocketInterceptor<Schema>({
   baseURL: 'ws://localhost:3000',
