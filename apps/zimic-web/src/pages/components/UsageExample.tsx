@@ -15,7 +15,7 @@ function UsageExample({ usage }: Props) {
           <ExperimentalBadge />
         </div>
       )}
-      <InstallCommand packages={usage.packages} isDevelopmentOnly={usage.isDevelopmentOnly} />
+      <InstallCommand packageNames={usage.packageNames} isDevelopmentOnly={usage.isDevelopmentOnly} />
       <Snippet title={usage.example.title} code={usage.example.code} />
     </div>
   );

@@ -8,7 +8,7 @@ import * as snippets from './snippets';
 export interface PackageUsage {
   protocol: Protocol;
   isExperimental?: boolean;
-  packages: string[];
+  packageNames: string[];
   isDevelopmentOnly?: boolean;
   example: { title: string; code: string };
 }
@@ -67,7 +67,7 @@ const httpPackage: PackageInfo = {
   usages: [
     {
       protocol: 'http',
-      packages: ['@zimic/http'],
+      packageNames: ['@zimic/http'],
       example: { title: 'schema.ts', code: snippets.httpSchema },
     },
   ],
@@ -114,8 +114,8 @@ const fetchPackage: PackageInfo = {
   usages: [
     {
       protocol: 'http',
-      packages: ['@zimic/http', '@zimic/fetch'],
-      example: { title: 'users.ts', code: snippets.fetch },
+      packageNames: ['@zimic/http', '@zimic/fetch'],
+      example: { title: 'users.ts', code: snippets.fetchClient },
     },
   ],
 };
@@ -160,8 +160,8 @@ const webSocketPackage: PackageInfo = {
   usages: [
     {
       protocol: 'websocket',
-      packages: ['@zimic/ws'],
-      example: { title: 'chat.ts', code: snippets.webSocket },
+      packageNames: ['@zimic/ws'],
+      example: { title: 'chat.ts', code: snippets.webSocketClient },
     },
   ],
 };
@@ -247,14 +247,14 @@ const interceptorPackage: PackageInfo = {
   usages: [
     {
       protocol: 'http',
-      packages: ['@zimic/http', '@zimic/interceptor'],
+      packageNames: ['@zimic/http', '@zimic/interceptor'],
       isDevelopmentOnly: true,
       example: { title: 'users.test.ts', code: snippets.httpInterceptor },
     },
     {
       protocol: 'websocket',
       isExperimental: true,
-      packages: ['@zimic/ws', '@zimic/interceptor'],
+      packageNames: ['@zimic/ws', '@zimic/interceptor'],
       isDevelopmentOnly: true,
       example: { title: 'chat.test.ts', code: snippets.webSocketInterceptor },
     },

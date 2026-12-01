@@ -30,7 +30,7 @@ export type Schema = HttpSchema<{
 }>;
 `;
 
-export const fetch = `
+export const fetchClient = `
 import { createFetch } from '@zimic/fetch';
 
 import { Schema } from './schema';
@@ -59,7 +59,7 @@ if (!response.ok) {
 const user = await response.json(); // User
 `;
 
-export const webSocket = `
+export const webSocketClient = `
 import {
   WebSocketClient,
   WebSocketSchema,

@@ -1,4 +1,4 @@
-import { useStorageSlot } from '@docusaurus/theme-common';
+import useTabGroupSelection from '@/hooks/useTabGroupSelection';
 
 import Snippet from './Snippet';
 
@@ -15,19 +15,18 @@ function isPackageManagerName(name: string | null): name is PackageManagerName {
 }
 
 interface Props {
-  packages: string[];
+  packageNames: string[];
   isDevelopmentOnly?: boolean;
 }
 
-function InstallCommand({ packages, isDevelopmentOnly }: Props) {
-  // The docs save the selected tab of each `<Tabs groupId>` under this key.
-  const [packageManagerName] = useStorageSlot('docusaurus.tab.package-managers');
+function InstallCommand({ packageNames, isDevelopmentOnly }: Props) {
+  const packageManagerName = useTabGroupSelection('package-managers');
   const packageManager = packageManagers[isPackageManagerName(packageManagerName) ? packageManagerName : 'npm'];
 
   return (
     <Snippet
       language="bash"
-      code={[packageManager.command, ...packages, isDevelopmentOnly && packageManager.developmentFlag]
+      code={[packageManager.command, ...packageNames, isDevelopmentOnly && packageManager.developmentFlag]
         .filter(Boolean)
         .join(' ')}
     />
