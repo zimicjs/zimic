@@ -739,7 +739,7 @@ test('example', async () => {
   const client = new WebSocketClient<Schema>('ws://localhost:3000');
 
   const nextMessage = new Promise<ChatMessage>((resolve) => {
-    client.addEventListener('message', (event) => resolve(JSON.parse(event.data)), { once: true });
+    client.addEventListener('message', (event) => resolve(JSON.parse(event.data)));
   });
 
   await client.open();
@@ -771,7 +771,7 @@ test('example', async () => {
   const client = new WebSocketClient<Schema>('ws://localhost:3000');
 
   const nextMessage = new Promise<ChatMessage>((resolve) => {
-    client.addEventListener('message', (event) => resolve(JSON.parse(event.data)), { once: true });
+    client.addEventListener('message', (event) => resolve(JSON.parse(event.data)));
   });
 
   await client.open();
