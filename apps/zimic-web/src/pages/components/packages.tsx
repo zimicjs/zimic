@@ -87,28 +87,29 @@ const fetchPackage: PackageInfo = {
   ),
   features: [
     {
-      title: 'Responses typed by status code',
+      title: 'Typed requests and responses',
       description: (
         <>
-          Check <code>response.status</code> and the body type narrows to match. Throw{' '}
-          <CodeLink href="/docs/fetch/api/fetch-response#responseerror">response.error</CodeLink> to{' '}
-          <Link href="/docs/fetch/guides/errors">handle failures</Link> in one place.
+          Paths autocomplete, and a wrong parameter or body does not compile. Check <code>response.status</code> and the
+          body type narrows to match.
         </>
       ),
     },
     {
-      title: 'Defaults and listeners',
+      title: 'Defaults, listeners, and errors ready to log',
       description: (
         <>
-          Set a base URL and headers once. Refresh tokens or retry requests with{' '}
-          <CodeLink href="/docs/fetch/api/fetch#fetchonrequest">fetch.onRequest</CodeLink> and{' '}
-          <CodeLink href="/docs/fetch/api/fetch#fetchonresponse">fetch.onResponse</CodeLink>.
+          Set defaults once and retry in{' '}
+          <CodeLink href="/docs/fetch/api/fetch#fetchonresponse">fetch.onResponse</CodeLink>. Throw{' '}
+          <CodeLink href="/docs/fetch/api/fetch-response#responseerror">response.error</CodeLink> and{' '}
+          <Link href="/docs/fetch/guides/errors#logging-response-errors">log</Link> the URL, method, status, headers,
+          and bodies of a failed request, with no custom error class.
         </>
       ),
     },
     {
-      title: 'Minimal dependencies',
-      description: 'No runtime dependencies besides @zimic/http. Runs in browsers and Node.js.',
+      title: 'The fetch you know',
+      description: 'Same options as the native fetch, with native requests and responses.',
     },
   ],
   usages: [

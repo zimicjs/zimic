@@ -41,24 +41,21 @@
 - You already use `fetch` and want type safety without adopting a larger HTTP client.
 - You want response bodies typed by status code, without casting the result of `response.json()`.
 - You need shared defaults, authentication, or retries across your requests.
+- You want to [test your client](https://zimic.dev/docs/fetch/guides/testing) with [`@zimic/interceptor`](https://zimic.dev/docs/interceptor), typed by the same schema.
 
 ## Highlights
 
-- :zap: **Type-safe `fetch`**
+- :zap: **Typed requests and responses**
 
-  Use your [`@zimic/http` schema](https://zimic.dev/docs/http/guides/schemas) to create a type-safe [`fetch`-like](https://developer.mozilla.org/docs/Web/API/Fetch_API) API client and have your requests and responses fully typed by default. Checking `response.status` narrows the type of the response body, which makes [handling errors](https://zimic.dev/docs/fetch/guides/errors) explicit.
+  Paths autocomplete, and path params, search params, headers, and bodies are checked against your [`@zimic/http` schema](https://zimic.dev/docs/http/guides/schemas). Each response is typed by its status code, so checking `response.status` narrows the body.
 
-- :sparkles: **Zero dependencies**
+- :muscle: **Defaults, listeners, and errors ready to log**
 
-  `@zimic/fetch` has no runtime dependencies besides its `@zimic/http` peer and wraps the native `fetch`, so it adds little to your bundle.
+  Set a base URL and headers once, and refresh tokens or retry requests in [`fetch.onRequest`](https://zimic.dev/docs/fetch/api/fetch#fetchonrequest) and [`fetch.onResponse`](https://zimic.dev/docs/fetch/api/fetch#fetchonresponse). When a request fails, throw [`response.error`](https://zimic.dev/docs/fetch/api/fetch-response#responseerror). It carries the request and the response, and [`toObject()`](https://zimic.dev/docs/fetch/api/fetch-response-error#errortoobject) gives your logs the URL, method, status, headers, and bodies, with no custom error class to write.
 
-- :muscle: **Defaults and listeners**
+- :sparkles: **The fetch you know**
 
-  Define default options to apply to your requests, such as a base URL, headers, search parameters, and more. Inspect and modify requests and responses using [`onRequest`](https://zimic.dev/docs/fetch/api/fetch#fetchonrequest) and [`onResponse`](https://zimic.dev/docs/fetch/api/fetch#fetchonresponse) listeners, for example to [authenticate requests](https://zimic.dev/docs/fetch/guides/authentication).
-
-- :test_tube: **Testing**
-
-  Mock the requests of your client with [`@zimic/interceptor`](https://zimic.dev/docs/interceptor), typed by the same schema. See our [testing guide](https://zimic.dev/docs/fetch/guides/testing) for more information.
+  [`createFetch`](https://zimic.dev/docs/fetch/api/create-fetch) returns a `fetch` that follows the native [Fetch API](https://developer.mozilla.org/docs/Web/API/Fetch_API), with the same options and native requests and responses, so there is no new API to learn.
 
 **Learn more**:
 
