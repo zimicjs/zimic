@@ -100,7 +100,7 @@ The compiler checks every request made with the schema, including paths and para
 
 - ⚙️ **Lightweight**
 
-  Schemas are types that ship no code, and `@zimic/fetch` has zero dependencies. Add only the packages you use.
+  Schemas are types that ship no code, and `@zimic/fetch` depends only on `@zimic/http`. Add only the packages you use.
 
 - 📦 **Native APIs**
 

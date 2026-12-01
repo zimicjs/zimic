@@ -87,7 +87,7 @@ function HomePage() {
             />
             <FeatureCard
               title="Lightweight"
-              description="Schemas are types that ship no code, and @zimic/fetch has zero dependencies. Add only the packages you use."
+              description="Schemas are types that ship no code, and @zimic/fetch depends only on @zimic/http. Add only the packages you use."
               icon={<CogIcon aria-hidden="true" />}
             />
             <FeatureCard

@@ -107,8 +107,8 @@ const fetchPackage: PackageInfo = {
       ),
     },
     {
-      title: 'Zero dependencies',
-      description: 'Nothing extra to install. Runs in browsers and Node.js.',
+      title: 'Minimal dependencies',
+      description: 'No runtime dependencies besides @zimic/http. Runs in browsers and Node.js.',
     },
   ],
   usages: [

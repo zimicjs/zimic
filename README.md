@@ -78,7 +78,7 @@ Mock the same endpoint in tests with [`@zimic/interceptor`](https://zimic.dev/do
 
 - ⚙️ **Lightweight**
 
-  Schemas are types that ship no code, and `@zimic/fetch` has zero dependencies. Add only the packages you use.
+  Schemas are types that ship no code, and `@zimic/fetch` depends only on `@zimic/http`. Add only the packages you use.
 
 - 📦 **Native APIs**
 
