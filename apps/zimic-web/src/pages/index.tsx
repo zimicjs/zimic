@@ -48,8 +48,8 @@ function HomePage() {
             <span className="text-2xl font-medium">{siteConfig.tagline}</span>
 
             <p className="mb-0 max-w-2xl text-lg text-slate-700 dark:text-slate-200">
-              Declare your API once in a TypeScript schema. Your requests, responses, messages, and mocks all use its
-              types, so a change to the schema fails the build wherever the code no longer matches.
+              Declare your API once in a TypeScript schema. Your requests, responses, messages, and interceptors all use
+              its types, so a change to the schema fails the build wherever the code no longer matches.
             </p>
           </div>
 
@@ -59,7 +59,7 @@ function HomePage() {
         <HomeSection
           title="A typed toolkit for HTTP and WebSockets"
           titleId="packages"
-          description="Schemas, clients, servers, and mocks that share the same types. Start with one package and add more as your project grows."
+          description="Schemas, clients, servers, and interceptors that share the same types. Start with one package and add more as your project grows."
           className="mx-auto max-w-6xl pb-0"
         >
           <Tabs className="justify-center">
@@ -96,8 +96,8 @@ function HomePage() {
               icon={<OpenPackageIcon aria-hidden="true" />}
             />
             <FeatureCard
-              title="Node.js and browsers"
-              description="Clients and interceptors run in Node.js and in browsers, so the same mocks work in unit tests, browser tests, and development."
+              title="One schema, everywhere"
+              description="Clients, servers, and interceptors read the same schema. Change the API in one place, and the compiler points to every request, message, and test that needs an update."
               icon={<GlobeIcon aria-hidden="true" />}
             />
           </div>

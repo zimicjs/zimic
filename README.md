@@ -30,7 +30,7 @@
 
 ---
 
-Zimic lets you declare an HTTP or WebSocket API once, as a TypeScript schema, and use it to type your requests, messages, and test mocks. Code that does not match the schema does not compile. Each package works on its own, so start with the one you need.
+Zimic lets you declare an HTTP or WebSocket API once, as a TypeScript schema, and use it to type your requests, messages, and the interceptors in your tests. Code that does not match the schema does not compile. Each package works on its own, so start with the one you need.
 
 ## Quick start
 
@@ -58,7 +58,7 @@ const response = await fetch('/users', { method: 'GET' });
 const users = await response.json(); // { username: string }[]
 ```
 
-Mock the same endpoint in tests with [`@zimic/interceptor`](https://zimic.dev/docs/interceptor/getting-started), or type WebSocket clients and servers with [`@zimic/ws`](https://zimic.dev/docs/ws/getting-started).
+Intercept the same endpoint in tests with [`@zimic/interceptor`](https://zimic.dev/docs/interceptor/getting-started), or type WebSocket clients and servers with [`@zimic/ws`](https://zimic.dev/docs/ws/getting-started).
 
 ## Which package do I need?
 
@@ -66,9 +66,9 @@ Mock the same endpoint in tests with [`@zimic/interceptor`](https://zimic.dev/do
 | ------------------------------------------------- | -------------------------------------- |
 | Type an HTTP API, by hand or from OpenAPI         | `@zimic/http`                          |
 | Make typed HTTP requests                          | `@zimic/http` and `@zimic/fetch`       |
-| Mock HTTP requests in tests or development        | `@zimic/http` and `@zimic/interceptor` |
+| Intercept HTTP requests in tests or development   | `@zimic/http` and `@zimic/interceptor` |
 | Type WebSocket clients and servers (experimental) | `@zimic/ws`                            |
-| Mock WebSocket messages (experimental)            | `@zimic/ws` and `@zimic/interceptor`   |
+| Intercept WebSocket messages (experimental)       | `@zimic/ws` and `@zimic/interceptor`   |
 
 ## Highlights
 
@@ -84,9 +84,9 @@ Mock the same endpoint in tests with [`@zimic/interceptor`](https://zimic.dev/do
 
   Requests, responses, headers, and WebSocket clients follow the native APIs. You already know how to use them.
 
-- 🌐 **Node.js and browsers**
+- 🌐 **One schema, everywhere**
 
-  Clients and interceptors run in Node.js and in browsers, so the same mocks work in unit tests, browser tests, and development.
+  Clients, servers, and interceptors read the same schema. Change the API in one place, and the compiler points to every request, message, and test that needs an update.
 
 ## Ecosystem
 
@@ -190,7 +190,7 @@ A type-safe interceptor library for handling and mocking HTTP requests and WebSo
 
 > [!TIP]
 >
-> The packages share schemas, so a `@zimic/fetch` client and a `@zimic/interceptor` mock use the types of the same `@zimic/http` schema, and a `@zimic/ws` client and a WebSocket interceptor use the same `@zimic/ws` schema. Each package also works alone. `@zimic/interceptor` intercepts at the network level, so it mocks any HTTP client and, with remote interceptors, any WebSocket client. `@zimic/fetch` and `@zimic/ws` work with any mocking library. See our [`@zimic/fetch` testing guide](https://zimic.dev/docs/fetch/guides/testing#zimicinterceptor) and [WebSocket interceptor testing guide](https://zimic.dev/docs/interceptor/guides/ws/testing) for more information.
+> The packages share schemas, so a `@zimic/fetch` client and an HTTP interceptor use the types of the same `@zimic/http` schema, and a `@zimic/ws` client and a WebSocket interceptor use the same `@zimic/ws` schema. Each package also works alone. `@zimic/interceptor` intercepts at the network level, so it mocks any HTTP client and, with remote interceptors, any WebSocket client. `@zimic/fetch` and `@zimic/ws` work with any mocking library. See our [`@zimic/fetch` testing guide](https://zimic.dev/docs/fetch/guides/testing#zimicinterceptor) and [WebSocket interceptor testing guide](https://zimic.dev/docs/interceptor/guides/ws/testing) for more information.
 
 ## Examples
 
