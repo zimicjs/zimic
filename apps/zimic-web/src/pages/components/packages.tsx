@@ -40,6 +40,10 @@ const httpPackage: PackageInfo = {
   ),
   features: [
     {
+      title: 'HTTP schemas',
+      description: 'Write paths, methods, parameters, and responses by hand, in one type.',
+    },
+    {
       title: 'Generated from OpenAPI',
       description: (
         <>
@@ -58,10 +62,6 @@ const httpPackage: PackageInfo = {
           classes.
         </>
       ),
-    },
-    {
-      title: 'Zero runtime cost',
-      description: 'A schema is only a type, so it adds nothing to your bundle.',
     },
   ],
   usages: [

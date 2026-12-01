@@ -118,15 +118,15 @@ Type-safe utilities to describe and handle HTTP requests and responses, includin
 
 - :star: **HTTP schemas**
 
-  Declare the structure of your endpoints in an [HTTP schema](/docs/zimic-http/guides/1-schemas.md) and use it to type your HTTP requests and responses. When the API changes, update the schema and the compiler points to the code that needs attention.
+  Write the paths, methods, parameters, bodies, and responses by status code of an API by hand, in one [TypeScript type](/docs/zimic-http/guides/1-schemas.md). Your code, [`@zimic/fetch`](/docs/zimic-fetch/1-index.md), and [`@zimic/interceptor`](/docs/zimic-interceptor/1-index.md) use it to type requests and responses.
 
-- :bulb: **Type generation**
+- :bulb: **Generated from OpenAPI**
 
-  Infer the types from [OpenAPI](https://www.openapis.org) documentation, in a local file or a URL, and generate ready-to-use HTTP schemas with our [typegen CLI](/docs/zimic-http/guides/2-typegen.mdx).
+  Already have an [OpenAPI](https://www.openapis.org) document? Generate the schema from a local file or a URL with [`zimic-http typegen`](/docs/zimic-http/guides/2-typegen.mdx).
 
-- :pushpin: **Type-safe APIs**
+- :pushpin: **Typed headers, search params, and form data**
 
-  Declare typed [`Headers`](/docs/zimic-http/api/2-http-headers.md), [`URLSearchParams`](/docs/zimic-http/api/3-http-search-params.md), and [`FormData`](/docs/zimic-http/api/4-http-form-data.md) objects, fully compatible with their native counterparts.
+  [`HttpHeaders`](/docs/zimic-http/api/2-http-headers.md), [`HttpSearchParams`](/docs/zimic-http/api/3-http-search-params.md), and [`HttpFormData`](/docs/zimic-http/api/4-http-form-data.md) type their entries with the schema and work wherever the native classes do.
 
 **Learn more**:
 
