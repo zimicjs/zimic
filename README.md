@@ -186,7 +186,7 @@ A type-safe interceptor library for handling and mocking HTTP requests and WebSo
 
 > [!TIP]
 >
-> The packages share schemas, so a `@zimic/fetch` client and an HTTP interceptor use the types of the same `@zimic/http` schema, and a `@zimic/ws` client and a WebSocket interceptor use the same `@zimic/ws` schema. Each package also works alone. `@zimic/interceptor` intercepts at the network level, so it mocks any HTTP client and, with remote interceptors, any WebSocket client. `@zimic/fetch` and `@zimic/ws` work with any mocking library. See our [`@zimic/fetch` testing guide](https://zimic.dev/docs/fetch/guides/testing#zimicinterceptor) and [WebSocket interceptor testing guide](https://zimic.dev/docs/interceptor/guides/ws/testing) for more information.
+> The packages share schemas, so a `@zimic/fetch` client and an HTTP interceptor use the types of the same `@zimic/http` schema, and a `@zimic/ws` client and a WebSocket interceptor use the same `@zimic/ws` schema. Each package also works alone. `@zimic/interceptor` intercepts at the network level, so it intercepts requests from any HTTP client and, with remote interceptors, any WebSocket client. `@zimic/fetch` and `@zimic/ws` work with other interception libraries too. See our [`@zimic/fetch` testing guide](https://zimic.dev/docs/fetch/guides/testing#zimicinterceptor) and [WebSocket interceptor testing guide](https://zimic.dev/docs/interceptor/guides/ws/testing) for more information.
 
 ## Examples
 
