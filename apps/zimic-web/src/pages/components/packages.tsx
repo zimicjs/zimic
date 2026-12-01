@@ -175,7 +175,7 @@ const interceptorPackage: PackageInfo = {
     <>
       Reuse the {httpSchemaLink} from <CodeLink href="/docs/http">@zimic/http</CodeLink> or the {webSocketSchemaLink}{' '}
       from <CodeLink href="/docs/ws">@zimic/ws</CodeLink> to mock an API in tests and development. Interceptors answer
-      the real requests and messages of your application, whichever client it uses.
+      the real requests and messages of your application.
     </>
   ),
   features: [
