@@ -6,6 +6,7 @@ async function waitForNot(callback: () => PossiblePromise<void>, options?: WaitF
   try {
     await waitFor(callback, { timeout: 100, ...options });
   } catch {
+    // The assertion failing is the expected behavior, so we can return early.
     return;
   }
 
