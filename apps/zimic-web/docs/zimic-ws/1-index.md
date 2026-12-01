@@ -14,7 +14,7 @@ slug: /ws
 
 :::
 
-A [WebSocket schema](/docs/ws/guides/schemas) declares the messages a connection can exchange. The client and the server use it to type every message sent and received. [`WebSocketClient`](/docs/ws/api/websocket-client) mirrors the native [`WebSocket`](https://developer.mozilla.org/docs/Web/API/WebSocket), and [`WebSocketServer`](/docs/ws/api/websocket-server) attaches to an existing Node.js HTTP or HTTPS server.
+A [WebSocket schema](/docs/ws/guides/schemas) declares the messages a connection can exchange. The client and the server use it to type every message sent and received.
 
 ## When to use
 
@@ -24,17 +24,17 @@ A [WebSocket schema](/docs/ws/guides/schemas) declares the messages a connection
 
 ## Highlights
 
-- :star: **WebSocket schemas**
+- :star: **Typed messages and connections**
 
-  Declare the messages of your WebSocket connections in a [WebSocket schema](/docs/zimic-ws/guides/1-schemas.md) and use it to type your clients, servers, and messages. Share the schema between client and server to keep them in sync.
+  A [WebSocket schema](/docs/zimic-ws/guides/1-schemas.md) types every message sent and received, and the paths, search params, and subprotocols of each connection. [`WebSocketClient`](/docs/zimic-ws/api/2-websocket-client.mdx) and [`WebSocketServer`](/docs/zimic-ws/api/3-websocket-server.mdx), which attaches to a Node.js HTTP or HTTPS server, share it so both sides agree on every message.
 
-- :zap: **Typed clients**
+- :zap: **A client you already know**
 
-  Open typed connections with [`WebSocketClient`](/docs/zimic-ws/api/2-websocket-client.mdx), a [`WebSocket`-like](https://developer.mozilla.org/docs/Web/API/WebSocket) client.
+  [`WebSocketClient`](/docs/zimic-ws/api/2-websocket-client.mdx) follows the native [`WebSocket`](https://developer.mozilla.org/docs/Web/API/WebSocket), in browsers and Node.js.
 
-- :satellite: **Typed servers**
+- :hourglass: **Awaitable connections**
 
-  Attach a typed [`WebSocketServer`](/docs/zimic-ws/api/3-websocket-server.mdx) to a Node.js HTTP server.
+  No more wrapping `open` and `close` events in promises. Await [`client.open()`](/docs/zimic-ws/api/2-websocket-client.mdx#clientopen) and [`client.close()`](/docs/zimic-ws/api/2-websocket-client.mdx#clientclose), with optional timeouts, and reconnect the same client with its listeners.
 
 **Learn more**:
 

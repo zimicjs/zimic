@@ -135,27 +135,28 @@ const webSocketPackage: PackageInfo = {
   ),
   features: [
     {
+      title: 'Typed messages and connections',
+      description: (
+        <>
+          <CodeLink href="/docs/ws/api/websocket-client">WebSocketClient</CodeLink> and{' '}
+          <CodeLink href="/docs/ws/api/websocket-server">WebSocketServer</CodeLink> share the schema, so both sides
+          agree on every message.
+        </>
+      ),
+    },
+    {
       title: 'A client you already know',
-      description: (
-        <>
-          <CodeLink href="/docs/ws/api/websocket-client">WebSocketClient</CodeLink> follows the native{' '}
-          <code>WebSocket</code>. It adds typed messages and an awaitable{' '}
-          <CodeLink href="/docs/ws/api/websocket-client#clientopen">client.open()</CodeLink>.
-        </>
-      ),
+      description: 'WebSocketClient follows the native WebSocket, in browsers and Node.js.',
     },
     {
-      title: 'A typed server',
+      title: 'Awaitable connections',
       description: (
         <>
-          <CodeLink href="/docs/ws/api/websocket-server">WebSocketServer</CodeLink> attaches to any Node.js HTTP or
-          HTTPS server.
+          Await <CodeLink href="/docs/ws/api/websocket-client#clientopen">client.open()</CodeLink> and{' '}
+          <CodeLink href="/docs/ws/api/websocket-client#clientclose">client.close()</CodeLink>, and reconnect the same
+          client with its listeners.
         </>
       ),
-    },
-    {
-      title: 'One schema for both sides',
-      description: 'Share the schema between client and server, so they never disagree on a message.',
     },
   ],
   usages: [
