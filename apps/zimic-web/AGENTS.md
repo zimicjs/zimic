@@ -33,7 +33,7 @@ Analogous pages share their layout, teaching strategy, and level of detail. Keep
 Counterparts:
 
 - Package pages: the index, getting started, guides, and API of each package. Getting started pages share the requirements, installation, first usage, and next steps sections, and the agents tip.
-- Package descriptions: the highlight bullets of a package use the same text in the root `README.md`, the package `README.md`, `docs/zimic/1-index/index.md`, and the package index page.
+- Package descriptions: the highlight bullets of a package use the same text in the root `README.md`, the package `README.md`, `docs/zimic/1-index/index.md`, and the package index page. The package features on the home page, in `src/pages/components/packages.tsx`, use the same titles with one-line descriptions.
 - `@zimic/http` and `@zimic/ws`: the schemas guides and the schema API pages.
 - HTTP and WebSocket interceptors: the two halves of `zimic-interceptor/2-getting-started.mdx`, the guides in `guides/http` and `guides/ws`, and the pages in `api/http` and `api/ws`.
   - The local, remote, declarative assertions, testing, declarative delays, and unhandled requests or messages guides correspond directly.
