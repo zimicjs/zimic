@@ -48,12 +48,12 @@ const webSocketClientDisconnectionSchema = z.object({
   clientId: z.string(),
   code: z
     .int()
-    .refine(isUserCloseCode, { message: 'Close codes must be either 1000, or between 3000 and 4999.' })
+    .refine(isUserCloseCode, { error: 'Close codes must be either 1000, or between 3000 and 4999.' })
     .optional(),
   reason: z
     .string()
     .refine((reason) => Buffer.byteLength(reason) <= MAX_CLOSE_REASON_BYTE_LENGTH, {
-      message: `Close reasons must not be greater than ${MAX_CLOSE_REASON_BYTE_LENGTH} UTF-8 bytes.`,
+      error: `Close reasons must not be greater than ${MAX_CLOSE_REASON_BYTE_LENGTH} UTF-8 bytes.`,
     })
     .optional(),
 }) satisfies z.ZodType<WebSocketClientDisconnection>;
