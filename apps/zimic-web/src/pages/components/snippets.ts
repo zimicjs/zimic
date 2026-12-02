@@ -27,7 +27,7 @@ export type Schema = HttpSchema<{
 
 export const fetchClient = `
 import { createFetch } from '@zimic/fetch';
-import { Schema } from './schema';
+import type { Schema } from './schema';
 
 const fetch = createFetch<Schema>({
   baseURL: 'http://localhost:3000',
@@ -80,7 +80,7 @@ client.send(
 
 export const httpInterceptor = `
 import { createHttpInterceptor } from '@zimic/interceptor/http';
-import { Schema } from './schema';
+import type { Schema } from './schema';
 
 const interceptor = createHttpInterceptor<Schema>({
   baseURL: 'http://localhost:3000',
@@ -100,12 +100,14 @@ test('searches users', async () => {
     .times(1);
   // highlight-end
 
-  expect(await searchUsers('u')).toHaveLength(1);
+  const response = await fetch('http://localhost:3000/users?query=u');
+  console.log(await response.json()); // [{ username: 'me' }]
 });
 `;
 
 export const webSocketInterceptor = `
 import { createWebSocketInterceptor } from '@zimic/interceptor/experimental/ws';
+import { WebSocketClient } from '@zimic/ws';
 import type { Schema } from './chat';
 
 const interceptor = createWebSocketInterceptor<Schema>({
@@ -129,7 +131,13 @@ test('shows who is typing', async () => {
     .times(1);
   // highlight-end
 
-  await sendChatMessage('Hello!');
-  expect(await findTypingUsername()).toBe('bot');
+  const client = new WebSocketClient<Schema>('ws://localhost:3000/chat');
+
+  client.addEventListener('message', (event) => {
+    console.log(JSON.parse(event.data)); // { type: 'typing', ... }
+  });
+
+  await client.open();
+  client.send(JSON.stringify({ type: 'message', data: { text: 'Hi!' } }));
 });
 `;
