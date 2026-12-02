@@ -44,7 +44,7 @@ Interceptors take the schema of your API, an [HTTP schema](https://zimic.dev/doc
 
 - **Network-level interception**
 
-  Interceptors handle the real requests and messages your application sends, so its code stays unchanged. Local interceptors run in your test process, and remote interceptors use an [interceptor server](https://zimic.dev/docs/interceptor/cli/server) for end-to-end tests.
+  Interceptors handle the real requests and messages your application sends, so its code stays unchanged. Local interceptors run in the same process as your application, and remote interceptors use an [interceptor server](https://zimic.dev/docs/interceptor/cli/server) to serve other processes, such as in end-to-end tests.
 
 - **Declarative assertions**
 
