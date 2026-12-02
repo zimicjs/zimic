@@ -71,7 +71,7 @@ function HomePage() {
         <HomeSection
           title="Why Zimic"
           titleId="highlights"
-          description="One schema per API, the web APIs you already use, and TypeScript on every call."
+          description="Describe your API once, keep the web platform you know, and let TypeScript check the rest."
           className="mx-auto max-w-[96rem]"
         >
           <div className="grid grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] gap-6">
