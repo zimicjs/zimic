@@ -356,6 +356,8 @@ export function declareValidationSocketIOProtocolTests(options: SharedSocketIOPr
               await usingSocket(baseURL, { transports }, async () => {
                 await waitFor(() => {
                   expect(console.error).toHaveBeenCalledWith(
+                    color.cyan('[@zimic/interceptor]'),
+                    'Failed to send the connection rejection error. Sending the default error instead:',
                     new ValidationError(`Expected error to be object, but got ${actualType}.`),
                   );
                 });
@@ -377,6 +379,8 @@ export function declareValidationSocketIOProtocolTests(options: SharedSocketIOPr
               await usingSocket(baseURL, { transports }, async () => {
                 await waitFor(() => {
                   expect(console.error).toHaveBeenCalledWith(
+                    color.cyan('[@zimic/interceptor]'),
+                    'Failed to send the connection rejection error. Sending the default error instead:',
                     new ValidationError(`Expected error.message to be string, but got ${actualType}.`),
                   );
                 });
@@ -396,7 +400,11 @@ export function declareValidationSocketIOProtocolTests(options: SharedSocketIOPr
 
             await usingSocket(baseURL, { transports }, async () => {
               await waitFor(() => {
-                expect(console.error).toHaveBeenCalledWith(new TypeError('Do not know how to serialize a BigInt'));
+                expect(console.error).toHaveBeenCalledWith(
+                  color.cyan('[@zimic/interceptor]'),
+                  'Failed to send the connection rejection error. Sending the default error instead:',
+                  new TypeError('Do not know how to serialize a BigInt'),
+                );
               });
               expect(console.error).toHaveBeenCalledTimes(1);
             });
@@ -438,6 +446,8 @@ export function declareValidationSocketIOProtocolTests(options: SharedSocketIOPr
 
                 await waitFor(() => {
                   expect(console.error).toHaveBeenCalledWith(
+                    color.cyan('[@zimic/interceptor]'),
+                    'Failed to send the connection rejection error. Sending the default error instead:',
                     new ValidationError('Expected error.message to be string, but got number.'),
                   );
                 });
