@@ -132,12 +132,12 @@ test('shows who is typing', async () => {
   // highlight-end
 
   const client = new WebSocketClient<Schema>('ws://localhost:3000/chat');
+  await client.open();
 
   client.addEventListener('message', (event) => {
     console.log(JSON.parse(event.data)); // { type: 'typing', ... }
   });
 
-  await client.open();
   client.send(JSON.stringify({ type: 'message', data: { text: 'Hi!' } }));
 });
 `;
