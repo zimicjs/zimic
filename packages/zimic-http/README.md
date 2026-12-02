@@ -36,25 +36,25 @@
 
 Use the [schema](https://zimic.dev/docs/http/guides/schemas) directly in your code, or share it with [`@zimic/fetch`](https://zimic.dev/docs/fetch) to make typed requests and with [`@zimic/interceptor`](https://zimic.dev/docs/interceptor) to intercept them in tests.
 
+## Highlights
+
+- **HTTP schemas**
+
+  Write the paths, methods, parameters, bodies, and responses by status code of an API by hand, in one [TypeScript type](https://zimic.dev/docs/http/guides/schemas). Your code, [`@zimic/fetch`](https://zimic.dev/docs/fetch), and [`@zimic/interceptor`](https://zimic.dev/docs/interceptor) use it to type requests and responses.
+
+- **Generated from OpenAPI**
+
+  Already have an [OpenAPI](https://www.openapis.org) document? Generate the schema from a local file or a URL with [`zimic-http typegen`](https://zimic.dev/docs/http/guides/typegen).
+
+- **Typed headers, search params, and form data**
+
+  [`HttpHeaders`](https://zimic.dev/docs/http/api/http-headers), [`HttpSearchParams`](https://zimic.dev/docs/http/api/http-search-params), and [`HttpFormData`](https://zimic.dev/docs/http/api/http-form-data) type their entries with the schema and work wherever the native classes do.
+
 ## When to use
 
 - You call or implement an HTTP API and want TypeScript to check its paths, parameters, and responses.
 - Your API has an [OpenAPI](https://www.openapis.org) document and you want [types generated](https://zimic.dev/docs/http/guides/typegen) from it.
 - You want typed headers, search params, and form data without leaving the native APIs.
-
-## Highlights
-
-- :star: **HTTP schemas**
-
-  Write the paths, methods, parameters, bodies, and responses by status code of an API by hand, in one [TypeScript type](https://zimic.dev/docs/http/guides/schemas). Your code, [`@zimic/fetch`](https://zimic.dev/docs/fetch), and [`@zimic/interceptor`](https://zimic.dev/docs/interceptor) use it to type requests and responses.
-
-- :bulb: **Generated from OpenAPI**
-
-  Already have an [OpenAPI](https://www.openapis.org) document? Generate the schema from a local file or a URL with [`zimic-http typegen`](https://zimic.dev/docs/http/guides/typegen).
-
-- :pushpin: **Typed headers, search params, and form data**
-
-  [`HttpHeaders`](https://zimic.dev/docs/http/api/http-headers), [`HttpSearchParams`](https://zimic.dev/docs/http/api/http-search-params), and [`HttpFormData`](https://zimic.dev/docs/http/api/http-form-data) type their entries with the schema and work wherever the native classes do.
 
 **Learn more**:
 

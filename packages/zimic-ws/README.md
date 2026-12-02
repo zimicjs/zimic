@@ -40,25 +40,25 @@
 
 Declare your messages in a [WebSocket schema](https://zimic.dev/docs/ws/guides/schemas), then use it with [`WebSocketClient`](https://zimic.dev/docs/ws/api/websocket-client), [`WebSocketServer`](https://zimic.dev/docs/ws/api/websocket-server), and [`@zimic/interceptor`](https://zimic.dev/docs/interceptor) to intercept them in tests.
 
+## Highlights
+
+- **Typed messages and connections**
+
+  A [WebSocket schema](https://zimic.dev/docs/ws/guides/schemas) types every message sent and received, and the paths, search params, and subprotocols of each connection. [`WebSocketClient`](https://zimic.dev/docs/ws/api/websocket-client) and [`WebSocketServer`](https://zimic.dev/docs/ws/api/websocket-server), which attaches to a Node.js HTTP or HTTPS server, share it so both sides agree on every message.
+
+- **A client you already know**
+
+  [`WebSocketClient`](https://zimic.dev/docs/ws/api/websocket-client) follows the native [`WebSocket`](https://developer.mozilla.org/docs/Web/API/WebSocket) API, in browsers and Node.js.
+
+- **Awaitable connections**
+
+  No more wrapping `open` and `close` events in promises. Await [`client.open()`](https://zimic.dev/docs/ws/api/websocket-client#clientopen) and [`client.close()`](https://zimic.dev/docs/ws/api/websocket-client#clientclose), with optional timeouts, and reconnect the same client with its listeners.
+
 ## When to use
 
 - Your application exchanges WebSocket messages and you want TypeScript to check them on both ends.
 - You want a typed client that works in browsers and Node.js through the native WebSocket API.
 - You want to [test your WebSocket code](https://zimic.dev/docs/interceptor/guides/ws/testing) with [`@zimic/interceptor`](https://zimic.dev/docs/interceptor), typed by the same schema.
-
-## Highlights
-
-- :star: **Typed messages and connections**
-
-  A [WebSocket schema](https://zimic.dev/docs/ws/guides/schemas) types every message sent and received, and the paths, search params, and subprotocols of each connection. [`WebSocketClient`](https://zimic.dev/docs/ws/api/websocket-client) and [`WebSocketServer`](https://zimic.dev/docs/ws/api/websocket-server), which attaches to a Node.js HTTP or HTTPS server, share it so both sides agree on every message.
-
-- :zap: **A client you already know**
-
-  [`WebSocketClient`](https://zimic.dev/docs/ws/api/websocket-client) follows the native [`WebSocket`](https://developer.mozilla.org/docs/Web/API/WebSocket) API, in browsers and Node.js.
-
-- :hourglass: **Awaitable connections**
-
-  No more wrapping `open` and `close` events in promises. Await [`client.open()`](https://zimic.dev/docs/ws/api/websocket-client#clientopen) and [`client.close()`](https://zimic.dev/docs/ws/api/websocket-client#clientclose), with optional timeouts, and reconnect the same client with its listeners.
 
 **Learn more**:
 

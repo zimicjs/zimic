@@ -36,26 +36,26 @@
 
 Interceptors take the schema of your API, an [HTTP schema](https://zimic.dev/docs/http/guides/schemas) from [`@zimic/http`](https://zimic.dev/docs/http) or a [WebSocket schema](https://zimic.dev/docs/ws/guides/schemas) from [`@zimic/ws`](https://zimic.dev/docs/ws), and answer the requests and messages that match their handlers. HTTP interceptors work with any HTTP client, such as the native `fetch`, [`@zimic/fetch`](https://zimic.dev/docs/fetch), and [axios](https://axios.rest).
 
+## Highlights
+
+- **Typed mocks**
+
+  Declare [HTTP](https://zimic.dev/docs/interceptor/guides/http/local-interceptors) and [WebSocket](https://zimic.dev/docs/interceptor/guides/ws/local-interceptors) interceptors with your [`@zimic/http`](https://zimic.dev/docs/http/guides/schemas) and [`@zimic/ws`](https://zimic.dev/docs/ws/guides/schemas) schemas. TypeScript flags a mock with the wrong path, parameters, body, or message. WebSocket support is experimental.
+
+- **Network-level interception**
+
+  Interceptors handle the real requests and messages your application sends, so its code stays unchanged. Local interceptors run in your test process, and remote interceptors use an [interceptor server](https://zimic.dev/docs/interceptor/cli/server) for end-to-end tests.
+
+- **Declarative assertions**
+
+  Restrict what each handler matches with `handler.with()`, set how many times with `handler.times()`, and let `interceptor.checkTimes()` fail the test when your application sent something else. See the guides for [HTTP](https://zimic.dev/docs/interceptor/guides/http/declarative-assertions) and [WebSocket](https://zimic.dev/docs/interceptor/guides/ws/declarative-assertions).
+
 ## When to use
 
 - You test code that calls an HTTP or WebSocket API and want TypeScript to keep your mocks in sync with it.
 - You develop against a backend that is unavailable or not ready yet.
 - You want your tests to verify which requests and messages your application sends.
 - You run end-to-end tests where the application and the tests are separate processes.
-
-## Highlights
-
-- :globe_with_meridians: **Typed mocks**
-
-  Declare [HTTP](https://zimic.dev/docs/interceptor/guides/http/local-interceptors) and [WebSocket](https://zimic.dev/docs/interceptor/guides/ws/local-interceptors) interceptors with your [`@zimic/http`](https://zimic.dev/docs/http/guides/schemas) and [`@zimic/ws`](https://zimic.dev/docs/ws/guides/schemas) schemas. TypeScript flags a mock with the wrong path, parameters, body, or message. WebSocket support is experimental.
-
-- :link: **Network-level interception**
-
-  Interceptors handle the real requests and messages your application sends, so its code stays unchanged. Local interceptors run in your test process, and remote interceptors use an [interceptor server](https://zimic.dev/docs/interceptor/cli/server) for end-to-end tests.
-
-- :bulb: **Declarative assertions**
-
-  Restrict what each handler matches with `handler.with()`, set how many times with `handler.times()`, and let `interceptor.checkTimes()` fail the test when your application sent something else. See the guides for [HTTP](https://zimic.dev/docs/interceptor/guides/http/declarative-assertions) and [WebSocket](https://zimic.dev/docs/interceptor/guides/ws/declarative-assertions).
 
 **Learn more**:
 
