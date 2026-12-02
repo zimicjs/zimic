@@ -66,13 +66,13 @@ export interface WebSocketConnectionHandlerRestrictionDiff<Value> {
   received: Value;
 }
 
-export interface WebSocketConnectionStaticRestrictionDiffs {
+export interface WebSocketConnectionHandlerStaticRestrictionDiffs {
   searchParams?: WebSocketConnectionHandlerRestrictionDiff<HttpSearchParams>;
   protocols?: WebSocketConnectionHandlerRestrictionDiff<readonly string[]>;
   auth?: WebSocketConnectionHandlerRestrictionDiff<Record<string, unknown> | undefined>;
 }
 
-export interface WebSocketConnectionHandlerRestrictionDiffs extends WebSocketConnectionStaticRestrictionDiffs {
+export interface WebSocketConnectionHandlerRestrictionDiffs extends WebSocketConnectionHandlerStaticRestrictionDiffs {
   computed?: WebSocketConnectionHandlerRestrictionDiff<boolean>;
 }
 

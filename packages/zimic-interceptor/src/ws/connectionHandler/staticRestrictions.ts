@@ -7,7 +7,7 @@ import { WebSocketInterceptorConnectionRequest } from '../interceptor/types/mess
 import {
   WebSocketConnectionHandlerRestrictionDiff,
   WebSocketConnectionHandlerStaticRestriction,
-  WebSocketConnectionStaticRestrictionDiffs,
+  WebSocketConnectionHandlerStaticRestrictionDiffs,
 } from './types/restrictions';
 
 /** The handshake of a connection, as compared by static connection restrictions. */
@@ -18,21 +18,21 @@ interface WebSocketConnectionHandshake {
 }
 
 /** A static connection restriction of any schema, as compared at runtime. */
-type LooseWebSocketConnectionStaticRestriction = WebSocketConnectionHandlerStaticRestriction<
+type LooseWebSocketConnectionHandlerStaticRestriction = WebSocketConnectionHandlerStaticRestriction<
   WebSocketSchema,
   string
 > & { auth?: Record<string, unknown> };
 
-export type WebSocketConnectionStaticRestrictionMatch =
-  { success: true } | { success: false; diff: WebSocketConnectionStaticRestrictionDiffs };
+export type WebSocketConnectionHandlerStaticRestrictionMatch =
+  { success: true } | { success: false; diff: WebSocketConnectionHandlerStaticRestrictionDiffs };
 
-type StaticRestrictionFieldMatch<Value> =
+type WebSocketConnectionHandlerStaticRestrictionFieldMatch<Value> =
   { success: true } | { success: false; diff: WebSocketConnectionHandlerRestrictionDiff<Value> };
 
 function matchesSearchParamsRestriction(
   handshake: WebSocketConnectionHandshake,
-  restriction: LooseWebSocketConnectionStaticRestriction,
-): StaticRestrictionFieldMatch<HttpSearchParams> {
+  restriction: LooseWebSocketConnectionHandlerStaticRestriction,
+): WebSocketConnectionHandlerStaticRestrictionFieldMatch<HttpSearchParams> {
   if (restriction.searchParams === undefined) {
     return { success: true };
   }
@@ -50,8 +50,8 @@ function matchesSearchParamsRestriction(
 
 function matchesProtocolsRestriction(
   handshake: WebSocketConnectionHandshake,
-  restriction: LooseWebSocketConnectionStaticRestriction,
-): StaticRestrictionFieldMatch<readonly string[]> {
+  restriction: LooseWebSocketConnectionHandlerStaticRestriction,
+): WebSocketConnectionHandlerStaticRestrictionFieldMatch<readonly string[]> {
   if (restriction.protocols === undefined) {
     return { success: true };
   }
@@ -71,8 +71,8 @@ function matchesProtocolsRestriction(
 
 function matchesAuthRestriction(
   handshake: WebSocketConnectionHandshake,
-  restriction: LooseWebSocketConnectionStaticRestriction,
-): StaticRestrictionFieldMatch<Record<string, unknown> | undefined> {
+  restriction: LooseWebSocketConnectionHandlerStaticRestriction,
+): WebSocketConnectionHandlerStaticRestrictionFieldMatch<Record<string, unknown> | undefined> {
   if (restriction.auth === undefined) {
     return { success: true };
   }
@@ -94,13 +94,13 @@ function matchesAuthRestriction(
  * Matches the handshake of a connection against a static connection restriction. Each declared field must be met, and
  * `exact` applies to all of them.
  */
-export function matchesWebSocketConnectionStaticRestriction<Schema extends WebSocketSchema, Path extends string>(
+export function matchesWebSocketConnectionHandlerStaticRestriction<Schema extends WebSocketSchema, Path extends string>(
   typedHandshake: Pick<WebSocketInterceptorConnectionRequest<Schema, Path>, 'searchParams' | 'protocols' | 'auth'>,
   typedRestriction: WebSocketConnectionHandlerStaticRestriction<Schema, Path>,
-): WebSocketConnectionStaticRestrictionMatch {
+): WebSocketConnectionHandlerStaticRestrictionMatch {
   // Static restrictions compare runtime values, so the schema that typed them does not apply here.
   const handshake = typedHandshake as WebSocketConnectionHandshake;
-  const restriction = typedRestriction as LooseWebSocketConnectionStaticRestriction;
+  const restriction = typedRestriction as LooseWebSocketConnectionHandlerStaticRestriction;
 
   const searchParamsMatch = matchesSearchParamsRestriction(handshake, restriction);
   const protocolsMatch = matchesProtocolsRestriction(handshake, restriction);

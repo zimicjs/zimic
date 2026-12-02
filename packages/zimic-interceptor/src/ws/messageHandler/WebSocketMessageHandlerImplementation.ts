@@ -5,7 +5,7 @@ import { WebSocketMessageSchema, WebSocketSchema } from '@zimic/ws';
 
 import { random } from '@/utils/numbers';
 
-import { matchesWebSocketConnectionStaticRestriction } from '../connectionHandler/staticRestrictions';
+import { matchesWebSocketConnectionHandlerStaticRestriction } from '../connectionHandler/staticRestrictions';
 import WebSocketTimesCheckError from '../errors/WebSocketTimesCheckError';
 import WebSocketTimesDeclarationPointer from '../errors/WebSocketTimesDeclarationPointer';
 import { WebSocketInterceptorMessageData, WebSocketInterceptorClient } from '../interceptor/types/messages';
@@ -325,7 +325,7 @@ class WebSocketMessageHandlerImplementation<
         : { success: false, diff: { sender: { type: 'client', expected: true, received: false } } };
     }
 
-    const staticRestrictionMatch = matchesWebSocketConnectionStaticRestriction(sender, this.senderRestriction);
+    const staticRestrictionMatch = matchesWebSocketConnectionHandlerStaticRestriction(sender, this.senderRestriction);
 
     return staticRestrictionMatch.success
       ? { success: true }

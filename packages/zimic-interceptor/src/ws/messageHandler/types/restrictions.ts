@@ -3,7 +3,7 @@ import { WebSocketMessageSchema, WebSocketSchema } from '@zimic/ws';
 
 import {
   WebSocketConnectionHandlerStaticRestriction,
-  WebSocketConnectionStaticRestrictionDiffs,
+  WebSocketConnectionHandlerStaticRestrictionDiffs,
 } from '@/ws/connectionHandler/types/restrictions';
 import {
   WebSocketInterceptorMessageData,
@@ -94,7 +94,7 @@ export interface WebSocketMessageHandlerRestrictionDiff<Value> {
 /** A client sender restriction reports whether the sender was the client, and a static one reports each field. */
 export type WebSocketMessageHandlerSenderRestrictionDiff =
   | ({ type: 'client' } & WebSocketMessageHandlerRestrictionDiff<boolean>)
-  | { type: 'static'; fields: WebSocketConnectionStaticRestrictionDiffs };
+  | { type: 'static'; fields: WebSocketConnectionHandlerStaticRestrictionDiffs };
 
 export interface WebSocketMessageHandlerRestrictionDiffs<
   Message extends WebSocketMessageSchema = WebSocketMessageSchema,

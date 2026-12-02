@@ -6,7 +6,7 @@ import { stringifyValueToLog } from '@/utils/logging';
 
 import {
   UnmatchedWebSocketInterceptorConnectionGroup,
-  WebSocketConnectionStaticRestrictionDiffs,
+  WebSocketConnectionHandlerStaticRestrictionDiffs,
 } from '../connectionHandler/types/restrictions';
 import { WebSocketInterceptorConnectionSaving, WebSocketInterceptorMessageSaving } from '../interceptor/types/public';
 import { UnmatchedWebSocketInterceptorMessageGroup } from '../messageHandler/types/restrictions';
@@ -63,7 +63,7 @@ function createTimesCheckErrorHeader({
     .join('');
 }
 
-function createStaticConnectionRestrictionDiffParts(diff: WebSocketConnectionStaticRestrictionDiffs) {
+function createStaticConnectionRestrictionDiffParts(diff: WebSocketConnectionHandlerStaticRestrictionDiffs) {
   const diffParts: string[] = [];
 
   if (diff.searchParams) {

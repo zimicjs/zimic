@@ -9,7 +9,7 @@ import WebSocketTimesDeclarationPointer from '../errors/WebSocketTimesDeclaratio
 import { WebSocketInterceptorClient, WebSocketInterceptorConnectionRequest } from '../interceptor/types/messages';
 import { AnyWebSocketInterceptorImplementation } from '../interceptor/WebSocketInterceptorImplementation';
 import DisabledConnectionSavingError from './errors/DisabledConnectionSavingError';
-import { matchesWebSocketConnectionStaticRestriction } from './staticRestrictions';
+import { matchesWebSocketConnectionHandlerStaticRestriction } from './staticRestrictions';
 import { WebSocketConnectionHandlerDelayFactory } from './types/connections';
 import {
   InternalWebSocketConnectionHandler,
@@ -234,7 +234,7 @@ class WebSocketConnectionHandlerImplementation<Schema extends WebSocketSchema, P
         continue;
       }
 
-      const staticRestrictionMatch = matchesWebSocketConnectionStaticRestriction(request, restriction);
+      const staticRestrictionMatch = matchesWebSocketConnectionHandlerStaticRestriction(request, restriction);
 
       if (!staticRestrictionMatch.success) {
         return staticRestrictionMatch;
