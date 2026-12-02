@@ -87,7 +87,7 @@ function HomePage() {
             />
             <FeatureCard
               title="Native APIs"
-              description="Where a web API exists, Zimic follows it, with documented exceptions, so what you know carries over."
+              description="Where a web API exists, Zimic follows it, so what you know carries over."
               icon={<OpenPackageIcon aria-hidden="true" />}
             />
             <FeatureCard

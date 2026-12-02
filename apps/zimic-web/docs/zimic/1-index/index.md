@@ -104,7 +104,7 @@ TypeScript checks every request made with the schema, including paths and parame
 
 - **Native APIs**
 
-  Where a web API exists, Zimic follows it, with documented exceptions, so what you know carries over.
+  Where a web API exists, Zimic follows it, so what you know carries over.
 
 - **Always in sync**
 
