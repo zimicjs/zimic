@@ -42,6 +42,20 @@ export interface BaseWebSocketConnectionHandlerStaticRestriction<Schema extends 
 
   /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerwith `handler.with()` API reference} */
   exact?: boolean;
+
+  /**
+   * Not a restriction field. Present so that connection requests are not accepted as static restrictions.
+   *
+   * @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerwith `handler.with()` API reference}
+   */
+  url?: never;
+
+  /**
+   * Not a restriction field. Present so that connection requests are not accepted as static restrictions.
+   *
+   * @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerwith `handler.with()` API reference}
+   */
+  pathParams?: never;
 }
 
 /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerwith `handler.with()` API reference} */

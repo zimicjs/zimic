@@ -105,6 +105,17 @@ describe('WebSocketMessageHandler > Types', () => {
     expectTypeOf(declareHandler).toBeFunction();
   });
 
+  it('should not accept a saved connection request as a sender restriction', () => {
+    function declareHandler(interceptor: LocalWebSocketInterceptor<PathKeyedSchema>) {
+      const connectionRequest = interceptor.connection('/rooms/:roomId').connections[0];
+
+      // @ts-expect-error Connection requests are not clients, so they would match as static restrictions.
+      interceptor.message('/rooms/:roomId').from(connectionRequest);
+    }
+
+    expectTypeOf(declareHandler).toBeFunction();
+  });
+
   it('should not accept auth sender restrictions on paths that declare none', () => {
     function declareHandler(interceptor: LocalWebSocketInterceptor<PathKeyedSchema>) {
       // @ts-expect-error The path declares no auth.
