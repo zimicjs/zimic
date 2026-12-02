@@ -9,11 +9,7 @@ import WebSocketTimesDeclarationPointer from '../errors/WebSocketTimesDeclaratio
 import { WebSocketInterceptorClient, WebSocketInterceptorConnectionRequest } from '../interceptor/types/messages';
 import { AnyWebSocketInterceptorImplementation } from '../interceptor/WebSocketInterceptorImplementation';
 import DisabledConnectionSavingError from './errors/DisabledConnectionSavingError';
-import {
-  LooseWebSocketConnectionStaticRestriction,
-  matchesWebSocketConnectionStaticRestriction,
-  WebSocketConnectionHandshake,
-} from './staticRestrictions';
+import { matchesWebSocketConnectionStaticRestriction } from './staticRestrictions';
 import { WebSocketConnectionHandlerDelayFactory } from './types/connections';
 import {
   InternalWebSocketConnectionHandler,
@@ -238,11 +234,7 @@ class WebSocketConnectionHandlerImplementation<Schema extends WebSocketSchema, P
         continue;
       }
 
-      // Static restrictions compare runtime values, so the schema that typed them does not apply here.
-      const staticRestrictionMatch = matchesWebSocketConnectionStaticRestriction(
-        request as WebSocketConnectionHandshake,
-        restriction as LooseWebSocketConnectionStaticRestriction,
-      );
+      const staticRestrictionMatch = matchesWebSocketConnectionStaticRestriction(request, restriction);
 
       if (!staticRestrictionMatch.success) {
         return staticRestrictionMatch;

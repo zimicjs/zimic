@@ -3,6 +3,7 @@ import { HttpSearchParams } from '@zimic/utils/http';
 import { JSONValue } from '@zimic/utils/types';
 import { WebSocketSchema } from '@zimic/ws';
 
+import { WebSocketInterceptorConnectionRequest } from '../interceptor/types/messages';
 import {
   WebSocketConnectionHandlerRestrictionDiff,
   WebSocketConnectionHandlerStaticRestriction,
@@ -10,14 +11,14 @@ import {
 } from './types/restrictions';
 
 /** The handshake of a connection, as compared by static connection restrictions. */
-export interface WebSocketConnectionHandshake {
+interface WebSocketConnectionHandshake {
   searchParams: HttpSearchParams;
   protocols: readonly string[];
   auth?: Record<string, unknown>;
 }
 
 /** A static connection restriction of any schema, as compared at runtime. */
-export type LooseWebSocketConnectionStaticRestriction = WebSocketConnectionHandlerStaticRestriction<
+type LooseWebSocketConnectionStaticRestriction = WebSocketConnectionHandlerStaticRestriction<
   WebSocketSchema,
   string
 > & { auth?: Record<string, unknown> };
@@ -93,10 +94,14 @@ function matchesAuthRestriction(
  * Matches the handshake of a connection against a static connection restriction. Each declared field must be met, and
  * `exact` applies to all of them.
  */
-export function matchesWebSocketConnectionStaticRestriction(
-  handshake: WebSocketConnectionHandshake,
-  restriction: LooseWebSocketConnectionStaticRestriction,
+export function matchesWebSocketConnectionStaticRestriction<Schema extends WebSocketSchema, Path extends string>(
+  typedHandshake: Pick<WebSocketInterceptorConnectionRequest<Schema, Path>, 'searchParams' | 'protocols' | 'auth'>,
+  typedRestriction: WebSocketConnectionHandlerStaticRestriction<Schema, Path>,
 ): WebSocketConnectionStaticRestrictionMatch {
+  // Static restrictions compare runtime values, so the schema that typed them does not apply here.
+  const handshake = typedHandshake as WebSocketConnectionHandshake;
+  const restriction = typedRestriction as LooseWebSocketConnectionStaticRestriction;
+
   const searchParamsMatch = matchesSearchParamsRestriction(handshake, restriction);
   const protocolsMatch = matchesProtocolsRestriction(handshake, restriction);
   const authMatch = matchesAuthRestriction(handshake, restriction);

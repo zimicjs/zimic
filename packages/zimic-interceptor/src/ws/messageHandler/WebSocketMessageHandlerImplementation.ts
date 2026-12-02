@@ -5,11 +5,7 @@ import { WebSocketMessageSchema, WebSocketSchema } from '@zimic/ws';
 
 import { random } from '@/utils/numbers';
 
-import {
-  LooseWebSocketConnectionStaticRestriction,
-  matchesWebSocketConnectionStaticRestriction,
-  WebSocketConnectionHandshake,
-} from '../connectionHandler/staticRestrictions';
+import { matchesWebSocketConnectionStaticRestriction } from '../connectionHandler/staticRestrictions';
 import WebSocketTimesCheckError from '../errors/WebSocketTimesCheckError';
 import WebSocketTimesDeclarationPointer from '../errors/WebSocketTimesDeclarationPointer';
 import { WebSocketInterceptorMessageData, WebSocketInterceptorClient } from '../interceptor/types/messages';
@@ -329,11 +325,7 @@ class WebSocketMessageHandlerImplementation<
         : { success: false, diff: { sender: { type: 'client', expected: true, received: false } } };
     }
 
-    // Static restrictions compare runtime values, so the schema that typed them does not apply here.
-    const staticRestrictionMatch = matchesWebSocketConnectionStaticRestriction(
-      sender as WebSocketConnectionHandshake,
-      this.senderRestriction as LooseWebSocketConnectionStaticRestriction,
-    );
+    const staticRestrictionMatch = matchesWebSocketConnectionStaticRestriction(sender, this.senderRestriction);
 
     return staticRestrictionMatch.success
       ? { success: true }
