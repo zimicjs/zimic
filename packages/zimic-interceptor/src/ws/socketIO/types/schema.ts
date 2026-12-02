@@ -61,9 +61,13 @@ export type SocketIOSchema<
   Auth extends Record<string, unknown> = Record<string, unknown>,
 > = WebSocketSchema<{
   '/': {
-    // Socket.IO clients request no subprotocols. Declaring none also makes the connection share a key with
-    // `WebSocketConnectionSchema`, whose keys are all optional, so TypeScript accepts it.
-    connection: { auth: Auth; error: { message: string; data?: unknown }; protocols?: never };
+    connection: {
+      auth: Auth;
+      error: { message: string; data?: unknown };
+      // Socket.IO clients request no subprotocols. Declaring none also makes the connection share a key with
+      // `WebSocketConnectionSchema`, whose keys are all optional, so TypeScript accepts it.
+      protocols?: never;
+    };
     message:
       | SocketIOServerEventMessages<ServerToClientEvents>
       | SocketIOClientEventMessages<ClientToServerEvents>

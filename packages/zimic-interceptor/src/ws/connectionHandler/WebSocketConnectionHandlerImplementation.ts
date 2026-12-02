@@ -299,7 +299,10 @@ class WebSocketConnectionHandlerImplementation<Schema extends WebSocketSchema, P
       return { action: 'accept' };
     }
 
-    return { action: 'reject', error: 'error' in responseDeclaration ? responseDeclaration.error : undefined };
+    return {
+      action: 'reject',
+      error: 'error' in responseDeclaration ? responseDeclaration.error : undefined,
+    };
   }
 
   async applyConnectionEffect(

@@ -32,10 +32,7 @@ export interface WebSocketInterceptorProtocolClientOptions<Message> {
   /** Matched by connection handlers and exposed as `client.url`. */
   url: string;
 
-  /**
-   * The payload the client authenticates with, such as the data of a Socket.IO `CONNECT` packet. Matched by connection
-   * handlers and exposed as `request.auth` and `client.auth`.
-   */
+  /** The payload the client authenticates with. */
   auth: Record<string, unknown>;
 
   /** Aborting it releases the client, at any time, removing it from `interceptor.clients`. */
@@ -58,10 +55,6 @@ export interface WebSocketInterceptorProtocolClientOptions<Message> {
   onOpen: (client: WebSocketInterceptorProtocolOpenedClient<Message>) => void;
 }
 
-/**
- * A rejection carries the `error` declared by the rejecting handler, if any. `aborted` means the signal was aborted
- * while the connection handlers decided the client.
- */
 export type WebSocketInterceptorProtocolOpenClientResult =
   { result: 'accepted' } | { result: 'rejected'; error?: unknown } | { result: 'aborted' };
 
