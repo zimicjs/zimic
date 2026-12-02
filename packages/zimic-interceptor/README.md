@@ -32,13 +32,13 @@
 
 ---
 
-`@zimic/interceptor` is a type-safe interceptor library for handling and mocking HTTP requests and WebSocket messages in development and testing.
+`@zimic/interceptor` intercepts the HTTP requests and WebSocket messages of your application and answers them with typed mocks, in tests and development.
 
-Interceptors use the schema of your API to type your mocks: an [HTTP schema](https://zimic.dev/docs/http/guides/schemas) from [`@zimic/http`](https://zimic.dev/docs/http) for HTTP interceptors, and a [WebSocket schema](https://zimic.dev/docs/ws/guides/schemas) from [`@zimic/ws`](https://zimic.dev/docs/ws) for WebSocket interceptors. You only need the schema package of the protocol you mock. Interception happens at the network level, so HTTP interceptors work with any HTTP client, including the native `fetch`, [`@zimic/fetch`](https://zimic.dev/docs/fetch), and [axios](https://axios.rest). Local WebSocket interceptors handle connections opened with `globalThis.WebSocket`, and [remote ones](https://zimic.dev/docs/interceptor/guides/ws/remote-interceptors) handle any WebSocket client.
+Interceptors take the schema of your API, an [HTTP schema](https://zimic.dev/docs/http/guides/schemas) from [`@zimic/http`](https://zimic.dev/docs/http) or a [WebSocket schema](https://zimic.dev/docs/ws/guides/schemas) from [`@zimic/ws`](https://zimic.dev/docs/ws), and answer the requests and messages that match their handlers. HTTP interceptors work with any HTTP client, such as the native `fetch`, [`@zimic/fetch`](https://zimic.dev/docs/fetch), and [axios](https://axios.rest).
 
 ## When to use
 
-- You test code that calls an external API and want mocks that match the real API.
+- You test code that calls an HTTP or WebSocket API and want TypeScript to keep your mocks in sync with it.
 - You develop against a backend that is unavailable or not ready yet.
 - You want your tests to verify which requests and messages your application sends.
 - You run end-to-end tests where the application and the tests are separate processes.

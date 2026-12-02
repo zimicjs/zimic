@@ -184,7 +184,7 @@ A WebSocket client and server with messages typed by one schema.
 
 ### `@zimic/interceptor`
 
-A type-safe interceptor library for handling and mocking HTTP requests and WebSocket messages in development and testing.
+Intercept the HTTP requests and WebSocket messages of your application and answer them with typed mocks, in tests and development.
 
 - :globe_with_meridians: **Typed mocks**
 
