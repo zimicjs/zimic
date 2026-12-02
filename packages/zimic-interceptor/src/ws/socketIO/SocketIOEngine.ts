@@ -139,7 +139,7 @@ function createConnectErrorData(error: unknown) {
   assertTypeOf('error.message', message, 'string');
 
   const data: unknown = Reflect.get(error, 'data');
-  return data === undefined ? { message } : { message, data };
+  return { message, data };
 }
 
 function reportUnsupportedEngineIOVersion(version: string | null) {
