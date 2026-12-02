@@ -82,11 +82,10 @@ export type WebSocketInterceptorConnectionProtocol<
   Path extends string,
 > = WebSocketConnectionProtocolSchema<Schema[DeclaredWebSocketInterceptorPath<Schema, Path>]>;
 
-type WebSocketPathConnectionAuth<PathSchema extends WebSocketPathSchema> = PathSchema extends {
-  connection: { auth: infer Auth };
-}
-  ? Auth
-  : never;
+type WebSocketPathConnectionMember<
+  PathSchema extends WebSocketPathSchema,
+  Key extends 'auth' | 'error',
+> = PathSchema extends { connection: Record<Key, infer Member> } ? Member : never;
 
 /**
  * The `auth` payload declared for connections to a handler path, as in Socket.IO schemas. `never` if the schema
@@ -95,14 +94,8 @@ type WebSocketPathConnectionAuth<PathSchema extends WebSocketPathSchema> = PathS
 export type WebSocketInterceptorConnectionAuth<Schema extends WebSocketSchema, Path extends string> = IfAny<
   Schema,
   never,
-  WebSocketPathConnectionAuth<Schema[DeclaredWebSocketInterceptorPath<Schema, Path>]>
+  WebSocketPathConnectionMember<Schema[DeclaredWebSocketInterceptorPath<Schema, Path>], 'auth'>
 >;
-
-type WebSocketPathConnectionError<PathSchema extends WebSocketPathSchema> = PathSchema extends {
-  connection: { error: infer Error };
-}
-  ? Error
-  : never;
 
 /**
  * The error declared for rejected connections to a handler path, as in Socket.IO schemas. `never` if the schema
@@ -111,7 +104,7 @@ type WebSocketPathConnectionError<PathSchema extends WebSocketPathSchema> = Path
 export type WebSocketInterceptorConnectionError<Schema extends WebSocketSchema, Path extends string> = IfAny<
   Schema,
   never,
-  WebSocketPathConnectionError<Schema[DeclaredWebSocketInterceptorPath<Schema, Path>]>
+  WebSocketPathConnectionMember<Schema[DeclaredWebSocketInterceptorPath<Schema, Path>], 'error'>
 >;
 
 /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerwith `handler.with()` API reference} */
