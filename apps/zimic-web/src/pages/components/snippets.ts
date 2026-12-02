@@ -1,4 +1,4 @@
-// Keep lines at most 80 characters long, so that the snippets do not scroll horizontally on desktop.
+// Keep lines at most 66 characters long, so that the snippets do not scroll horizontally on desktop.
 
 export const httpSchema = `
 import { HttpSchema } from '@zimic/http';
@@ -81,25 +81,24 @@ const interceptor = createHttpInterceptor<Schema>({
 });
 
 beforeAll(() => interceptor.start());
-beforeEach(() => interceptor.clear());
-afterEach(() => interceptor.checkTimes());
 afterAll(() => interceptor.stop());
 
-test('searches users', async () => {
+test('lists users', async () => {
   // highlight-start
-  interceptor.get('/users')
-    .with({ searchParams: { query: 'u' } })
-    .respond({ status: 200, body: [{ username: 'me' }] })
-    .times(1);
+  interceptor
+    .get('/users')
+    .respond({ status: 200, body: [{ username: 'me' }] });
   // highlight-end
 
-  const response = await fetch('http://localhost:3000/users?query=u');
+  const response = await fetch('http://localhost:3000/users');
   console.log(await response.json()); // [{ username: 'me' }]
 });
 `;
 
 export const webSocketInterceptor = `
-import { createWebSocketInterceptor } from '@zimic/interceptor/experimental/ws';
+import {
+  createWebSocketInterceptor,
+} from '@zimic/interceptor/experimental/ws';
 import { WebSocketClient } from '@zimic/ws';
 import type { Schema } from './chat';
 
@@ -108,27 +107,23 @@ const interceptor = createWebSocketInterceptor<Schema>({
 });
 
 beforeAll(() => interceptor.start());
-beforeEach(() => interceptor.clear());
-afterEach(() => interceptor.checkTimes());
 afterAll(() => interceptor.stop());
 
 test('answers with typing', async () => {
   // highlight-start
-  interceptor.message()
-    .with({ type: 'message' })
-    .respond({ type: 'typing' })
-    .times(1);
+  interceptor
+    .message()
+    .respond({ type: 'typing' });
   // highlight-end
 
-  const client = new WebSocketClient<Schema>('ws://localhost:3000');
-  await client.open();
+  const chat = new WebSocketClient<Schema>('ws://localhost:3000');
+  await chat.open();
 
-  client.addEventListener('message', (event) => {
-    const message = JSON.parse(event.data);
-    console.log(message); // { type: 'typing' }
+  chat.addEventListener('message', (event) => {
+    console.log(JSON.parse(event.data)); // { type: 'typing' }
   });
-  
-  client.send(
+
+  chat.send(
     JSON.stringify({ type: 'message', data: { text: 'Hello!' } }),
   );
 });
