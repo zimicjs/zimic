@@ -21,7 +21,7 @@ Interceptors use the schema of your API to type your mocks: an [HTTP schema](/do
 
 - :globe_with_meridians: **Typed mocks**
 
-  Declare [HTTP](/docs/zimic-interceptor/guides/http/1-local-http-interceptors.md) and [WebSocket](/docs/zimic-interceptor/guides/ws/1-local-websocket-interceptors.md) interceptors with your [`@zimic/http`](/docs/zimic-http/guides/1-schemas.md) and [`@zimic/ws`](/docs/zimic-ws/guides/1-schemas.md) schemas. A mock with the wrong path, parameters, body, or message does not compile. WebSocket support is experimental.
+  Declare [HTTP](/docs/zimic-interceptor/guides/http/1-local-http-interceptors.md) and [WebSocket](/docs/zimic-interceptor/guides/ws/1-local-websocket-interceptors.md) interceptors with your [`@zimic/http`](/docs/zimic-http/guides/1-schemas.md) and [`@zimic/ws`](/docs/zimic-ws/guides/1-schemas.md) schemas. TypeScript flags a mock with the wrong path, parameters, body, or message. WebSocket support is experimental.
 
 - :link: **Network-level interception**
 

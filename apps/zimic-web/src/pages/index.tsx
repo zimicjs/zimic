@@ -76,13 +76,13 @@ function HomePage() {
         <HomeSection
           title="Why Zimic"
           titleId="highlights"
-          description="Small libraries that follow the web platform and let the compiler check your HTTP and WebSocket code."
+          description="Small libraries that follow the web platform and let TypeScript check your HTTP and WebSocket code."
           className="mx-auto max-w-[96rem]"
         >
           <div className="grid grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] gap-6">
             <FeatureCard
               title="TypeScript-first"
-              description="The compiler checks paths, parameters, bodies, status codes, and messages. Your editor autocompletes them."
+              description="TypeScript checks paths, parameters, bodies, status codes, and messages. Your editor autocompletes them."
               icon={<HighVoltageIcon aria-hidden="true" />}
             />
             <FeatureCard
@@ -97,7 +97,7 @@ function HomePage() {
             />
             <FeatureCard
               title="One schema, everywhere"
-              description="Clients, servers, and interceptors read the same schema. Change the API in one place, and the compiler points to every request, message, and test that needs an update."
+              description="Clients, servers, and interceptors read the same schema. Change the API in one place, and TypeScript points to every request, message, and test that needs an update."
               icon={<GlobeIcon aria-hidden="true" />}
             />
           </div>

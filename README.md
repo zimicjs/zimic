@@ -30,7 +30,7 @@
 
 ---
 
-Zimic lets you declare an HTTP or WebSocket API once, as a TypeScript schema, and use it to type your requests, messages, and the interceptors in your tests. Code that does not match the schema does not compile. Each package works on its own, so start with the one you need.
+Zimic lets you declare an HTTP or WebSocket API once, as a TypeScript schema, and use it to type your requests, messages, and the interceptors in your tests. TypeScript flags code that does not match the schema. Each package works on its own, so start with the one you need.
 
 ## Quick start
 
@@ -74,7 +74,7 @@ Intercept the same endpoint in tests with [`@zimic/interceptor`](https://zimic.d
 
 - ⚡ **TypeScript-first**
 
-  The compiler checks paths, parameters, bodies, status codes, and messages. Your editor autocompletes them.
+  TypeScript checks paths, parameters, bodies, status codes, and messages. Your editor autocompletes them.
 
 - ⚙️ **Lightweight**
 
@@ -86,7 +86,7 @@ Intercept the same endpoint in tests with [`@zimic/interceptor`](https://zimic.d
 
 - 🌐 **One schema, everywhere**
 
-  Clients, servers, and interceptors read the same schema. Change the API in one place, and the compiler points to every request, message, and test that needs an update.
+  Clients, servers, and interceptors read the same schema. Change the API in one place, and TypeScript points to every request, message, and test that needs an update.
 
 ## Ecosystem
 
@@ -166,7 +166,7 @@ A type-safe interceptor library for handling and mocking HTTP requests and WebSo
 
 - :globe_with_meridians: **Typed mocks**
 
-  Declare [HTTP](https://zimic.dev/docs/interceptor/guides/http/local-interceptors) and [WebSocket](https://zimic.dev/docs/interceptor/guides/ws/local-interceptors) interceptors with your [`@zimic/http`](https://zimic.dev/docs/http/guides/schemas) and [`@zimic/ws`](https://zimic.dev/docs/ws/guides/schemas) schemas. A mock with the wrong path, parameters, body, or message does not compile. WebSocket support is experimental.
+  Declare [HTTP](https://zimic.dev/docs/interceptor/guides/http/local-interceptors) and [WebSocket](https://zimic.dev/docs/interceptor/guides/ws/local-interceptors) interceptors with your [`@zimic/http`](https://zimic.dev/docs/http/guides/schemas) and [`@zimic/ws`](https://zimic.dev/docs/ws/guides/schemas) schemas. TypeScript flags a mock with the wrong path, parameters, body, or message. WebSocket support is experimental.
 
 - :link: **Network-level interception**
 

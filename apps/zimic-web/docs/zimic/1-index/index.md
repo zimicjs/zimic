@@ -6,7 +6,7 @@ slug: /
 
 # Introduction
 
-Zimic lets you declare an HTTP or WebSocket API once, as a TypeScript schema, and use it to type your requests, messages, and the interceptors in your tests. Code that does not match the schema does not compile. Each package works on its own, so start with the one you need.
+Zimic lets you declare an HTTP or WebSocket API once, as a TypeScript schema, and use it to type your requests, messages, and the interceptors in your tests. TypeScript flags code that does not match the schema. Each package works on its own, so start with the one you need.
 
 ## Quick start
 
@@ -88,7 +88,7 @@ These issues grow with the number of endpoints and with how often the API change
 
 Zimic replaces these types, casts, and path strings with one [schema](/docs/zimic-http/guides/1-schemas.md) that describes your endpoints. You write it by hand or [generate it from OpenAPI](/docs/zimic-http/guides/2-typegen.mdx).
 
-The compiler checks every request made with the schema, including paths and parameters, and types each response by status, without casts. When the API changes, update the schema and fix the code that stops compiling. The same schema types your [interceptors](/docs/zimic-interceptor/1-index.md), so your application and your tests stay in sync.
+TypeScript checks every request made with the schema, including paths and parameters, and types each response by status, without casts. When the API changes, update the schema and fix the code that TypeScript flags. The same schema types your [interceptors](/docs/zimic-interceptor/1-index.md), so your application and your tests stay in sync.
 
 [`@zimic/ws`](/docs/zimic-ws/1-index.md) applies the same idea to WebSocket services, with a [schema](/docs/zimic-ws/guides/1-schemas.md) that types the messages of your clients, servers, and interceptors.
 
@@ -96,7 +96,7 @@ The compiler checks every request made with the schema, including paths and para
 
 - ⚡ **TypeScript-first**
 
-  The compiler checks paths, parameters, bodies, status codes, and messages. Your editor autocompletes them.
+  TypeScript checks paths, parameters, bodies, status codes, and messages. Your editor autocompletes them.
 
 - ⚙️ **Lightweight**
 
@@ -108,7 +108,7 @@ The compiler checks every request made with the schema, including paths and para
 
 - 🌐 **One schema, everywhere**
 
-  Clients, servers, and interceptors read the same schema. Change the API in one place, and the compiler points to every request, message, and test that needs an update.
+  Clients, servers, and interceptors read the same schema. Change the API in one place, and TypeScript points to every request, message, and test that needs an update.
 
 ## Ecosystem
 
@@ -188,7 +188,7 @@ A type-safe interceptor library for handling and mocking HTTP requests and WebSo
 
 - :globe_with_meridians: **Typed mocks**
 
-  Declare [HTTP](/docs/zimic-interceptor/guides/http/1-local-http-interceptors.md) and [WebSocket](/docs/zimic-interceptor/guides/ws/1-local-websocket-interceptors.md) interceptors with your [`@zimic/http`](/docs/zimic-http/guides/1-schemas.md) and [`@zimic/ws`](/docs/zimic-ws/guides/1-schemas.md) schemas. A mock with the wrong path, parameters, body, or message does not compile. WebSocket support is experimental.
+  Declare [HTTP](/docs/zimic-interceptor/guides/http/1-local-http-interceptors.md) and [WebSocket](/docs/zimic-interceptor/guides/ws/1-local-websocket-interceptors.md) interceptors with your [`@zimic/http`](/docs/zimic-http/guides/1-schemas.md) and [`@zimic/ws`](/docs/zimic-ws/guides/1-schemas.md) schemas. TypeScript flags a mock with the wrong path, parameters, body, or message. WebSocket support is experimental.
 
 - :link: **Network-level interception**
 
