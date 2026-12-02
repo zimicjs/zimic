@@ -76,28 +76,28 @@ function HomePage() {
         <HomeSection
           title="Why Zimic"
           titleId="highlights"
-          description="Small libraries that follow the web platform and let TypeScript check your HTTP and WebSocket code."
+          description="Describe your HTTP and WebSocket APIs once and keep using the fetch and WebSocket you already know. TypeScript checks every request and message."
           className="mx-auto max-w-[96rem]"
         >
           <div className="grid grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] gap-6">
             <FeatureCard
               title="TypeScript-first"
-              description="TypeScript checks paths, parameters, bodies, status codes, and messages. Your editor autocompletes them."
+              description="Catch a wrong path, a missing parameter, or an unexpected body in your editor, before it reaches production. Autocomplete fills in the rest."
               icon={<HighVoltageIcon aria-hidden="true" />}
             />
             <FeatureCard
-              title="Lightweight"
-              description="Schemas are types that ship no code, and @zimic/fetch depends only on @zimic/http. Add only the packages you use."
+              title="Pick what you need"
+              description="A schema, a client, a server, or interceptors: each package works on its own, so you can add Zimic to an existing project one piece at a time."
               icon={<CogIcon aria-hidden="true" />}
             />
             <FeatureCard
               title="Native APIs"
-              description="Requests, responses, headers, and WebSocket clients follow the native APIs. You already know how to use them."
+              description="Built on fetch, Request, Response, Headers, and WebSocket, and kept close to them. What you know carries over, and Zimic adds types and conveniences on top."
               icon={<OpenPackageIcon aria-hidden="true" />}
             />
             <FeatureCard
               title="One schema, everywhere"
-              description="Clients, servers, and interceptors read the same schema. Change the API in one place, and TypeScript points to every request, message, and test that needs an update."
+              description="Clients, servers, and tests share one schema. Change it once, and TypeScript shows what to update."
               icon={<GlobeIcon aria-hidden="true" />}
             />
           </div>
