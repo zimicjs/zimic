@@ -87,9 +87,11 @@ type WebSocketPathConnectionMember<
   Key extends 'auth' | 'error',
 > = PathSchema extends { connection: Record<Key, infer Member> } ? Member : never;
 
+// Schema-erased types resolve to `never`, so that clients of any schema are assignable to them.
 /**
- * The `auth` payload declared for connections to a handler path, as in Socket.IO schemas. `never` if the schema
- * declares none, including in schema-erased types, so that clients of any schema are assignable to them.
+ * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
+ *
+ * @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor-client#clientauth `client.auth` API reference}
  */
 export type WebSocketInterceptorConnectionAuth<Schema extends WebSocketSchema, Path extends string> = IfAny<
   Schema,
@@ -98,8 +100,9 @@ export type WebSocketInterceptorConnectionAuth<Schema extends WebSocketSchema, P
 >;
 
 /**
- * The error declared for rejected connections to a handler path, as in Socket.IO schemas. `never` if the schema
- * declares none, including in schema-erased types.
+ * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
+ *
+ * @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerrespond `handler.respond()` API reference}
  */
 export type WebSocketInterceptorConnectionError<Schema extends WebSocketSchema, Path extends string> = IfAny<
   Schema,
@@ -115,11 +118,7 @@ export type WebSocketInterceptorConnectionRequest<
   WebSocketInterceptorConnectionAuth<Schema, Path>,
   BaseWebSocketInterceptorConnectionRequest<Schema, Path>,
   BaseWebSocketInterceptorConnectionRequest<Schema, Path> & {
-    /**
-     * The `auth` payload sent by the Socket.IO client when connecting to the namespace, or `{}` if it sent none.
-     *
-     * @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerwith `handler.with()` API reference}
-     */
+    /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerwith `handler.with()` API reference} */
     auth: WebSocketInterceptorConnectionAuth<Schema, Path>;
   }
 >;
@@ -152,8 +151,6 @@ export type WebSocketInterceptorClient<
   BaseWebSocketInterceptorClient<Schema, Path>,
   BaseWebSocketInterceptorClient<Schema, Path> & {
     /**
-     * The `auth` payload sent by the Socket.IO client when connecting to the namespace, or `{}` if it sent none.
-     *
      * @readonly
      * @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor-client#clientauth `client.auth` API reference}
      */
