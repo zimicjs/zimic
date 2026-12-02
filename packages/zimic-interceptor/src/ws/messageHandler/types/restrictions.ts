@@ -33,8 +33,8 @@ export interface WebSocketMessageHandlerStaticRestrictionOptions {
 /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlerwith `handler.with()` API reference} */
 type WebSocketMessageHandlerComputedBooleanRestriction<
   Schema extends WebSocketSchema,
-  Path extends string = string,
-  Message extends WebSocketMessageSchema = WebSocketInterceptorPathMessage<Schema, Path>,
+  Path extends string,
+  Message extends WebSocketMessageSchema,
 > = (
   message: WebSocketInterceptorMessageData<Message>,
   context: WebSocketMessageHandlerMessageContext<Schema, Path>,
