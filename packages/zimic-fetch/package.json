@@ -1,6 +1,6 @@
 {
   "name": "@zimic/fetch",
-  "description": "Type-safe Fetch client for TypeScript",
+  "description": "Type-safe API client built on the native fetch",
   "keywords": [
     "zimic",
     "fetch",

@@ -1,6 +1,6 @@
 {
   "name": "@zimic/interceptor",
-  "description": "Type-safe HTTP and WebSocket mocking for TypeScript",
+  "description": "Typed mocks for HTTP requests and WebSocket messages",
   "keywords": [
     "zimic",
     "typescript",

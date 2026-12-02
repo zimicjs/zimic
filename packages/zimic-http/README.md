@@ -7,7 +7,7 @@
 </h1>
 
 <p align="center">
-  Type-safe HTTP utilities for TypeScript
+  HTTP APIs described as TypeScript schemas
 </p>
 
 <p align="center">

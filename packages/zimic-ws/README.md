@@ -7,7 +7,7 @@
 </h1>
 
 <p align="center">
-  Type-safe WebSocket client and server for TypeScript
+  WebSocket client and server with typed messages
 </p>
 
 <p align="center">

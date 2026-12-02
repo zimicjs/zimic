@@ -7,7 +7,7 @@
 </h1>
 
 <p align="center">
-  Type-safe Fetch client for TypeScript
+  Type-safe API client built on the native fetch
 </p>
 
 <p align="center">

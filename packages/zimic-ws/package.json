@@ -1,6 +1,6 @@
 {
   "name": "@zimic/ws",
-  "description": "Type-safe WebSocket client and server for TypeScript",
+  "description": "WebSocket client and server with typed messages",
   "keywords": [
     "zimic",
     "typescript",

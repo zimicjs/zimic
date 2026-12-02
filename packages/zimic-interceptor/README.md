@@ -7,7 +7,7 @@
 </h1>
 
 <p align="center">
-  Type-safe HTTP and WebSocket mocking for TypeScript
+  Typed mocks for HTTP requests and WebSocket messages
 </p>
 
 <p align="center">
