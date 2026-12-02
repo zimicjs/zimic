@@ -139,7 +139,7 @@ A type-safe API client built on the native `fetch`.
 
 ### `@zimic/ws`
 
-A minimal and type-safe WebSocket client and server.
+A WebSocket client and server with messages typed by one schema.
 
 - :star: **Typed messages and connections**
 

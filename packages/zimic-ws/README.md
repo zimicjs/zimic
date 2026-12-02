@@ -32,19 +32,19 @@
 
 ---
 
-`@zimic/ws` is a minimal and type-safe WebSocket client and server.
+`@zimic/ws` is a WebSocket client and server with messages typed by one schema.
 
 > [!NOTE]
 >
 > Status: 🚧 Experimental
 
-A [WebSocket schema](https://zimic.dev/docs/ws/guides/schemas) declares the messages a connection can exchange. The client and the server use it to type every message sent and received.
+Declare your messages in a [WebSocket schema](https://zimic.dev/docs/ws/guides/schemas), then use it with [`WebSocketClient`](https://zimic.dev/docs/ws/api/websocket-client), [`WebSocketServer`](https://zimic.dev/docs/ws/api/websocket-server), and [`@zimic/interceptor`](https://zimic.dev/docs/interceptor) to intercept them in tests.
 
 ## When to use
 
 - Your application exchanges WebSocket messages and you want TypeScript to check them on both ends.
 - You want a typed client that works in browsers and Node.js through the native WebSocket API.
-- You want to mock WebSocket messages in development and tests with [`@zimic/interceptor`](https://zimic.dev/docs/interceptor/guides/ws/local-interceptors).
+- You want to [test your WebSocket code](https://zimic.dev/docs/interceptor/guides/ws/testing) with [`@zimic/interceptor`](https://zimic.dev/docs/interceptor), typed by the same schema.
 
 ## Highlights
 
