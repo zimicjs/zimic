@@ -18,7 +18,7 @@ slug: /fetch
 
 - **Defaults, listeners, and errors ready to log**
 
-  Set a base URL and headers once, and refresh tokens or retry requests in [`fetch.onRequest`](/docs/zimic-fetch/api/2-fetch.md#fetchonrequest) and [`fetch.onResponse`](/docs/zimic-fetch/api/2-fetch.md#fetchonresponse). When a request fails, throw [`response.error`](/docs/zimic-fetch/api/4-fetch-response.md#responseerror). It carries the request and the response, and [`toObject()`](/docs/zimic-fetch/api/5-fetch-response-error.md#errortoobject) gives your logs the URL, method, status, headers, and bodies, with no custom error class to write.
+  Set a base URL and headers once, and refresh tokens or retry requests in [`fetch.onRequest`](/docs/zimic-fetch/api/2-fetch.md#fetchonrequest) and [`fetch.onResponse`](/docs/zimic-fetch/api/2-fetch.md#fetchonresponse). When a request fails, throw [`response.error`](/docs/zimic-fetch/api/4-fetch-response.md#responseerror). It carries the request and the response, and [`toObject()`](/docs/zimic-fetch/api/5-fetch-response-error.md#errortoobject) gives your logs the URL, method, status, headers, and bodies.
 
 - **The fetch you know**
 
