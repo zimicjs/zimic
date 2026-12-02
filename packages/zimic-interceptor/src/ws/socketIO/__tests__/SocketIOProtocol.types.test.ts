@@ -5,6 +5,7 @@ import { describe, expectTypeOf, it } from 'vitest';
 
 import { createHttpInterceptor } from '@/http';
 import { createWebSocketInterceptor } from '@/ws/interceptor/factory';
+import type { WebSocketInterceptorClient } from '@/ws/interceptor/types/messages';
 import type { WebSocketInterceptorProtocol } from '@/ws/interceptor/types/protocol';
 
 import { createSocketIOProtocol } from '../factory';
@@ -208,6 +209,43 @@ describe('SocketIOProtocol > Types', () => {
 
       interceptor.connection().effect((client) => {
         expectTypeOf(client.auth).toEqualTypeOf<{ token: string }>();
+      });
+    }
+
+    expectTypeOf(declareHandler).toBeFunction();
+  });
+
+  it('should type connection request auth from the schema', () => {
+    function declareHandler() {
+      const interceptor = createWebSocketInterceptor<
+        SocketIOSchema<ServerToClientEvents, ClientToServerEvents, { token: string }>
+      >({
+        baseURL: 'ws://localhost:3000/socket.io',
+        protocol: createSocketIOProtocol(),
+      });
+
+      interceptor.connection().effect((_client, request) => {
+        expectTypeOf(request.auth).toEqualTypeOf<{ token: string }>();
+      });
+    }
+
+    expectTypeOf(declareHandler).toBeFunction();
+  });
+
+  it('should type clients as assignable to schema-erased clients', () => {
+    function declareHandler() {
+      const interceptor = createWebSocketInterceptor<
+        SocketIOSchema<ServerToClientEvents, ClientToServerEvents, { token: string }>
+      >({
+        baseURL: 'ws://localhost:3000/socket.io',
+        protocol: createSocketIOProtocol(),
+      });
+
+      interceptor.connection().effect((client) => {
+        // Clients erase their schema as `any`. The default `WebSocketSchema` is not a supertype of typed schemas,
+        // because clients receive and send messages of their schema.
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        expectTypeOf(client).toExtend<WebSocketInterceptorClient<any>>();
       });
     }
 
