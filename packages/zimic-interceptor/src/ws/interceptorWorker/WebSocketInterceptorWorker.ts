@@ -7,6 +7,7 @@ import { removeArrayElement } from '@/utils/arrays';
 import { isClientSide } from '@/utils/environment';
 import { createPathMatchingURL, parsePathParams } from '@/utils/urls';
 
+import type { WebSocketConnectionHandshake } from '../connectionHandler/staticRestrictions';
 import type {
   AnyWebSocketConnectionHandlerImplementation,
   WebSocketConnectionHandlerConnectionMatch,
@@ -87,9 +88,7 @@ export type WebSocketConnectionHandling =
 
 const UNHANDLED_CONNECTION_HANDLING: WebSocketConnectionHandling = Object.freeze({ action: 'accept' });
 
-// Only protocols such as Socket.IO authenticate clients, so plain WebSocket handshakes have no `auth`.
-type UnparsedWebSocketConnectionHandshake = Pick<WebSocketInterceptorConnectionRequest, 'url' | 'protocols'> &
-  Partial<Pick<WebSocketInterceptorProtocolClientOptions<unknown>, 'auth'>>;
+type UnparsedWebSocketConnectionHandshake = Omit<WebSocketConnectionHandshake, 'searchParams'> & { url: string };
 
 abstract class WebSocketInterceptorWorker {
   platform: WebSocketInterceptorPlatform | null = null;

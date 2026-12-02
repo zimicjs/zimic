@@ -8,6 +8,7 @@ import {
   WebSocketInterceptorConnectionRequest,
   WebSocketInterceptorConnectionSearchParamsSchema,
 } from '@/ws/interceptor/types/messages';
+import { WebSocketInterceptorProtocolClientOptions } from '@/ws/interceptor/types/protocol';
 
 type PartialHttpSearchParamsOrSchema<Schema extends HttpSearchParamsSchema.Loose> = IfNever<
   Schema,
@@ -69,7 +70,9 @@ export interface WebSocketConnectionHandlerRestrictionDiff<Value> {
 export interface WebSocketConnectionHandlerStaticRestrictionDiffs {
   searchParams?: WebSocketConnectionHandlerRestrictionDiff<HttpSearchParams>;
   protocols?: WebSocketConnectionHandlerRestrictionDiff<readonly string[]>;
-  auth?: WebSocketConnectionHandlerRestrictionDiff<Record<string, unknown> | undefined>;
+  auth?: WebSocketConnectionHandlerRestrictionDiff<
+    WebSocketInterceptorProtocolClientOptions<unknown>['auth'] | undefined
+  >;
 }
 
 export interface WebSocketConnectionHandlerRestrictionDiffs extends WebSocketConnectionHandlerStaticRestrictionDiffs {
