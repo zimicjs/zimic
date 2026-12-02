@@ -52,9 +52,9 @@ function HomePage() {
         </div>
 
         <HomeSection
-          title="Describe, call, and intercept your API"
+          title="Your API, end to end"
           titleId="packages"
-          description="Each API gets one schema, shared by its clients, servers, and interceptors. Pick the packages your project needs."
+          description="Declare each HTTP or WebSocket API in a schema, then use it to type clients, servers, and interceptors. Pick the packages your project needs."
           className="mx-auto max-w-6xl pb-0"
         >
           <Tabs className="justify-center">
