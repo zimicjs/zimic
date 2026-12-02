@@ -80,11 +80,7 @@ export type WebSocketMessageHandlerRestrictionOptionsArguments<
     ? []
     : [options?: WebSocketMessageHandlerStaticRestrictionOptions];
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlerfrom `handler.from()` API reference}
- */
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlerfrom `handler.from()` API reference} */
 export type WebSocketMessageHandlerSenderRestriction<
   Schema extends WebSocketSchema = WebSocketSchema,
   Path extends string = string,
