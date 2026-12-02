@@ -82,7 +82,7 @@ Intercept the same endpoint in tests with [`@zimic/interceptor`](https://zimic.d
 
 - **Native APIs**
 
-  Where a web API exists, Zimic follows it. Names and behavior stay the same, so what you know carries over.
+  Where a web API exists, Zimic follows it, with documented exceptions, so what you know carries over.
 
 - **Always in sync**
 
