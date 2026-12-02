@@ -95,9 +95,7 @@ test('lists users', async () => {
 `;
 
 export const webSocketInterceptor = `
-import {
-  createWebSocketInterceptor,
-} from '@zimic/interceptor/experimental/ws';
+import { createWebSocketInterceptor } from '@zimic/interceptor/experimental/ws';
 import type { Schema } from './chat';
 
 const interceptor = createWebSocketInterceptor<Schema>({
