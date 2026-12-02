@@ -35,7 +35,7 @@ const httpPackage: PackageInfo = {
   description: (
     <>
       Declare the paths, methods, parameters, and responses of an API in an {httpSchemaLink}. Your editor autocompletes
-      every request, and the TypeScript checks every response.
+      every request, and TypeScript checks every response.
     </>
   ),
   features: [
@@ -77,11 +77,11 @@ const fetchPackage: PackageInfo = {
   id: 'fetch',
   name: '@zimic/fetch',
   href: '/docs/fetch',
-  summary: 'A typed fetch for your API',
+  summary: 'Call your API with a typed fetch',
   description: (
     <>
-      <CodeLink href="/docs/fetch/api/create-fetch">createFetch</CodeLink> turns your {httpSchemaLink} into a client
-      with the same API as the native <code>fetch</code>.
+      <CodeLink href="/docs/fetch/api/create-fetch">createFetch</CodeLink> turns your {httpSchemaLink} into a client you
+      call like the native <code>fetch</code>.
     </>
   ),
   features: [
@@ -126,12 +126,9 @@ const webSocketPackage: PackageInfo = {
   name: '@zimic/ws',
   isExperimental: true,
   href: '/docs/ws',
-  summary: 'Typed WebSockets, for clients and servers',
+  summary: 'Type every WebSocket message',
   description: (
-    <>
-      Declare the messages of each path in a {webSocketSchemaLink}. The compiler then checks every message you send or
-      receive.
-    </>
+    <>Declare your messages in a {webSocketSchemaLink}. TypeScript then checks every message you send or receive.</>
   ),
   features: [
     {
@@ -172,7 +169,7 @@ const interceptorPackage: PackageInfo = {
   id: 'interceptor',
   name: '@zimic/interceptor',
   href: '/docs/interceptor',
-  summary: 'Mock your API with the same types as your client',
+  summary: 'Mock your API with its own types',
   description: (
     <>
       Reuse the {httpSchemaLink} from <CodeLink href="/docs/http">@zimic/http</CodeLink> or the {webSocketSchemaLink}{' '}
@@ -183,7 +180,7 @@ const interceptorPackage: PackageInfo = {
   features: [
     {
       title: 'Typed mocks',
-      description: 'A mock with the wrong path, parameters, body, or message does not compile.',
+      description: 'TypeScript flags a mock with the wrong path, parameters, body, or message.',
     },
     {
       title: 'Network-level interception',
