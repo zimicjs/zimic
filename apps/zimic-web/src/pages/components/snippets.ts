@@ -51,17 +51,14 @@ export const webSocketClient = `
 import { WebSocketClient, WebSocketSchema } from '@zimic/ws';
 
 export type Schema = WebSocketSchema<{
-  '/chat': {
+  '/': {
     message:
       | { type: 'message'; data: { text: string } }
       | { type: 'typing' };
   };
 }>;
 
-const client = new WebSocketClient<Schema>(
-  'ws://localhost:3000/chat',
-);
-
+const client = new WebSocketClient<Schema>('ws://localhost:3000');
 await client.open();
 
 client.addEventListener('message', (event) => {
@@ -71,10 +68,7 @@ client.addEventListener('message', (event) => {
 });
 
 client.send(
-  JSON.stringify({
-    type: 'message',
-    data: { text: 'Hello!' },
-  }),
+  JSON.stringify({ type: 'message', data: { text: 'Hello!' } }),
 );
 `;
 
@@ -93,8 +87,7 @@ afterAll(() => interceptor.stop());
 
 test('searches users', async () => {
   // highlight-start
-  interceptor
-    .get('/users')
+  interceptor.get('/users')
     .with({ searchParams: { query: 'u' } })
     .respond({ status: 200, body: [{ username: 'me' }] })
     .times(1);
@@ -121,20 +114,22 @@ afterAll(() => interceptor.stop());
 
 test('answers with typing', async () => {
   // highlight-start
-  interceptor
-    .message('/chat')
+  interceptor.message()
     .with({ type: 'message' })
     .respond({ type: 'typing' })
     .times(1);
   // highlight-end
 
-  const client = new WebSocketClient<Schema>('ws://localhost:3000/chat');
+  const client = new WebSocketClient<Schema>('ws://localhost:3000');
   await client.open();
 
   client.addEventListener('message', (event) => {
-    console.log(JSON.parse(event.data)); // { type: 'typing' }
+    const message = JSON.parse(event.data);
+    console.log(message); // { type: 'typing' }
   });
-
-  client.send(JSON.stringify({ type: 'message', data: { text: 'Hi!' } }));
+  
+  client.send(
+    JSON.stringify({ type: 'message', data: { text: 'Hello!' } }),
+  );
 });
 `;
