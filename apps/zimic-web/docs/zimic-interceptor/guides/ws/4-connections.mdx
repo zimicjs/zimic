@@ -51,7 +51,7 @@ Use [`handler.effect()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-h
 
 ```ts
 interceptor
-  .connection('/')
+  .connection()
   // highlight-start
   .effect((client) => {
     client.send({ type: 'presence', data: { online: true } });
@@ -65,7 +65,7 @@ interceptor
 
 ```ts
 await interceptor
-  .connection('/')
+  .connection()
   // highlight-start
   .effect((client) => {
     client.send({ type: 'presence', data: { online: true } });
@@ -102,7 +102,7 @@ type Schema = WebSocketSchema<{
 
 ```ts
 interceptor
-  .connection('/')
+  .connection()
   .with({ searchParams: { token: 'invalid' } })
   // highlight-next-line
   .respond({ action: 'reject' })
@@ -115,7 +115,7 @@ interceptor
 
 ```ts
 await interceptor
-  .connection('/')
+  .connection()
   .with({ searchParams: { token: 'invalid' } })
   // highlight-next-line
   .respond({ action: 'reject' })
@@ -140,7 +140,7 @@ To restrict a message handler to the messages of a specific client, use [`handle
 const [client] = interceptor.clients;
 
 interceptor
-  .message('/')
+  .message()
   // highlight-next-line
   .from(client)
   .with({ type: 'typing' })
@@ -155,7 +155,7 @@ interceptor
 const [client] = interceptor.clients;
 
 await interceptor
-  .message('/')
+  .message()
   // highlight-next-line
   .from(client)
   .with({ type: 'typing' })
@@ -185,11 +185,11 @@ A common use is to test how your application reconnects. In the following exampl
 ```ts
 test('reconnects after the server closes the connection', () => {
   // Accepts the reconnection
-  interceptor.connection('/').times(1);
+  interceptor.connection().times(1);
 
   // Closes the first connection
   interceptor
-    .connection('/')
+    .connection()
     .effect((client) => {
       // highlight-next-line
       client.close(4000, 'Server restarting.');
@@ -207,11 +207,11 @@ test('reconnects after the server closes the connection', () => {
 ```ts
 test('reconnects after the server closes the connection', async () => {
   // Accepts the reconnection
-  await interceptor.connection('/').times(1);
+  await interceptor.connection().times(1);
 
   // Closes the first connection
   await interceptor
-    .connection('/')
+    .connection()
     .effect((client) => {
       // highlight-next-line
       client.close(4000, 'Server restarting.');

@@ -59,7 +59,7 @@ To create static restrictions for messages, first declare the client messages in
 
 ```ts
 interceptor
-  .message('/')
+  .message()
   // highlight-next-line
   .with({ type: 'message' })
   .respond({ type: 'presence', data: { online: true } });
@@ -71,7 +71,7 @@ interceptor
 
 ```ts
 await interceptor
-  .message('/')
+  .message()
   // highlight-next-line
   .with({ type: 'message' })
   .respond({ type: 'presence', data: { online: true } });
@@ -91,7 +91,7 @@ To restrict connections by their search params, declare the connection search pa
 
 ```ts
 interceptor
-  .connection('/')
+  .connection()
   .with({
     // highlight-next-line
     searchParams: { token: 'invalid' },
@@ -105,7 +105,7 @@ interceptor
 
 ```ts
 await interceptor
-  .connection('/')
+  .connection()
   .with({
     // highlight-next-line
     searchParams: { token: 'invalid' },
@@ -125,7 +125,7 @@ Similarly, declare the connection subprotocols in your [schema](/docs/zimic-ws/g
 
 ```ts
 interceptor
-  .connection('/')
+  .connection()
   .with({
     // highlight-next-line
     protocols: ['chat'],
@@ -141,7 +141,7 @@ interceptor
 
 ```ts
 await interceptor
-  .connection('/')
+  .connection()
   .with({
     // highlight-next-line
     protocols: ['chat'],
@@ -163,7 +163,7 @@ Computed restrictions support more complex or dynamic conditions. They are defin
 
 ```ts
 interceptor
-  .message('/')
+  .message()
   .with((message) => {
     // Expect the message to be a non-empty chat message
     // highlight-next-line
@@ -172,7 +172,7 @@ interceptor
   .respond({ type: 'presence', data: { online: true } });
 
 interceptor
-  .connection('/')
+  .connection()
   .with((request) => {
     // Expect the token to start with 'expired-'
     // highlight-next-line
@@ -187,7 +187,7 @@ interceptor
 
 ```ts
 await interceptor
-  .message('/')
+  .message()
   .with((message) => {
     // Expect the message to be a non-empty chat message
     // highlight-next-line
@@ -196,7 +196,7 @@ await interceptor
   .respond({ type: 'presence', data: { online: true } });
 
 await interceptor
-  .connection('/')
+  .connection()
   .with((request) => {
     // Expect the token to start with 'expired-'
     // highlight-next-line
@@ -219,7 +219,7 @@ A restriction acts as a self-contained condition and can be combined in a single
 
 ```ts
 interceptor
-  .connection('/')
+  .connection()
   .with({
     // highlight-start
     searchParams: { token: 'invalid' },
@@ -239,7 +239,7 @@ interceptor
 
 ```ts
 await interceptor
-  .connection('/')
+  .connection()
   .with({
     // highlight-start
     searchParams: { token: 'invalid' },
@@ -269,7 +269,7 @@ In message handlers, `exact` is an option passed as the second argument of [`han
 
 ```ts
 interceptor
-  .message('/')
+  .message()
   .with(
     { type: 'message', data: { text: 'Hello!' } },
     // highlight-next-line
@@ -284,7 +284,7 @@ interceptor
 
 ```ts
 await interceptor
-  .message('/')
+  .message()
   .with(
     { type: 'message', data: { text: 'Hello!' } },
     // highlight-next-line
@@ -303,7 +303,7 @@ In connection handlers, `exact` is a property of the restriction in [`handler.wi
 
 ```ts
 interceptor
-  .connection('/')
+  .connection()
   .with({
     // highlight-next-line
     protocols: ['chat', 'json'],
@@ -318,7 +318,7 @@ interceptor
 
 ```ts
 await interceptor
-  .connection('/')
+  .connection()
   .with({
     // highlight-next-line
     protocols: ['chat', 'json'],
@@ -341,14 +341,14 @@ If the application sends more messages than expected, they may be handled by the
 
 ```ts
 interceptor
-  .message('/')
+  .message()
   .with({ type: 'message' })
   .respond({ type: 'presence', data: { online: true } })
   // highlight-next-line
   .times(1, 3); // Expect from one to three messages
 
 // highlight-next-line
-interceptor.connection('/').times(1); // Expect exactly one connection
+interceptor.connection().times(1); // Expect exactly one connection
 ```
 
   </TabItem>
@@ -357,14 +357,14 @@ interceptor.connection('/').times(1); // Expect exactly one connection
 
 ```ts
 await interceptor
-  .message('/')
+  .message()
   .with({ type: 'message' })
   .respond({ type: 'presence', data: { online: true } })
   // highlight-next-line
   .times(1, 3); // Expect from one to three messages
 
 // highlight-next-line
-await interceptor.connection('/').times(1); // Expect exactly one connection
+await interceptor.connection().times(1); // Expect exactly one connection
 ```
 
   </TabItem>
@@ -377,7 +377,7 @@ await interceptor.connection('/').times(1); // Expect exactly one connection
 
 ```ts
 const handler = interceptor
-  .message('/')
+  .message()
   .with({ type: 'message' })
   .respond({ type: 'presence', data: { online: true } })
   .times(1);
@@ -394,7 +394,7 @@ handler.checkTimes();
 
 ```ts
 const handler = await interceptor
-  .message('/')
+  .message()
   .with({ type: 'message' })
   .respond({ type: 'presence', data: { online: true } })
   .times(1);
@@ -444,7 +444,7 @@ Read [`handler.messages`](/docs/zimic-interceptor/api/ws/3-websocket-message-han
   <TabItem value="local" label="Local interceptor">
 
 ```ts
-const handler = interceptor.message('/').with({ type: 'message' }).times(2);
+const handler = interceptor.message().with({ type: 'message' }).times(2);
 
 // Run the application, which sends the message again after reconnecting...
 
@@ -459,7 +459,7 @@ expect(resentMessage.data).toEqual(message.data);
   <TabItem value="remote" label="Remote interceptor">
 
 ```ts
-const handler = await interceptor.message('/').with({ type: 'message' }).times(2);
+const handler = await interceptor.message().with({ type: 'message' }).times(2);
 
 // Run the application, which sends the message again after reconnecting...
 

@@ -29,6 +29,9 @@ type ChatMessage =
 
 type Schema = WebSocketSchema<{
   '/': {
+    connection: {
+      searchParams: { room: string };
+    };
     message: ChatMessage;
   };
 }>;
@@ -42,14 +45,14 @@ If you are using a remote interceptor, `await` the handler before opening client
 
 ```ts
 // Instead of awaiting each operation separately:
-const handler = interceptor.message('/');
+const handler = interceptor.message();
 await handler.with({ type: 'message' });
 await handler.respond({ type: 'presence', data: { online: true } });
 await handler.times(1);
 
 // You can await the handler once:
 const handler = await interceptor
-  .message('/')
+  .message()
   .with({ type: 'message' })
   .respond({ type: 'presence', data: { online: true } })
   .times(1);
@@ -139,13 +142,13 @@ await handler.with((message, context) => matchesMessage);
 // Matches any message with type 'message',
 // such as { type: 'message', data: { text: 'hello' } }
 interceptor
-  .message('/')
+  .message()
   .with({ type: 'message' })
   .respond({ type: 'presence', data: { online: true } });
 
 // Matches only { type: 'message', data: { text: 'hello' } }
 interceptor
-  .message('/')
+  .message()
   .with({ type: 'message', data: { text: 'hello' } }, { exact: true })
   .respond({ type: 'presence', data: { online: true } });
 ```
@@ -158,13 +161,13 @@ interceptor
 // Matches any message with type 'message',
 // such as { type: 'message', data: { text: 'hello' } }
 await interceptor
-  .message('/')
+  .message()
   .with({ type: 'message' })
   .respond({ type: 'presence', data: { online: true } });
 
 // Matches only { type: 'message', data: { text: 'hello' } }
 await interceptor
-  .message('/')
+  .message()
   .with({ type: 'message', data: { text: 'hello' } }, { exact: true })
   .respond({ type: 'presence', data: { online: true } });
 ```
@@ -221,7 +224,7 @@ await handler.from({ searchParams, protocols, exact });
 ```ts
 // Matches only messages from clients connected with ?room=general
 interceptor
-  .message('/rooms/:roomId')
+  .message()
   .from({ searchParams: { room: 'general' } })
   .respond({ type: 'presence', data: { online: true } });
 ```
@@ -233,7 +236,7 @@ interceptor
 ```ts
 // Matches only messages from clients connected with ?room=general
 await interceptor
-  .message('/rooms/:roomId')
+  .message()
   .from({ searchParams: { room: 'general' } })
   .respond({ type: 'presence', data: { online: true } });
 ```
