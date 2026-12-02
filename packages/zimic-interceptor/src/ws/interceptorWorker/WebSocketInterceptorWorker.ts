@@ -88,7 +88,7 @@ export type WebSocketConnectionHandling =
 const UNHANDLED_CONNECTION_HANDLING: WebSocketConnectionHandling = Object.freeze({ action: 'accept' });
 
 // Only protocols such as Socket.IO authenticate clients, so plain WebSocket handshakes have no `auth`.
-type WebSocketConnectionHandshake = Pick<WebSocketInterceptorConnectionRequest, 'url' | 'protocols'> &
+type UnparsedWebSocketConnectionHandshake = Pick<WebSocketInterceptorConnectionRequest, 'url' | 'protocols'> &
   Partial<Pick<WebSocketInterceptorProtocolClientOptions<unknown>, 'auth'>>;
 
 abstract class WebSocketInterceptorWorker {
@@ -220,7 +220,7 @@ abstract class WebSocketInterceptorWorker {
   // created to the first, and the first match decides the handshake. The connection is accepted if no handler handles
   // it. Interceptors that let the connection go while it is decided no longer hold it, as reported by `isHolding`.
   protected async handleConnectionWithHandlers(
-    connection: WebSocketConnectionHandshake,
+    connection: UnparsedWebSocketConnectionHandshake,
     isHolding: (interceptor: AnyWebSocketInterceptorImplementation) => boolean,
   ): Promise<WebSocketConnectionHandling> {
     const connectionURL = createPathMatchingURL(connection.url);
@@ -293,7 +293,7 @@ abstract class WebSocketInterceptorWorker {
   }
 
   private parseConnectionRequest(
-    connection: WebSocketConnectionHandshake,
+    connection: UnparsedWebSocketConnectionHandshake,
     connectionURL: string,
     handler: WebSocketConnectionHandler,
   ): WebSocketInterceptorConnectionRequest {
