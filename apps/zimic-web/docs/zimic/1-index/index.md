@@ -100,7 +100,7 @@ TypeScript checks every request made with the schema, including paths and parame
 
 - ⚙️ **HTTP and WebSocket**
 
-  Declare a schema and get typed clients and interceptors for requests and messages alike. Learn one protocol, know both.
+  Declare a schema and get typed clients and interceptors for requests and messages alike, following the same patterns.
 
 - 📦 **Native APIs**
 

@@ -87,7 +87,7 @@ function HomePage() {
             />
             <FeatureCard
               title="HTTP and WebSocket"
-              description="Declare a schema and get typed clients and interceptors for requests and messages alike. Learn one protocol, know both."
+              description="Declare a schema and get typed clients and interceptors for requests and messages alike, following the same patterns."
               icon={<CogIcon aria-hidden="true" />}
             />
             <FeatureCard

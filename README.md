@@ -78,7 +78,7 @@ Intercept the same endpoint in tests with [`@zimic/interceptor`](https://zimic.d
 
 - ⚙️ **HTTP and WebSocket**
 
-  Declare a schema and get typed clients and interceptors for requests and messages alike. Learn one protocol, know both.
+  Declare a schema and get typed clients and interceptors for requests and messages alike, following the same patterns.
 
 - 📦 **Native APIs**
 
