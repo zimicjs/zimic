@@ -329,7 +329,11 @@ class SocketIOEngine {
   }
 
   private sendSocketPacket(session: SocketIOEngineSession, packet: Packet) {
-    for (const frame of encodeSocketIOPacket(this.encoder, packet)) {
+    this.sendSocketFrames(session, encodeSocketIOPacket(this.encoder, packet));
+  }
+
+  private sendSocketFrames(session: SocketIOEngineSession, frames: WebSocketInterceptorProtocolFrame[]) {
+    for (const frame of frames) {
       session.transport.send(frame);
     }
   }
@@ -520,12 +524,19 @@ class SocketIOEngine {
   // A rejected socket waits for its namespace connection until it receives a reply, so an error that cannot be sent is
   // replaced by the default one.
   private sendConnectErrorPacket(protocol: AnySocketIOProtocol, session: SocketIOEngineSession, error: unknown) {
+    let frames: WebSocketInterceptorProtocolFrame[];
+
     try {
-      this.sendSocketPacket(session, createConnectErrorPacket(protocol.namespace, createConnectErrorData(error)));
+      const packet = createConnectErrorPacket(protocol.namespace, createConnectErrorData(error));
+      frames = encodeSocketIOPacket(this.encoder, packet);
     } catch (connectErrorDataError) {
       console.error(connectErrorDataError);
-      this.sendSocketPacket(session, createConnectErrorPacket(protocol.namespace, DEFAULT_CONNECT_ERROR_DATA));
+
+      const defaultPacket = createConnectErrorPacket(protocol.namespace, DEFAULT_CONNECT_ERROR_DATA);
+      frames = encodeSocketIOPacket(this.encoder, defaultPacket);
     }
+
+    this.sendSocketFrames(session, frames);
   }
 
   // An accepted client joins the session when its interceptor lists it, before connection effects run.

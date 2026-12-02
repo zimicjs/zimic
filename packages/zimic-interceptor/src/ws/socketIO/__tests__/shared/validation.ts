@@ -408,7 +408,7 @@ export function declareValidationSocketIOProtocolTests(options: SharedSocketIOPr
         { errorDescription: 'message that is not a string', error: { message: 1 } },
         { errorDescription: 'data that cannot be encoded', error: { message: 'Token has expired', data: 1n } },
       ])(
-        'should fail with the default connect_error the sockets rejected with an error with $errorDescription',
+        'should fail with connect_error of the default error the sockets whose connection handler rejects them with an error with $errorDescription',
         async ({ error }) => {
           await usingIgnoredConsole(['error'], async () => {
             await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
