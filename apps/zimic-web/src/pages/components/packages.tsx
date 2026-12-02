@@ -169,7 +169,7 @@ const interceptorPackage: PackageInfo = {
   id: 'interceptor',
   name: '@zimic/interceptor',
   href: '/docs/interceptor',
-  summary: 'Mock your API with its own types',
+  summary: 'Mock your API with its schema',
   description: (
     <>
       Reuse the {httpSchemaLink} from <CodeLink href="/docs/http">@zimic/http</CodeLink> or the {webSocketSchemaLink}{' '}
