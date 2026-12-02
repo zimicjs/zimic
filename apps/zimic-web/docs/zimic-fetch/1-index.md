@@ -6,21 +6,29 @@ slug: /fetch
 
 # Introduction
 
-`@zimic/fetch` is a minimal and type-safe `fetch`-like API client.
+`@zimic/fetch` is a type-safe API client built on the native `fetch`.
+
+[`createFetch`](/docs/zimic-fetch/api/1-create-fetch.md) takes your [`@zimic/http` schema](/docs/zimic-http/guides/1-schemas.md) and a base URL, and returns a `fetch` typed by that schema, so every request and response matches your API.
 
 ## Highlights
 
-- :zap: **Type-safe `fetch`**
+- **Typed requests and responses**
 
-  Use your [`@zimic/http` schema](/docs/zimic-http/guides/1-schemas.md) to create a type-safe [`fetch`-like](https://developer.mozilla.org/docs/Web/API/Fetch_API) API client and have your requests and responses fully typed by default.
+  Paths autocomplete, and path params, search params, headers, and bodies are checked against your [`@zimic/http` schema](/docs/zimic-http/guides/1-schemas.md). Each response is typed by its status code, so checking `response.status` narrows the body.
 
-- :sparkles: **Zero dependencies**
+- **Defaults, listeners, and errors easy to log**
 
-  `@zimic/fetch` has no external dependencies, making it a lightweight and fast alternative to other HTTP clients.
+  Set a base URL and headers once, and refresh tokens or retry requests in [`fetch.onRequest`](/docs/zimic-fetch/api/2-fetch.md#fetchonrequest) and [`fetch.onResponse`](/docs/zimic-fetch/api/2-fetch.md#fetchonresponse). When a request fails, throw [`response.error`](/docs/zimic-fetch/api/4-fetch-response.md#responseerror). It carries the request and the response, and [`toObject()`](/docs/zimic-fetch/api/5-fetch-response-error.md#errortoobject) gives your logs the URL, method, status, headers, and bodies.
 
-- :muscle: **Developer experience**
+- **The fetch you know**
 
-  Define default options to apply to your requests, such as a base URL, headers, search parameters, and more. Inspect and modify requests and responses using [`onRequest`](/docs/zimic-fetch/api/2-fetch.md#fetchonrequest) and [`onResponse`](/docs/zimic-fetch/api/2-fetch.md#fetchonresponse) listeners.
+  [`createFetch`](/docs/zimic-fetch/api/1-create-fetch.md) returns a `fetch` you call like the native one. Its requests and responses are native too, so they work with any code that expects the [Fetch API](https://developer.mozilla.org/docs/Web/API/Fetch_API).
+
+## When to use
+
+- You already use `fetch` and want type safety without adopting a larger HTTP client.
+- You need shared defaults, authentication, or retries across your requests.
+- You want to [test your client](/docs/zimic-fetch/guides/7-testing.md) with [`@zimic/interceptor`](/docs/zimic-interceptor/1-index.md), typed by the same schema.
 
 **Learn more**:
 

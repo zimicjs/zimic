@@ -1,16 +1,16 @@
 {
   "name": "@zimic/http",
-  "description": "Next-gen TypeScript-first HTTP utilities",
+  "description": "HTTP APIs described as TypeScript schemas",
   "keywords": [
     "zimic",
     "typescript",
     "types",
     "typegen",
-    "validation",
+    "openapi",
+    "schema",
     "inference",
     "http",
-    "api",
-    "static"
+    "api"
   ],
   "version": "1.5.1-canary.0",
   "homepage": "https://zimic.dev/docs/http",

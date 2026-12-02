@@ -1,11 +1,13 @@
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import Layout from '@theme/Layout';
+import TabItem from '@theme/TabItem';
+import Tabs from '@theme/Tabs';
 
 import ZimicLogo from '@@/public/images/logo.svg';
 
 import Button from '@/components/common/Button';
-import ChecklistIcon from '@/components/icons/ChecklistIcon';
 import CogIcon from '@/components/icons/CogIcon';
+import GlobeIcon from '@/components/icons/GlobeIcon';
 import HeartIcon from '@/components/icons/HeartIcon';
 import HighVoltageIcon from '@/components/icons/HighVoltageIcon';
 import OpenPackageIcon from '@/components/icons/OpenPackageIcon';
@@ -14,7 +16,8 @@ import FeatureCard from './components/FeatureCard';
 import GetStartedLink from './components/GetStartedLink';
 import GradientBackground from './components/GradientBackground';
 import HomeSection from './components/HomeSection';
-import ProjectCard from './components/ProjectCard';
+import PackagePanel from './components/PackagePanel';
+import { packages } from './components/packages';
 import SponsorsImage from './components/SponsorsImage';
 
 const GITHUB_SPONSORS_URL = 'https://github.com/sponsors/zimicjs';
@@ -48,57 +51,58 @@ function HomePage() {
           <GetStartedLink arrow />
         </div>
 
-        <div className="mx-auto grid w-full max-w-4xl grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] gap-6 px-12">
-          <ProjectCard
-            href="/docs/http"
-            title="@zimic/http"
-            description="TypeScript-first HTTP schemas and utilities"
-          />
-
-          <ProjectCard href="/docs/fetch" title="@zimic/fetch" description="Typed fetch-like API client" />
-
-          <ProjectCard
-            href="/docs/interceptor"
-            title="@zimic/interceptor"
-            description="Type-safe HTTP intercepting and mocking"
-          />
-        </div>
+        <HomeSection
+          title="Your API, end to end"
+          titleId="packages"
+          description="Declare each HTTP or WebSocket API in a schema, then use it to type clients, WebSocket servers, and interceptors. Pick the packages your project needs."
+          className="mx-auto max-w-6xl pb-0"
+        >
+          <Tabs className="justify-center">
+            {packages.map((packageInfo) => (
+              <TabItem key={packageInfo.id} value={packageInfo.id} label={packageInfo.name}>
+                <div className="pt-8">
+                  <PackagePanel package={packageInfo} />
+                </div>
+              </TabItem>
+            ))}
+          </Tabs>
+        </HomeSection>
 
         <HomeSection
-          title="Highlights"
+          title="Why Zimic"
           titleId="highlights"
-          description="Zimic is a collection of type-safe HTTP and WebSocket integration libraries."
+          description="Describe your API once, keep the web platform you know, and let TypeScript check the rest."
           className="mx-auto max-w-[96rem]"
         >
           <div className="grid grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] gap-6">
             <FeatureCard
-              title="TypeScript-First"
-              description="First-class TypeScript support with type generation, inference, validation, and autocompletion."
+              title="Type-safe by design"
+              description="Types come from your schema, not from casts or guesses. Mistakes show up in your editor, and autocomplete fills in the rest."
               icon={<HighVoltageIcon aria-hidden="true" />}
             />
             <FeatureCard
-              title="Lightweight"
-              description="Minimal bundle size and few dependencies, perfect for client and server-side applications."
+              title="HTTP and WebSocket"
+              description="Requests and messages follow the same model. Declare a schema, then type clients, WebSocket servers, and interceptors with it."
               icon={<CogIcon aria-hidden="true" />}
             />
             <FeatureCard
-              title="Developer-Friendly"
-              description="Designed with developer experience in mind from the start, with intuitive APIs and comprehensive documentation."
+              title="Native APIs"
+              description="Where a web API exists, Zimic follows it, so what you know carries over."
               icon={<OpenPackageIcon aria-hidden="true" />}
             />
             <FeatureCard
-              title="Thoroughly Tested"
-              description="Comprehensive test suite and high coverage to ensure reliability and developer confidence."
-              icon={<ChecklistIcon aria-hidden="true" />}
+              title="Always in sync"
+              description="Your schema is the single source of truth. Change it once, and TypeScript shows every place to update."
+              icon={<GlobeIcon aria-hidden="true" />}
             />
           </div>
         </HomeSection>
 
         <HomeSection
-          title="Level up your TypeScript experience"
+          title="Type your first request in minutes"
           titleId="get-started"
-          description="Start building with Zimic today!"
-          className="border-primary-500/10 dark:border-primary-500/20 bg-primary-500/5 dark:bg-primary-500/15 elative mx-auto w-screen overflow-hidden border-t"
+          description="Declare a schema and let TypeScript check the rest."
+          className="border-primary-500/10 dark:border-primary-500/20 bg-primary-500/5 dark:bg-primary-500/15 mx-auto w-screen overflow-hidden border-t"
         >
           <GetStartedLink arrow className="mx-auto -mt-6" />
         </HomeSection>

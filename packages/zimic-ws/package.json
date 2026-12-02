@@ -1,18 +1,17 @@
 {
   "name": "@zimic/ws",
-  "description": "Next-gen TypeScript-first WebSocket client and server",
+  "description": "WebSocket client and server with typed messages",
   "keywords": [
     "zimic",
     "typescript",
     "types",
-    "typegen",
     "realtime",
-    "validation",
     "inference",
     "websocket",
     "ws",
-    "api",
-    "static"
+    "client",
+    "server",
+    "api"
   ],
   "version": "0.2.0-canary.34",
   "homepage": "https://zimic.dev/docs/ws",

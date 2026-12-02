@@ -207,7 +207,7 @@ To start using `@zimic/interceptor`, declare an HTTP schema using [`@zimic/http`
 
 :::tip TIP: <span>OpenAPI Typegen</span>
 
-For APIs with an [OpenAPI documentation](https://www.openapis.org) (e.g. [Swagger](https://swagger.io)), the [`zimic-http typegen` CLI](/docs/zimic-http/guides/2-typegen.mdx) can automatically infer the types and generate the schema for you. This is a great way to keep your schema up to date and save time on manual type definitions.
+For APIs with an [OpenAPI documentation](https://www.openapis.org) (e.g. [Swagger](https://swagger.io)), the [`zimic-http typegen` CLI](/docs/zimic-http/guides/2-typegen.mdx) can automatically infer the types and generate the schema for you. Run it again when the API changes to update the schema.
 
 :::
 
@@ -422,7 +422,7 @@ You can now use the interceptor to handle requests and return mock responses. Al
   <TabItem value="local" label="Local interceptor">
 
 ```ts
-test('example', () => {
+test('example', async () => {
   const users: User[] = [{ username: 'me' }];
 
   // highlight-start
@@ -435,7 +435,10 @@ test('example', () => {
     .times(1);
   // highlight-end
 
-  // Run the application and make requests...
+  const response = await fetch('http://localhost:3000/users', {
+    headers: { authorization: 'Bearer my-token' },
+  });
+  expect(await response.json()).toEqual(users);
 });
 ```
 
@@ -457,7 +460,10 @@ test('example', async () => {
     .times(1);
   // highlight-end
 
-  // Run the application and make requests...
+  const response = await fetch('http://localhost:3000/users', {
+    headers: { authorization: 'Bearer my-token' },
+  });
+  expect(await response.json()).toEqual(users);
 });
 ```
 
@@ -717,7 +723,9 @@ Use [`interceptor.message()`](/docs/zimic-interceptor/api/ws/2-websocket-interce
   <TabItem value="local" label="Local interceptor">
 
 ```ts
-test('example', () => {
+import { WebSocketClient } from '@zimic/ws';
+
+test('example', async () => {
   // highlight-start
   interceptor
     .message('/')
@@ -728,7 +736,17 @@ test('example', () => {
     .times(1);
   // highlight-end
 
-  // Run the application, open connections, and send messages...
+  const client = new WebSocketClient<Schema>('ws://localhost:3000');
+
+  const nextMessage = new Promise<ChatMessage>((resolve) => {
+    client.addEventListener('message', (event) => resolve(JSON.parse(event.data)));
+  });
+
+  await client.open();
+  client.send(JSON.stringify({ type: 'typing', data: { username: 'me' } }));
+
+  expect(await nextMessage).toEqual({ type: 'presence', data: { online: true } });
+  await client.close();
 });
 ```
 
@@ -737,6 +755,8 @@ test('example', () => {
   <TabItem value="remote" label="Remote interceptor">
 
 ```ts
+import { WebSocketClient } from '@zimic/ws';
+
 test('example', async () => {
   // highlight-start
   await interceptor
@@ -748,7 +768,17 @@ test('example', async () => {
     .times(1);
   // highlight-end
 
-  // Run the application, open connections, and send messages...
+  const client = new WebSocketClient<Schema>('ws://localhost:3000');
+
+  const nextMessage = new Promise<ChatMessage>((resolve) => {
+    client.addEventListener('message', (event) => resolve(JSON.parse(event.data)));
+  });
+
+  await client.open();
+  client.send(JSON.stringify({ type: 'typing', data: { username: 'me' } }));
+
+  expect(await nextMessage).toEqual({ type: 'presence', data: { online: true } });
+  await client.close();
 });
 ```
 

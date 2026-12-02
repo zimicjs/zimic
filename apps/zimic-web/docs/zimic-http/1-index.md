@@ -6,21 +6,29 @@ slug: /http
 
 # Introduction
 
-`@zimic/http` is a collection of type-safe utilities to handle HTTP requests and responses, including headers, search params, and form data.
+`@zimic/http` describes your HTTP API as a TypeScript schema, with typed headers, search params, and form data.
+
+Use the [schema](/docs/zimic-http/guides/1-schemas.md) directly in your code, or share it with [`@zimic/fetch`](/docs/zimic-fetch/1-index.md) to make typed requests and with [`@zimic/interceptor`](/docs/zimic-interceptor/1-index.md) to intercept them in tests.
 
 ## Highlights
 
-- :star: **HTTP schemas**
+- **HTTP schemas**
 
-  Declare the structure of your endpoints in an [HTTP schema](/docs/zimic-http/guides/1-schemas.md) and use it to type your HTTP requests and responses.
+  Write the paths, methods, parameters, bodies, and responses by status code of an API by hand, in one [TypeScript type](/docs/zimic-http/guides/1-schemas.md). Your code, [`@zimic/fetch`](/docs/zimic-fetch/1-index.md), and [`@zimic/interceptor`](/docs/zimic-interceptor/1-index.md) use it to type requests and responses.
 
-- :bulb: **Type generation**
+- **Generated from OpenAPI**
 
-  Infer the types from [OpenAPI](https://www.openapis.org/) documentation and generate ready-to-use HTTP schemas with our [typegen CLI](/docs/zimic-http/guides/2-typegen.mdx).
+  Already have an [OpenAPI](https://www.openapis.org) document? Generate the schema from a local file or a URL with [`zimic-http typegen`](/docs/zimic-http/guides/2-typegen.mdx).
 
-- :pushpin: **Type-safe APIs**
+- **Typed headers, search params, and form data**
 
-  Declare typed [`Headers`](/docs/zimic-http/api/2-http-headers.md), [`URLSearchParams`](/docs/zimic-http/api/3-http-search-params.md), and [`FormData`](/docs/zimic-http/api/4-http-form-data.md) objects, fully compatible with their native counterparts.
+  [`HttpHeaders`](/docs/zimic-http/api/2-http-headers.md), [`HttpSearchParams`](/docs/zimic-http/api/3-http-search-params.md), and [`HttpFormData`](/docs/zimic-http/api/4-http-form-data.md) type their entries with the schema and work wherever the native classes do.
+
+## When to use
+
+- You call or implement an HTTP API and want TypeScript to check its paths, parameters, and responses.
+- Your API has an [OpenAPI](https://www.openapis.org) document and you want [types generated](/docs/zimic-http/guides/2-typegen.mdx) from it.
+- You want typed headers, search params, and form data without leaving the native APIs.
 
 **Learn more**:
 

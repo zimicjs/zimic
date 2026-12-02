@@ -39,7 +39,7 @@ const announcementBars = {
 
 const config: Docusaurus.Config = {
   title: 'Zimic',
-  tagline: 'Next-gen TypeScript-first HTTP and WebSocket integrations',
+  tagline: 'TypeScript-first HTTP and WebSocket toolkit',
   favicon: 'images/favicon.ico',
 
   organizationName: 'zimicjs',
@@ -84,11 +84,6 @@ const config: Docusaurus.Config = {
   i18n: {
     defaultLocale: 'en',
     locales: ['en'],
-  },
-
-  customFields: {
-    description:
-      'Zimic is a set of modern, lightweight, TypeScript-first, and thoroughly tested HTTP and WebSocket integration libraries.',
   },
 
   staticDirectories: ['public'],

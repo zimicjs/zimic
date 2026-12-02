@@ -1,20 +1,19 @@
 {
   "name": "@zimic/interceptor",
-  "description": "Next-gen TypeScript-first HTTP and WebSocket intercepting and mocking",
+  "description": "Typed mocks for HTTP requests and WebSocket messages",
   "keywords": [
     "zimic",
     "typescript",
     "types",
-    "typegen",
-    "validation",
     "inference",
     "http",
     "websocket",
     "ws",
     "interceptor",
     "mock",
-    "api",
-    "static"
+    "mocking",
+    "testing",
+    "api"
   ],
   "version": "1.6.0-canary.13",
   "homepage": "https://zimic.dev/docs/interceptor",

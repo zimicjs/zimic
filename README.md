@@ -7,7 +7,7 @@
 </h1>
 
 <p align="center">
-  Next-gen TypeScript-first HTTP and WebSocket integrations
+  TypeScript-first HTTP and WebSocket toolkit
 </p>
 
 <p align="center">
@@ -30,123 +30,167 @@
 
 ---
 
-Zimic is a collection of TypeScript-first HTTP and WebSocket integration libraries.
+Zimic lets you declare an HTTP or WebSocket API once, as a TypeScript schema, and use it to type your requests, messages, and the interceptors in your tests. TypeScript flags code that does not match the schema. Pick the packages your project needs.
+
+## Quick start
+
+```bash
+npm install @zimic/http @zimic/fetch
+```
+
+```ts
+import { HttpSchema } from '@zimic/http';
+import { createFetch } from '@zimic/fetch';
+
+type Schema = HttpSchema<{
+  '/users': {
+    GET: {
+      response: {
+        200: { body: { username: string }[] };
+      };
+    };
+  };
+}>;
+
+const fetch = createFetch<Schema>({ baseURL: 'http://localhost:3000' });
+
+const response = await fetch('/users', { method: 'GET' });
+const users = await response.json(); // { username: string }[]
+```
+
+Intercept the same endpoint in tests with [`@zimic/interceptor`](https://zimic.dev/docs/interceptor/getting-started), or type WebSocket clients and servers with [`@zimic/ws`](https://zimic.dev/docs/ws/getting-started).
+
+## Which package do I need?
+
+| You want to                                       | Install                                |
+| ------------------------------------------------- | -------------------------------------- |
+| Type an HTTP API, by hand or from OpenAPI         | `@zimic/http`                          |
+| Make typed HTTP requests                          | `@zimic/http` and `@zimic/fetch`       |
+| Intercept HTTP requests in tests or development   | `@zimic/http` and `@zimic/interceptor` |
+| Type WebSocket clients and servers (experimental) | `@zimic/ws`                            |
+| Intercept WebSocket messages (experimental)       | `@zimic/ws` and `@zimic/interceptor`   |
 
 ## Highlights
 
-- ⚙️ **TypeScript-first**
+- **Type-safe by design**
 
-  Zimic has **first-class TypeScript support**, providing type safety, inference, validation, and autocompletion out of the box. "Typed by default" is one of the core principles of Zimic.
+  Types come from your schema, not from casts or guesses. Mistakes show up in your editor, and autocomplete fills in the rest.
 
-- ⚡ **Lightweight**
+- **HTTP and WebSocket**
 
-  The Zimic libraries are designed with minimal bundle sizes and few external dependencies in mind, making them perfect for both client and server-side applications.
+  Requests and messages follow the same model. Declare a schema, then type clients, WebSocket servers, and interceptors with it.
 
-- 📦 **Developer friendly**
+- **Native APIs**
 
-  We believe that developer experience is key to building great applications. The Zimic API strives to be as simple and intuitive as possible, and we're always looking for ways to improve it.
+  Where a web API exists, Zimic follows it, so what you know carries over.
 
-- 🧪 **Thoroughly tested**
+- **Always in sync**
 
-  Zimic has a comprehensive test suite and high code coverage. Testing is a main part of our development process, and we take reliability and developer confidence very seriously.
+  Your schema is the single source of truth. Change it once, and TypeScript shows every place to update.
 
 ## Ecosystem
 
 ### `@zimic/http`
 
-Type-safe utilities to handle HTTP requests and responses, including headers, search params, and form data.
+Describe your HTTP API as a TypeScript schema, with typed headers, search params, and form data.
 
-- :star: **HTTP schemas**
+- **HTTP schemas**
 
-  Declare the structure of your endpoints in an [HTTP schema](https://zimic.dev/docs/http/guides/schemas) and use it to type your HTTP requests and responses.
+  Write the paths, methods, parameters, bodies, and responses by status code of an API by hand, in one [TypeScript type](https://zimic.dev/docs/http/guides/schemas). Your code, [`@zimic/fetch`](https://zimic.dev/docs/fetch), and [`@zimic/interceptor`](https://zimic.dev/docs/interceptor) use it to type requests and responses.
 
-- :bulb: **Type generation**
+- **Generated from OpenAPI**
 
-  Infer types from [OpenAPI](https://www.openapis.org) documentation and generate ready-to-use HTTP schemas with our [typegen CLI](https://zimic.dev/docs/http/guides/typegen).
+  Already have an [OpenAPI](https://www.openapis.org) document? Generate the schema from a local file or a URL with [`zimic-http typegen`](https://zimic.dev/docs/http/guides/typegen).
 
-- :pushpin: **Type-safe APIs**
+- **Typed headers, search params, and form data**
 
-  Declare typed [`Headers`](https://zimic.dev/docs/http/api/http-headers), [`URLSearchParams`](https://zimic.dev/docs/http/api/http-search-params), and [`FormData`](https://zimic.dev/docs/http/api/http-form-data) objects, fully compatible with their native counterparts.
+  [`HttpHeaders`](https://zimic.dev/docs/http/api/http-headers), [`HttpSearchParams`](https://zimic.dev/docs/http/api/http-search-params), and [`HttpFormData`](https://zimic.dev/docs/http/api/http-form-data) type their entries with the schema and work wherever the native classes do.
 
 **Learn more**:
 
 - [`@zimic/http` - Introduction](https://zimic.dev/docs/http)
 - [`@zimic/http` - Getting started](https://zimic.dev/docs/http/getting-started)
 - [`@zimic/http` - Guides](https://zimic.dev/docs/http/guides)
+- [`@zimic/http` - API](https://zimic.dev/docs/http/api)
+- [`@zimic/http` - CLI](https://zimic.dev/docs/http/cli)
 
 ### `@zimic/fetch`
 
-A minimal and type-safe `fetch`-like API client.
+A type-safe API client built on the native `fetch`.
 
-- :zap: **Type-safe `fetch`**
+- **Typed requests and responses**
 
-  Use your [`@zimic/http` schema](https://zimic.dev/docs/http/guides/schemas) to create a type-safe [`fetch`-like](https://developer.mozilla.org/docs/Web/API/Fetch_API) API client and have your requests and responses fully typed by default.
+  Paths autocomplete, and path params, search params, headers, and bodies are checked against your [`@zimic/http` schema](https://zimic.dev/docs/http/guides/schemas). Each response is typed by its status code, so checking `response.status` narrows the body.
 
-- :sparkles: **Zero dependencies**
+- **Defaults, listeners, and errors easy to log**
 
-  `@zimic/fetch` has no external dependencies, making it a lightweight and fast alternative to other HTTP clients.
+  Set a base URL and headers once, and refresh tokens or retry requests in [`fetch.onRequest`](https://zimic.dev/docs/fetch/api/fetch#fetchonrequest) and [`fetch.onResponse`](https://zimic.dev/docs/fetch/api/fetch#fetchonresponse). When a request fails, throw [`response.error`](https://zimic.dev/docs/fetch/api/fetch-response#responseerror). It carries the request and the response, and [`toObject()`](https://zimic.dev/docs/fetch/api/fetch-response-error#errortoobject) gives your logs the URL, method, status, headers, and bodies.
 
-- :muscle: **Developer experience**
+- **The fetch you know**
 
-  Define default options to apply to your requests, such as a base URL, headers, search parameters, and more. Inspect and modify requests and responses using [`onRequest`](https://zimic.dev/docs/fetch/api/fetch#fetchonrequest) and [`onResponse`](https://zimic.dev/docs/fetch/api/fetch#fetchonresponse) listeners.
+  [`createFetch`](https://zimic.dev/docs/fetch/api/create-fetch) returns a `fetch` you call like the native one. Its requests and responses are native too, so they work with any code that expects the [Fetch API](https://developer.mozilla.org/docs/Web/API/Fetch_API).
 
 **Learn more**:
 
 - [`@zimic/fetch` - Introduction](https://zimic.dev/docs/fetch)
 - [`@zimic/fetch` - Getting started](https://zimic.dev/docs/fetch/getting-started)
 - [`@zimic/fetch` - Guides](https://zimic.dev/docs/fetch/guides)
+- [`@zimic/fetch` - API](https://zimic.dev/docs/fetch/api)
 
 ### `@zimic/ws`
 
-A minimal and type-safe WebSocket client and server.
+A WebSocket client and server with messages typed by one schema.
 
-- :star: **WebSocket schemas**
+- **Typed messages and connections**
 
-  Declare the messages of your WebSocket connections in a [WebSocket schema](https://zimic.dev/docs/ws/guides/schemas) and use it to type your clients, servers, and messages.
+  A [WebSocket schema](https://zimic.dev/docs/ws/guides/schemas) types every message sent and received, and the paths, search params, and subprotocols of each connection. [`WebSocketClient`](https://zimic.dev/docs/ws/api/websocket-client) and [`WebSocketServer`](https://zimic.dev/docs/ws/api/websocket-server), which attaches to a Node.js HTTP or HTTPS server, share it so both sides agree on every message.
 
-- :zap: **Typed clients**
+- **A client you already know**
 
-  Open typed connections with [`WebSocketClient`](https://zimic.dev/docs/ws/api/websocket-client), a [`WebSocket`-like](https://developer.mozilla.org/docs/Web/API/WebSocket) client.
+  [`WebSocketClient`](https://zimic.dev/docs/ws/api/websocket-client) follows the native [`WebSocket`](https://developer.mozilla.org/docs/Web/API/WebSocket) API, in browsers and Node.js.
 
-- :satellite: **Typed servers**
+- **Awaitable connections**
 
-  Attach a typed [`WebSocketServer`](https://zimic.dev/docs/ws/api/websocket-server) to a Node.js HTTP server.
+  No more wrapping `open` and `close` events in promises. Await [`client.open()`](https://zimic.dev/docs/ws/api/websocket-client#clientopen) and [`client.close()`](https://zimic.dev/docs/ws/api/websocket-client#clientclose), with optional timeouts, and reconnect the same client with its listeners.
 
 **Learn more**:
 
 - [`@zimic/ws` - Introduction](https://zimic.dev/docs/ws)
 - [`@zimic/ws` - Getting started](https://zimic.dev/docs/ws/getting-started)
 - [`@zimic/ws` - Guides](https://zimic.dev/docs/ws/guides)
+- [`@zimic/ws` - API](https://zimic.dev/docs/ws/api)
 
 ### `@zimic/interceptor`
 
-A type-safe interceptor library for handling and mocking HTTP requests in development and testing.
+Intercept the HTTP requests and WebSocket messages of your application and answer them with typed mocks, in tests and development.
 
-- :globe_with_meridians: **HTTP interceptors**
+- **Typed mocks**
 
-  Use your [`@zimic/http` schema](https://zimic.dev/docs/http/guides/schemas) to declare [local](https://zimic.dev/docs/interceptor/guides/http/local-interceptors) and [remote](https://zimic.dev/docs/interceptor/guides/http/remote-interceptors) HTTP interceptors. Mock external services and simulate success, loading, and error states with ease and type safety.
+  Declare [HTTP](https://zimic.dev/docs/interceptor/guides/http/local-interceptors) and [WebSocket](https://zimic.dev/docs/interceptor/guides/ws/local-interceptors) interceptors with your [`@zimic/http`](https://zimic.dev/docs/http/guides/schemas) and [`@zimic/ws`](https://zimic.dev/docs/ws/guides/schemas) schemas. TypeScript flags a mock with the wrong path, parameters, body, or message. WebSocket support is experimental.
 
-- :link: **Network-level interception**
+- **Network-level interception**
 
-  `@zimic/interceptor` combines [MSW](https://github.com/mswjs/msw) and [interceptor servers](https://zimic.dev/docs/interceptor/cli/server) to handle real HTTP requests. From you application's point of view, the mocked responses are indistinguishable from the real ones.
+  Interceptors handle the real requests and messages your application sends, so its code stays unchanged. Local interceptors run in the same process as your application, and remote interceptors use an [interceptor server](https://zimic.dev/docs/interceptor/cli/server) to serve other processes, such as in end-to-end tests.
 
-- :bulb: **Readability**
+- **Declarative assertions**
 
-  `@zimic/interceptor` was designed to encourage clarity and readability in your mocks. Use [declarative assertions](https://zimic.dev/docs/interceptor/guides/http/declarative-assertions) to verify that your application is making the expected requests and test with confidence.
+  Restrict what each handler matches with `handler.with()`, set how many times with `handler.times()`, and let `interceptor.checkTimes()` fail the test when your application sent something else. See the guides for [HTTP](https://zimic.dev/docs/interceptor/guides/http/declarative-assertions) and [WebSocket](https://zimic.dev/docs/interceptor/guides/ws/declarative-assertions).
 
 **Learn more**:
 
 - [`@zimic/interceptor` - Introduction](https://zimic.dev/docs/interceptor)
 - [`@zimic/interceptor` - Getting started](https://zimic.dev/docs/interceptor/getting-started)
 - [`@zimic/interceptor` - Guides](https://zimic.dev/docs/interceptor/guides)
+- [`@zimic/interceptor` - API](https://zimic.dev/docs/interceptor/api)
+- [`@zimic/interceptor` - CLI](https://zimic.dev/docs/interceptor/cli)
 
 > [!TIP]
 >
-> `@zimic/fetch`, `@zimic/ws`, and `@zimic/interceptor` work best together, providing a seamless and type-safe experience for making and mocking HTTP requests and WebSocket connections. With that in mind, it's perfectly possible to use `@zimic/interceptor` with any HTTP or WebSocket client implementation, or `@zimic/fetch` and `@zimic/ws` with any mocking library. See our [`@zimic/fetch` testing guide](https://zimic.dev/docs/fetch/guides/testing#zimicinterceptor) and [WebSocket interceptor testing guide](https://zimic.dev/docs/interceptor/guides/ws/testing) for more information.
+> The packages share schemas, so a `@zimic/fetch` client and an HTTP interceptor use the types of the same `@zimic/http` schema, and a `@zimic/ws` client and a WebSocket interceptor use the same `@zimic/ws` schema. `@zimic/interceptor` intercepts at the network level, so it intercepts requests from any HTTP client and, with remote interceptors, any WebSocket client. `@zimic/fetch` and `@zimic/ws` work with other interception libraries too. See our [`@zimic/fetch` testing guide](https://zimic.dev/docs/fetch/guides/testing#zimicinterceptor) and [WebSocket interceptor testing guide](https://zimic.dev/docs/interceptor/guides/ws/testing) for more information.
 
 ## Examples
 
-Visit our [examples](https://zimic.dev/docs/examples) to see how to use Zimic with popular frameworks, libraries, and use cases.
+Runnable projects show Zimic with Next.js (App and Pages Router), Vitest (Node.js, browser mode, JSDOM), Jest (Node.js, JSDOM), Playwright, and OpenAPI typegen. See the [examples](https://zimic.dev/docs/examples).
 
 ## Sponsors
 

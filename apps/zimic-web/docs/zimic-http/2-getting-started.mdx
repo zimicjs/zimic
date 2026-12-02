@@ -206,7 +206,7 @@ The schema represents the structure of your API, including the paths, methods, r
 
 :::tip TIP: <span>OpenAPI Typegen</span>
 
-For APIs with an [OpenAPI documentation](https://www.openapis.org) (e.g. [Swagger](https://swagger.io)), the [`zimic-http typegen` CLI](/docs/zimic-http/guides/2-typegen.mdx) can automatically infer the types and generate the schema for you. This is a great way to keep your schema up to date and save time on manual type definitions.
+For APIs with an [OpenAPI documentation](https://www.openapis.org) (e.g. [Swagger](https://swagger.io)), the [`zimic-http typegen` CLI](/docs/zimic-http/guides/2-typegen.mdx) can automatically infer the types and generate the schema for you. Run it again when the API changes to update the schema.
 
 :::
 
@@ -264,6 +264,26 @@ type Schema = HttpSchema<{
 }>;
 ```
 
+### Using the HTTP schema
+
+Use the schema to type headers, search params, and form data with the structure of your API.
+
+```ts
+import { HttpSearchParams } from '@zimic/http';
+
+type UserSearchParams = Schema['/users']['GET']['request']['searchParams'];
+
+const searchParams = new HttpSearchParams<UserSearchParams>({
+  query: 'u',
+  limit: 10,
+});
+
+// highlight-next-line
+const limit = searchParams.get('limit'); // `${number}` | null
+```
+
+Pass the schema to [`@zimic/fetch`](/docs/zimic-fetch/1-index.md) or [`@zimic/interceptor`](/docs/zimic-interceptor/1-index.md) to type requests and mocks.
+
 ## Next steps
 
 ### Guides
@@ -280,7 +300,7 @@ Visit the [API reference](/docs/http/api) for more details on the resources avai
 
 ### Ecosystem
 
-`@zimic/http` is a lightweight library that really shines when used with the rest of the ecosystem:
+The same schema types the rest of the ecosystem:
 
 - [`@zimic/fetch`](/docs/zimic-fetch/1-index.md) is a minimal, zero-dependency, and type-safe `fetch`-like API client. Import your `@zimic/http` schema to automatically type your paths, methods, requests, parameters, and responses.
 

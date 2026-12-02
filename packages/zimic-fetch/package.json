@@ -1,17 +1,15 @@
 {
   "name": "@zimic/fetch",
-  "description": "Next-gen TypeScript-first Fetch client",
+  "description": "Type-safe API client built on the native fetch",
   "keywords": [
     "zimic",
     "fetch",
+    "client",
     "typescript",
     "types",
-    "typegen",
-    "validation",
     "inference",
     "http",
-    "api",
-    "static"
+    "api"
   ],
   "version": "1.6.3",
   "homepage": "https://zimic.dev/docs/fetch",

@@ -6,21 +6,30 @@ slug: /interceptor
 
 # Introduction
 
-`@zimic/interceptor` is a type-safe interceptor library for handling and mocking HTTP requests and WebSocket messages in development and testing.
+`@zimic/interceptor` intercepts the HTTP requests and WebSocket messages of your application and answers them with typed mocks, in tests and development.
+
+Interceptors take the schema of your API, an [HTTP schema](/docs/zimic-http/guides/1-schemas.md) from [`@zimic/http`](/docs/zimic-http/1-index.md) or a [WebSocket schema](/docs/zimic-ws/guides/1-schemas.md) from [`@zimic/ws`](/docs/zimic-ws/1-index.md), and answer the requests and messages that match their handlers. HTTP interceptors work with any HTTP client, such as the native `fetch`, [`@zimic/fetch`](/docs/zimic-fetch/1-index.md), and [axios](https://axios.rest).
 
 ## Highlights
 
-- :globe_with_meridians: **Typed interceptors**
+- **Typed mocks**
 
-  Use your [`@zimic/http`](/docs/zimic-http/guides/1-schemas.md) and [`@zimic/ws`](/docs/zimic-ws/guides/1-schemas.md) schemas to declare [HTTP](/docs/zimic-interceptor/guides/http/1-local-http-interceptors.md) and [WebSocket](/docs/zimic-interceptor/guides/ws/1-local-websocket-interceptors.md) interceptors that run locally or through an [interceptor server](/docs/zimic-interceptor/cli/1-server.md). Mock external services and simulate success, loading, and error states with type safety. WebSocket support is experimental.
+  Declare [HTTP](/docs/zimic-interceptor/guides/http/1-local-http-interceptors.md) and [WebSocket](/docs/zimic-interceptor/guides/ws/1-local-websocket-interceptors.md) interceptors with your [`@zimic/http`](/docs/zimic-http/guides/1-schemas.md) and [`@zimic/ws`](/docs/zimic-ws/guides/1-schemas.md) schemas. TypeScript flags a mock with the wrong path, parameters, body, or message. WebSocket support is experimental.
 
-- :link: **Network-level interception**
+- **Network-level interception**
 
-  `@zimic/interceptor` combines [MSW](https://github.com/mswjs/msw) and [interceptor servers](/docs/zimic-interceptor/cli/1-server.md) to handle real HTTP requests and WebSocket connections. From your application's point of view, the mocked responses and messages are indistinguishable from the real ones.
+  Interceptors handle the real requests and messages your application sends, so its code stays unchanged. Local interceptors run in the same process as your application, and remote interceptors use an [interceptor server](/docs/zimic-interceptor/cli/1-server.md) to serve other processes, such as in end-to-end tests.
 
-- :bulb: **Readability**
+- **Declarative assertions**
 
-  `@zimic/interceptor` was designed to encourage clarity and readability. Verify that your application makes the expected requests and sends the expected messages with declarative assertions for [HTTP](/docs/zimic-interceptor/guides/http/7-declarative-assertions.mdx) and [WebSocket](/docs/zimic-interceptor/guides/ws/5-declarative-assertions.mdx).
+  Restrict what each handler matches with `handler.with()`, set how many times with `handler.times()`, and let `interceptor.checkTimes()` fail the test when your application sent something else. See the guides for [HTTP](/docs/zimic-interceptor/guides/http/7-declarative-assertions.mdx) and [WebSocket](/docs/zimic-interceptor/guides/ws/5-declarative-assertions.mdx).
+
+## When to use
+
+- You test code that calls an HTTP or WebSocket API and want TypeScript to keep your mocks in sync with it.
+- You develop against a backend that is unavailable or not ready yet.
+- You want your tests to verify which requests and messages your application sends.
+- You run end-to-end tests where the application and the tests are separate processes.
 
 **Learn more**:
 

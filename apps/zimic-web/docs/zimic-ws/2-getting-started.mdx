@@ -231,7 +231,8 @@ const client = new WebSocketClient<ChatSchema>('wss://example.com');
 
 client.addEventListener('message', (event) => {
   const message = JSON.parse(event.data);
-  console.log(message.type);
+  // highlight-next-line
+  console.log(message.type); // 'message' | 'typing'
 });
 
 await client.open();
