@@ -160,6 +160,26 @@ export function declareConnectionsWebSocketInterceptorTests(
     });
   });
 
+  it('should expose an undefined auth for clients of interceptors without a protocol', async () => {
+    const baseURL = getBaseURL();
+    const requestAuthPromise = createPromiseWithResolvers<unknown>();
+
+    await usingWebSocketInterceptor<ChatSchema>({ type, baseURL }, async (interceptor) => {
+      await interceptor.connection().effect((_client, request) => {
+        requestAuthPromise.resolve(request.auth);
+      });
+
+      await usingWebSocketClient<ChatSchema, '/'>(baseURL, async () => {
+        await waitFor(() => {
+          expect(interceptor.clients).toHaveLength(1);
+        });
+
+        expect(await requestAuthPromise).toBeUndefined();
+        expect(interceptor.clients[0].auth).toBeUndefined();
+      });
+    });
+  });
+
   it('should accept connections without handlers after started and after cleared', async () => {
     const baseURL = getBaseURL();
 
