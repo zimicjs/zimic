@@ -357,7 +357,7 @@ socket.on('connect_error', (error) => {
 });
 ```
 
-If the `error` is not an object with a string `message`, the interceptor logs a `ValidationError` and sends no reply, so the socket waits until its connection times out.
+If the `error` is not an object with a string `message`, or its `data` cannot be encoded by the parser, the interceptor logs the failure and the socket receives the message `'Connection rejected'`.
 
 A WebSocket interceptor with the Socket.IO protocol receives every connection whose path is its base URL. Interceptors without a protocol on the same base URL do not.
 

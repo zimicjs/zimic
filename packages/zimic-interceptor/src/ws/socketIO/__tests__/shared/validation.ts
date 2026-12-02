@@ -387,43 +387,42 @@ export function declareValidationSocketIOProtocolTests(options: SharedSocketIOPr
         },
       );
 
-      it('should not reply to namespace connections rejected with an invalid error', async () => {
+      it('should log the error of rejections with error data that cannot be encoded', async () => {
         await usingIgnoredConsole(['error'], async (console) => {
-          await usingSocketIONamespaceInterceptors(
-            { type, baseURL, polling },
-            {},
-            async (rootInterceptor, adminInterceptor) => {
-              // @ts-expect-error Forcing an invalid rejection error message type.
-              await adminInterceptor.connection().respond({ action: 'reject', error: { message: 1 } });
+          await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
+            await interceptor
+              .connection()
+              .respond({ action: 'reject', error: { message: 'Token has expired', data: 1n } });
 
-              await usingSocketManager(baseURL, { transports }, async (manager) => {
-                const rootSocket = manager.socket('/');
-                const adminSocket = manager.socket('/admin');
-
-                const onAdminConnectError = vi.fn();
-                adminSocket.on('connect_error', onAdminConnectError);
-
-                await waitForSocketConnection(rootSocket);
-                await waitFor(() => {
-                  expect(console.error).toHaveBeenCalledWith(
-                    new ValidationError('Expected error.message to be string, but got number.'),
-                  );
-                });
-
-                const markerPromise = new Promise<void>((resolve) => {
-                  rootSocket.once('marker', () => resolve());
-                });
-                rootInterceptor.server.send({ type: 'marker' });
-                await markerPromise;
-
-                // Packets arrive in order, so receiving the marker proves that no connect_error was sent before it.
-                expect(onAdminConnectError).not.toHaveBeenCalled();
-                expect(adminSocket.connected).toBe(false);
+            await usingSocket(baseURL, { transports }, async () => {
+              await waitFor(() => {
+                expect(console.error).toHaveBeenCalledWith(new TypeError('Do not know how to serialize a BigInt'));
               });
-            },
-          );
+              expect(console.error).toHaveBeenCalledTimes(1);
+            });
+          });
         });
       });
+
+      it.each([
+        { errorDescription: 'message that is not a string', error: { message: 1 } },
+        { errorDescription: 'data that cannot be encoded', error: { message: 'Token has expired', data: 1n } },
+      ])(
+        'should fail with the default connect_error the sockets rejected with an error with $errorDescription',
+        async ({ error }) => {
+          await usingIgnoredConsole(['error'], async () => {
+            await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
+              // @ts-expect-error Forcing an invalid rejection error.
+              await interceptor.connection().respond({ action: 'reject', error });
+
+              await usingSocket(baseURL, { transports }, async (socket) => {
+                const expectedConnectError = Object.assign(new Error('Connection rejected'), { data: undefined });
+                await expect(waitForSocketConnection(socket)).rejects.toThrow(expectedConnectError);
+              });
+            });
+          });
+        },
+      );
 
       it('should keep other namespaces connecting after a rejection with an invalid error', async () => {
         await usingIgnoredConsole(['error'], async (console) => {
@@ -455,29 +454,35 @@ export function declareValidationSocketIOProtocolTests(options: SharedSocketIOPr
       });
 
       it('should accept new connections to a namespace after a rejection with an invalid error', async () => {
-        await usingIgnoredConsole(['error'], async (console) => {
-          await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
-            await interceptor
-              .connection()
-              .times(1)
-              // @ts-expect-error Forcing an invalid rejection error message type.
-              .respond({ action: 'reject', error: { message: 1 } });
+        await usingIgnoredConsole(['error'], async () => {
+          await usingSocketIONamespaceInterceptors(
+            { type, baseURL, polling },
+            {},
+            async (_rootInterceptor, adminInterceptor) => {
+              await adminInterceptor
+                .connection()
+                .times(1)
+                // @ts-expect-error Forcing an invalid rejection error message type.
+                .respond({ action: 'reject', error: { message: 1 } });
 
-            await usingSocket(baseURL, { transports }, async (socket) => {
-              await waitFor(() => {
-                expect(console.error).toHaveBeenCalledWith(
-                  new ValidationError('Expected error.message to be string, but got number.'),
-                );
+              await usingSocketManager(baseURL, { transports }, async (manager) => {
+                // The connected root socket keeps the Engine.IO session open, so the admin socket reconnects in it.
+                const rootSocket = manager.socket('/');
+                await waitForSocketConnection(rootSocket);
+
+                const adminSocket = manager.socket('/admin');
+                await expect(waitForSocketConnection(adminSocket)).rejects.toThrow('Connection rejected');
+
+                // The handler matches only once, so the new connection falls through and is accepted.
+                adminSocket.disconnect();
+                adminSocket.connect();
+                await waitForSocketConnection(adminSocket);
+
+                expect(adminSocket.connected).toBe(true);
+                expect(adminInterceptor.clients).toHaveLength(1);
               });
-
-              // The handler matches only once, so the new connection falls through and is accepted.
-              socket.disconnect();
-              socket.connect();
-              await waitForSocketConnection(socket);
-
-              expect(interceptor.clients).toHaveLength(1);
-            });
-          });
+            },
+          );
         });
       });
     });

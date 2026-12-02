@@ -126,11 +126,13 @@ function encodeSocketIOPacket(
   });
 }
 
+const DEFAULT_CONNECT_ERROR_DATA = Object.freeze({ message: 'Connection rejected' });
+
 // As `next(error)` in a Socket.IO server, which sends the message and data of the error in its `CONNECT_ERROR` packet.
 // Rejection errors come from user code that may bypass the schema types.
 function createConnectErrorData(error: unknown) {
   if (error === undefined) {
-    return { message: 'Connection rejected' };
+    return DEFAULT_CONNECT_ERROR_DATA;
   }
 
   assertTypeOf('error', error, 'object');
@@ -140,6 +142,10 @@ function createConnectErrorData(error: unknown) {
 
   const data: unknown = Reflect.get(error, 'data');
   return { message, data };
+}
+
+function createConnectErrorPacket(namespace: string, data: object): Packet {
+  return { type: PacketType.CONNECT_ERROR, nsp: namespace, data };
 }
 
 function reportUnsupportedEngineIOVersion(version: string | null) {
@@ -507,11 +513,18 @@ class SocketIOEngine {
     });
 
     if (openClientResult.result === 'rejected') {
-      this.sendSocketPacket(session, {
-        type: PacketType.CONNECT_ERROR,
-        nsp: protocol.namespace,
-        data: createConnectErrorData(openClientResult.error),
-      });
+      this.sendConnectErrorPacket(protocol, session, openClientResult.error);
+    }
+  }
+
+  // A rejected socket waits for its namespace connection until it receives a reply, so an error that cannot be sent is
+  // replaced by the default one.
+  private sendConnectErrorPacket(protocol: AnySocketIOProtocol, session: SocketIOEngineSession, error: unknown) {
+    try {
+      this.sendSocketPacket(session, createConnectErrorPacket(protocol.namespace, createConnectErrorData(error)));
+    } catch (connectErrorDataError) {
+      console.error(connectErrorDataError);
+      this.sendSocketPacket(session, createConnectErrorPacket(protocol.namespace, DEFAULT_CONNECT_ERROR_DATA));
     }
   }
 
