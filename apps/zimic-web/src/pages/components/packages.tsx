@@ -126,7 +126,7 @@ const webSocketPackage: PackageInfo = {
   name: '@zimic/ws',
   isExperimental: true,
   href: '/docs/ws',
-  summary: 'Type every WebSocket message',
+  summary: 'Connect to your API with a typed WebSocket',
   description: (
     <>Declare your messages in a {webSocketSchemaLink}. TypeScript then checks every message you send or receive.</>
   ),
