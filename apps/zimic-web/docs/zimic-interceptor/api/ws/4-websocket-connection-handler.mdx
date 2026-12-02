@@ -142,7 +142,7 @@ await handler.with((request) => matchesRequest);
 
       - **auth**: `Auth`
 
-        The `auth` payload that the [Socket.IO](/docs/zimic-interceptor/guides/ws/9-socket-io.mdx#connections-and-clients) client sent when connecting to the namespace, or `{}` if it sent none. `undefined` in interceptors of other schemas.
+        The `auth` payload that the [Socket.IO](/docs/zimic-interceptor/guides/ws/9-socket-io.mdx#connections-and-clients) client sent when connecting to the namespace, or `{}` if it sent none. `undefined` in interceptors without the Socket.IO protocol.
 
    **Returns**: `Promise<boolean> | boolean`
 

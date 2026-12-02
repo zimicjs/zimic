@@ -82,7 +82,7 @@ interceptor.connection().effect((client) => {
 
 ## `client.auth`
 
-The `auth` payload that the [Socket.IO](/docs/zimic-interceptor/guides/ws/9-socket-io.mdx#connections-and-clients) client sent when connecting to the namespace, as `socket.handshake.auth` in a Socket.IO server. `{}` if the client sent none. Typed by the `Auth` parameter of a `SocketIOSchema`. `undefined` in interceptors of other schemas.
+The `auth` payload that the [Socket.IO](/docs/zimic-interceptor/guides/ws/9-socket-io.mdx#connections-and-clients) client sent when connecting to the namespace, as `socket.handshake.auth` in a Socket.IO server. `{}` if the client sent none. Typed by the `Auth` parameter of a `SocketIOSchema`. `undefined` in interceptors without the Socket.IO protocol.
 
 **Type**: `Auth` (readonly)
 
