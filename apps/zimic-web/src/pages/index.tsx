@@ -46,20 +46,15 @@ function HomePage() {
             </h1>
 
             <span className="text-2xl font-medium">{siteConfig.tagline}</span>
-
-            <p className="mb-0 max-w-2xl text-lg text-slate-700 dark:text-slate-200">
-              Declare your HTTP or WebSocket API in one schema. Requests, messages, and tests follow it, and TypeScript
-              flags any code that falls out of sync.
-            </p>
           </div>
 
           <GetStartedLink arrow />
         </div>
 
         <HomeSection
-          title="Packages that share one schema"
+          title="Describe, call, and intercept your API"
           titleId="packages"
-          description="Describe your API, call it with a typed client, and intercept it in tests, from browsers to Node.js."
+          description="Each package uses the same schema, from browsers to Node.js."
           className="mx-auto max-w-6xl pb-0"
         >
           <Tabs className="justify-center">
@@ -76,7 +71,7 @@ function HomePage() {
         <HomeSection
           title="Why Zimic"
           titleId="highlights"
-          description="Describe your HTTP and WebSocket APIs once and keep using the fetch and WebSocket you already know. TypeScript checks every request and message."
+          description="The native fetch and WebSocket, typed by one schema."
           className="mx-auto max-w-[96rem]"
         >
           <div className="grid grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] gap-6">

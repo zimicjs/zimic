@@ -7,7 +7,7 @@
 </h1>
 
 <p align="center">
-  Your API, typed end to end
+  TypeScript-first HTTP and WebSocket toolkit
 </p>
 
 <p align="center">
