@@ -66,7 +66,7 @@ export interface WebSocketConnectionHandlerRestrictionDiff<Value> {
 export interface WebSocketConnectionStaticRestrictionDiffs {
   searchParams?: WebSocketConnectionHandlerRestrictionDiff<HttpSearchParams>;
   protocols?: WebSocketConnectionHandlerRestrictionDiff<readonly string[]>;
-  auth?: WebSocketConnectionHandlerRestrictionDiff<unknown>;
+  auth?: WebSocketConnectionHandlerRestrictionDiff<Record<string, unknown> | undefined>;
 }
 
 export interface WebSocketConnectionHandlerRestrictionDiffs extends WebSocketConnectionStaticRestrictionDiffs {

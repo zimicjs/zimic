@@ -13,14 +13,14 @@ import {
 export interface WebSocketConnectionHandshake {
   searchParams: HttpSearchParams;
   protocols: readonly string[];
-  auth?: JSONValue.Loose;
+  auth?: Record<string, unknown>;
 }
 
 /** A static connection restriction of any schema, as compared at runtime. */
 export type LooseWebSocketConnectionStaticRestriction = BaseWebSocketConnectionHandlerStaticRestriction<
   WebSocketSchema,
   string
-> & { auth?: JSONValue.Loose };
+> & { auth?: Record<string, unknown> };
 
 export type WebSocketConnectionStaticRestrictionMatch =
   { success: true } | { success: false; diff: WebSocketConnectionStaticRestrictionDiffs };
@@ -71,14 +71,18 @@ function matchesProtocolsRestriction(
 function matchesAuthRestriction(
   handshake: WebSocketConnectionHandshake,
   restriction: LooseWebSocketConnectionStaticRestriction,
-): StaticRestrictionFieldMatch<unknown> {
+): StaticRestrictionFieldMatch<Record<string, unknown> | undefined> {
   if (restriction.auth === undefined) {
     return { success: true };
   }
 
+  // Auth payloads are compared as JSON, as the default Socket.IO parser sends them.
+  const handshakeAuth = handshake.auth as JSONValue;
+  const restrictedAuth = restriction.auth as JSONValue;
+
   const matchesRestriction = restriction.exact
-    ? jsonEquals(handshake.auth, restriction.auth)
-    : jsonContains(handshake.auth, restriction.auth);
+    ? jsonEquals(handshakeAuth, restrictedAuth)
+    : jsonContains(handshakeAuth, restrictedAuth);
 
   return matchesRestriction
     ? { success: true }
