@@ -28,12 +28,15 @@ export interface WebSocketInterceptorProtocolOpenedClient<Message> {
   receive: (message: Message) => void;
 }
 
+/** The payload a client authenticates with. */
+export type WebSocketInterceptorProtocolClientAuth = Record<string, unknown>;
+
 export interface WebSocketInterceptorProtocolClientOptions<Message> {
   /** Matched by connection handlers and exposed as `client.url`. */
   url: string;
 
   /** The payload the client authenticates with. */
-  auth: Record<string, unknown>;
+  auth: WebSocketInterceptorProtocolClientAuth;
 
   /** Aborting it releases the client, at any time, removing it from `interceptor.clients`. */
   signal: AbortSignal;

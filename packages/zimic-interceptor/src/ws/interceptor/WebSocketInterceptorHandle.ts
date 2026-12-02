@@ -7,7 +7,7 @@ import type {
   WebSocketInterceptorServer,
   WebSocketInterceptorServerSendOptions,
 } from './types/messages';
-import type { WebSocketInterceptorProtocolClientOptions } from './types/protocol';
+import type { WebSocketInterceptorProtocolClientAuth } from './types/protocol';
 
 export interface InternalWebSocketInterceptorClient<
   Schema extends WebSocketSchema = WebSocketSchema,
@@ -59,7 +59,7 @@ export class WebSocketInterceptorClientImplementation implements InternalWebSock
     public protocols: readonly string[],
     // Only protocols such as Socket.IO authenticate clients, so clients of plain WebSocket connections have an undefined
     // `auth`, as their public type declares.
-    public auth: WebSocketInterceptorProtocolClientOptions<unknown>['auth'] | undefined,
+    public auth: WebSocketInterceptorProtocolClientAuth | undefined,
     sendMessage: SendWebSocketInterceptorClientMessage,
     closeConnection: WebSocketInterceptorClientCloser,
   ) {
@@ -96,7 +96,7 @@ export class WebSocketInterceptorClientImplementation implements InternalWebSock
 export function createWebSocketInterceptorClient(options: {
   url: string;
   protocols: readonly string[];
-  auth?: WebSocketInterceptorProtocolClientOptions<unknown>['auth'];
+  auth?: WebSocketInterceptorProtocolClientAuth;
   send: SendWebSocketInterceptorClientMessage;
   close: WebSocketInterceptorClientCloser;
 }): InternalWebSocketInterceptorClient {

@@ -14,7 +14,7 @@ import { createPathMatchingURL, removeTrailingSlash } from '@/utils/urls';
 import { isWebSocketBinaryMessageData, normalizeBufferSource } from '@/ws/utils/messageData';
 
 import type {
-  WebSocketInterceptorProtocolClientOptions,
+  WebSocketInterceptorProtocolClientAuth,
   WebSocketInterceptorProtocolConnection,
   WebSocketInterceptorProtocolConnectionClaim,
   WebSocketInterceptorProtocolContext,
@@ -84,8 +84,6 @@ type SocketIONamespaceConnection =
 export type SocketIOTransport = Omit<WebSocketInterceptorProtocolConnection, 'url'>;
 
 export type SocketIOEngineInterceptor = WebSocketInterceptorProtocolContext<SocketIOMessage>['interceptor'];
-
-type SocketIONamespaceAuth = WebSocketInterceptorProtocolClientOptions<SocketIOMessage>['auth'];
 
 interface SocketIOEngineSession {
   id: string;
@@ -312,7 +310,7 @@ class SocketIOEngine {
     if (packet.type === PacketType.CONNECT) {
       // Parsers reject `CONNECT` packets whose data is neither an object nor absent. As `socket.handshake.auth` in
       // Socket.IO servers, the auth of clients that send none is an empty object.
-      const auth = (packet.data as SocketIONamespaceAuth | undefined) ?? {};
+      const auth = (packet.data as WebSocketInterceptorProtocolClientAuth | undefined) ?? {};
       this.receiveNamespaceConnect(protocol, session, auth);
       return;
     }
@@ -481,7 +479,7 @@ class SocketIOEngine {
   private receiveNamespaceConnect(
     protocol: AnySocketIOProtocol,
     session: SocketIOEngineSession,
-    auth: SocketIONamespaceAuth,
+    auth: WebSocketInterceptorProtocolClientAuth,
   ) {
     if (session.connections.has(protocol.namespace)) {
       return;
@@ -505,7 +503,7 @@ class SocketIOEngine {
   private async openNamespaceClient(
     protocol: AnySocketIOProtocol,
     session: SocketIOEngineSession,
-    auth: SocketIONamespaceAuth,
+    auth: WebSocketInterceptorProtocolClientAuth,
     releaseController: AbortController,
   ) {
     const openClientResult = await protocol.openClient({

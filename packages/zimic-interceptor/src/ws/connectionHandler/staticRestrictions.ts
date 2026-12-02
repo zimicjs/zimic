@@ -4,18 +4,18 @@ import { JSONValue } from '@zimic/utils/types';
 import { WebSocketSchema } from '@zimic/ws';
 
 import { WebSocketInterceptorConnectionRequest } from '../interceptor/types/messages';
-import { WebSocketInterceptorProtocolClientOptions } from '../interceptor/types/protocol';
+import { WebSocketInterceptorProtocolClientAuth } from '../interceptor/types/protocol';
 import {
   WebSocketConnectionHandlerRestrictionDiff,
   WebSocketConnectionHandlerStaticRestriction,
   WebSocketConnectionHandlerStaticRestrictionDiffs,
 } from './types/restrictions';
 
-/** The handshake of a connection, as compared by static connection restrictions. */
+/** The handshake of a connection. */
 export interface WebSocketConnectionHandshake {
   searchParams: HttpSearchParams;
   protocols: readonly string[];
-  auth?: WebSocketInterceptorProtocolClientOptions<unknown>['auth'];
+  auth?: WebSocketInterceptorProtocolClientAuth;
 }
 
 /** A static connection restriction of any schema, as compared at runtime. */
@@ -74,7 +74,7 @@ function matchesProtocolsRestriction(
 function matchesAuthRestriction(
   handshake: WebSocketConnectionHandshake,
   restriction: LooseWebSocketConnectionHandlerStaticRestriction,
-): WebSocketConnectionHandlerStaticRestrictionFieldMatch<WebSocketConnectionHandshake['auth']> {
+): WebSocketConnectionHandlerStaticRestrictionFieldMatch<WebSocketInterceptorProtocolClientAuth | undefined> {
   if (restriction.auth === undefined) {
     return { success: true };
   }
