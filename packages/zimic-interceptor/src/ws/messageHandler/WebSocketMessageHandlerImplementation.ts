@@ -7,7 +7,7 @@ import { random } from '@/utils/numbers';
 
 import {
   LooseWebSocketConnectionStaticRestriction,
-  matchWebSocketConnectionStaticRestriction,
+  matchesWebSocketConnectionStaticRestriction,
   WebSocketConnectionHandshake,
 } from '../connectionHandler/staticRestrictions';
 import WebSocketTimesCheckError from '../errors/WebSocketTimesCheckError';
@@ -330,7 +330,7 @@ class WebSocketMessageHandlerImplementation<
     }
 
     // Static restrictions compare runtime values, so the schema that typed them does not apply here.
-    const staticRestrictionMatch = matchWebSocketConnectionStaticRestriction(
+    const staticRestrictionMatch = matchesWebSocketConnectionStaticRestriction(
       sender as WebSocketConnectionHandshake,
       this.senderRestriction as LooseWebSocketConnectionStaticRestriction,
     );

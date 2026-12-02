@@ -11,7 +11,7 @@ import { AnyWebSocketInterceptorImplementation } from '../interceptor/WebSocketI
 import DisabledConnectionSavingError from './errors/DisabledConnectionSavingError';
 import {
   LooseWebSocketConnectionStaticRestriction,
-  matchWebSocketConnectionStaticRestriction,
+  matchesWebSocketConnectionStaticRestriction,
   WebSocketConnectionHandshake,
 } from './staticRestrictions';
 import { WebSocketConnectionHandlerDelayFactory } from './types/connections';
@@ -240,7 +240,7 @@ class WebSocketConnectionHandlerImplementation<Schema extends WebSocketSchema, P
       }
 
       // Static restrictions compare runtime values, so the schema that typed them does not apply here.
-      const staticRestrictionMatch = matchWebSocketConnectionStaticRestriction(
+      const staticRestrictionMatch = matchesWebSocketConnectionStaticRestriction(
         request as WebSocketConnectionHandshake,
         restriction as LooseWebSocketConnectionStaticRestriction,
       );

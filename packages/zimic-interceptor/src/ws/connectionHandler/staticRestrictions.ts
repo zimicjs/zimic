@@ -28,7 +28,7 @@ export type WebSocketConnectionStaticRestrictionMatch =
 type StaticRestrictionFieldMatch<Value> =
   { success: true } | { success: false; diff: WebSocketConnectionHandlerRestrictionDiff<Value> };
 
-function matchSearchParamsRestriction(
+function matchesSearchParamsRestriction(
   handshake: WebSocketConnectionHandshake,
   restriction: LooseWebSocketConnectionStaticRestriction,
 ): StaticRestrictionFieldMatch<HttpSearchParams> {
@@ -47,7 +47,7 @@ function matchSearchParamsRestriction(
     : { success: false, diff: { expected: restrictedSearchParams, received: handshake.searchParams } };
 }
 
-function matchProtocolsRestriction(
+function matchesProtocolsRestriction(
   handshake: WebSocketConnectionHandshake,
   restriction: LooseWebSocketConnectionStaticRestriction,
 ): StaticRestrictionFieldMatch<readonly string[]> {
@@ -68,7 +68,7 @@ function matchProtocolsRestriction(
     : { success: false, diff: { expected: restrictedProtocols, received: handshake.protocols } };
 }
 
-function matchAuthRestriction(
+function matchesAuthRestriction(
   handshake: WebSocketConnectionHandshake,
   restriction: LooseWebSocketConnectionStaticRestriction,
 ): StaticRestrictionFieldMatch<unknown> {
@@ -89,13 +89,13 @@ function matchAuthRestriction(
  * Matches the handshake of a connection against a static connection restriction. Each declared field must be met, and
  * `exact` applies to all of them.
  */
-export function matchWebSocketConnectionStaticRestriction(
+export function matchesWebSocketConnectionStaticRestriction(
   handshake: WebSocketConnectionHandshake,
   restriction: LooseWebSocketConnectionStaticRestriction,
 ): WebSocketConnectionStaticRestrictionMatch {
-  const searchParamsMatch = matchSearchParamsRestriction(handshake, restriction);
-  const protocolsMatch = matchProtocolsRestriction(handshake, restriction);
-  const authMatch = matchAuthRestriction(handshake, restriction);
+  const searchParamsMatch = matchesSearchParamsRestriction(handshake, restriction);
+  const protocolsMatch = matchesProtocolsRestriction(handshake, restriction);
+  const authMatch = matchesAuthRestriction(handshake, restriction);
 
   if (searchParamsMatch.success && protocolsMatch.success && authMatch.success) {
     return { success: true };
