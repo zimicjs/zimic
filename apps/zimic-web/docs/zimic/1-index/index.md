@@ -96,19 +96,19 @@ TypeScript checks every request made with the schema, including paths and parame
 
 - ⚡ **TypeScript-first**
 
-  Catch a wrong path, a missing parameter, or an unexpected body in your editor, before it reaches production. Autocomplete fills in the rest.
+  Catch a wrong path, a missing parameter, or an unexpected body in your editor, before it ships. Autocomplete fills in the rest.
 
 - ⚙️ **HTTP and WebSocket**
 
-  One approach for both protocols. Declare a schema, then use the same kind of typed client and interceptor for requests and messages, so learning one teaches you the other.
+  Declare a schema and get typed clients and interceptors for requests and messages alike. Learn one protocol, know both.
 
 - 📦 **Native APIs**
 
-  Built on `fetch`, `Request`, `Response`, `Headers`, and `WebSocket`, and kept close to them. What you know carries over, and Zimic adds types and conveniences on top.
+  Built on `fetch`, `Request`, `Response`, `Headers`, and `WebSocket`. What you know carries over, with types and conveniences on top.
 
 - 🌐 **Always in sync**
 
-  Clients, servers, and tests share one schema. Change it once, and TypeScript shows what to update.
+  Clients, servers, and tests share one schema. Change the API once, and TypeScript shows every place to update.
 
 ## Ecosystem
 

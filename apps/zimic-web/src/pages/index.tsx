@@ -82,22 +82,22 @@ function HomePage() {
           <div className="grid grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] gap-6">
             <FeatureCard
               title="TypeScript-first"
-              description="Catch a wrong path, a missing parameter, or an unexpected body in your editor, before it reaches production. Autocomplete fills in the rest."
+              description="Catch a wrong path, a missing parameter, or an unexpected body in your editor, before it ships. Autocomplete fills in the rest."
               icon={<HighVoltageIcon aria-hidden="true" />}
             />
             <FeatureCard
               title="HTTP and WebSocket"
-              description="One approach for both protocols. Declare a schema, then use the same kind of typed client and interceptor for requests and messages, so learning one teaches you the other."
+              description="Declare a schema and get typed clients and interceptors for requests and messages alike. Learn one protocol, know both."
               icon={<CogIcon aria-hidden="true" />}
             />
             <FeatureCard
               title="Native APIs"
-              description="Built on fetch, Request, Response, Headers, and WebSocket, and kept close to them. What you know carries over, and Zimic adds types and conveniences on top."
+              description="Built on fetch, Request, Response, Headers, and WebSocket. What you know carries over, with types and conveniences on top."
               icon={<OpenPackageIcon aria-hidden="true" />}
             />
             <FeatureCard
               title="Always in sync"
-              description="Clients, servers, and tests share one schema. Change it once, and TypeScript shows what to update."
+              description="Clients, servers, and tests share one schema. Change the API once, and TypeScript shows every place to update."
               icon={<GlobeIcon aria-hidden="true" />}
             />
           </div>
