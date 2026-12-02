@@ -32,8 +32,6 @@
 
 ---
 
-`@zimic/interceptor` intercepts the HTTP requests and WebSocket messages of your application and answers them with typed mocks, in tests and development.
-
 Interceptors take the schema of your API, an [HTTP schema](https://zimic.dev/docs/http/guides/schemas) from [`@zimic/http`](https://zimic.dev/docs/http) or a [WebSocket schema](https://zimic.dev/docs/ws/guides/schemas) from [`@zimic/ws`](https://zimic.dev/docs/ws), and answer the requests and messages that match their handlers. HTTP interceptors work with any HTTP client, such as the native `fetch`, [`@zimic/fetch`](https://zimic.dev/docs/fetch), and [axios](https://axios.rest).
 
 ## Highlights

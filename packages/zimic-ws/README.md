@@ -32,8 +32,6 @@
 
 ---
 
-`@zimic/ws` is a WebSocket client and server with messages typed by one schema.
-
 > [!WARNING]
 >
 > `@zimic/ws` is experimental. Its API may change before becoming stable.

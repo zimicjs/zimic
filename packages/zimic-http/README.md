@@ -32,8 +32,6 @@
 
 ---
 
-`@zimic/http` describes your HTTP API as a TypeScript schema, with typed headers, search params, and form data.
-
 Use the [schema](https://zimic.dev/docs/http/guides/schemas) directly in your code, or share it with [`@zimic/fetch`](https://zimic.dev/docs/fetch) to make typed requests and with [`@zimic/interceptor`](https://zimic.dev/docs/interceptor) to intercept them in tests.
 
 ## Highlights

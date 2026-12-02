@@ -32,8 +32,6 @@
 
 ---
 
-`@zimic/fetch` is a type-safe API client built on the native `fetch`.
-
 [`createFetch`](https://zimic.dev/docs/fetch/api/create-fetch) takes your [`@zimic/http` schema](https://zimic.dev/docs/http/guides/schemas) and a base URL, and returns a `fetch` typed by that schema, so every request and response matches your API.
 
 ## Highlights
