@@ -1,4 +1,4 @@
-// Keep lines at most 56 characters long, so that the snippets do not scroll horizontally on desktop.
+// Keep lines at most 56 characters long, except imports, so that the snippets do not scroll horizontally on desktop.
 
 export const httpSchema = `
 import { HttpSchema } from '@zimic/http';
@@ -7,18 +7,13 @@ interface User {
   username: string;
 }
 
-interface RequestError {
-  code: string;
-  message: string;
-}
-
 export type Schema = HttpSchema<{
   '/users': {
     POST: {
       request: { body: User };
       response: {
         201: { body: User };
-        409: { body: RequestError };
+        409: { body: { message: string } };
       };
     };
 
@@ -32,7 +27,6 @@ export type Schema = HttpSchema<{
 
 export const fetchClient = `
 import { createFetch } from '@zimic/fetch';
-
 import { Schema } from './schema';
 
 const fetch = createFetch<Schema>({
@@ -45,12 +39,6 @@ const response = await fetch('/users', {
   body: JSON.stringify({ username: 'me' }),
 });
 
-if (response.status === 409) {
-  // highlight-next-line
-  const error = await response.json(); // RequestError
-  throw new Error(error.message);
-}
-
 if (!response.ok) {
   throw response.error;
 }
@@ -60,10 +48,7 @@ const user = await response.json(); // User
 `;
 
 export const webSocketClient = `
-import {
-  WebSocketClient,
-  WebSocketSchema,
-} from '@zimic/ws';
+import { WebSocketClient, WebSocketSchema } from '@zimic/ws';
 
 export type Schema = WebSocketSchema<{
   '/chat': {
@@ -80,10 +65,9 @@ const client = new WebSocketClient<Schema>(
 await client.open();
 
 client.addEventListener('message', (event) => {
-  // highlight-start
   const message = JSON.parse(event.data);
+  // highlight-next-line
   console.log(message.type); // 'message' | 'typing'
-  // highlight-end
 });
 
 client.send(
@@ -95,10 +79,7 @@ client.send(
 `;
 
 export const httpInterceptor = `
-import {
-  createHttpInterceptor,
-} from '@zimic/interceptor/http';
-
+import { createHttpInterceptor } from '@zimic/interceptor/http';
 import { Schema } from './schema';
 
 const interceptor = createHttpInterceptor<Schema>({
@@ -115,23 +96,16 @@ test('searches users', async () => {
   interceptor
     .get('/users')
     .with({ searchParams: { query: 'u' } })
-    .respond({
-      status: 200,
-      body: [{ username: 'me' }],
-    })
+    .respond({ status: 200, body: [{ username: 'me' }] })
     .times(1);
   // highlight-end
 
-  const users = await searchUsers('u');
-  expect(users).toHaveLength(1);
+  expect(await searchUsers('u')).toHaveLength(1);
 });
 `;
 
 export const webSocketInterceptor = `
-import {
-  createWebSocketInterceptor,
-} from '@zimic/interceptor/experimental/ws';
-
+import { createWebSocketInterceptor } from '@zimic/interceptor/experimental/ws';
 import type { Schema } from './chat';
 
 const interceptor = createWebSocketInterceptor<Schema>({
