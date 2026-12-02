@@ -113,13 +113,19 @@ test('answers with typing', async () => {
     .respond({ type: 'typing' })
     .times(1);
 
-  const message = { type: 'message', data: { text: 'Hi!' } };
   const socket = new WebSocket('ws://localhost:3000');
-  socket.onopen = () => socket.send(JSON.stringify(message));
 
-  const response = await new Promise((resolve) => {
-    socket.onmessage = ({ data }) => resolve(JSON.parse(data));
+  socket.addEventListener('open', () => {
+    socket.send(
+      JSON.stringify({ type: 'message', data: { text: 'Hi!' } }),
+    );
   });
-  console.log(response); // { type: 'typing' }
+
+  const message = await new Promise((resolve) => {
+    socket.addEventListener('message', (event) => {
+      resolve(JSON.parse(event.data));
+    });
+  });
+  console.log(message); // { type: 'typing' }
 });
 `;
