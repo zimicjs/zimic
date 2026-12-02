@@ -18,7 +18,7 @@ export type Schema = HttpSchema<{
     };
 
     GET: {
-      request: { searchParams: { query?: string } };
+      request: { searchParams: { q?: string } };
       response: { 200: { body: User[] } };
     };
   };
@@ -43,7 +43,6 @@ if (!response.ok) {
   throw response.error;
 }
 
-// highlight-next-line
 const user = await response.json(); // User
 `;
 
@@ -63,7 +62,6 @@ await client.open();
 
 client.addEventListener('message', (event) => {
   const message = JSON.parse(event.data);
-  // highlight-next-line
   console.log(message.type); // 'message' | 'typing'
 });
 
@@ -81,16 +79,17 @@ const interceptor = createHttpInterceptor<Schema>({
 });
 
 beforeAll(() => interceptor.start());
+beforeEach(() => interceptor.clear());
+afterEach(() => interceptor.checkTimes());
 afterAll(() => interceptor.stop());
 
 test('lists users', async () => {
-  // highlight-start
-  interceptor
-    .get('/users')
-    .respond({ status: 200, body: [{ username: 'me' }] });
-  // highlight-end
+  interceptor.get('/users')
+    .with({ searchParams: { q: 'u' } })
+    .respond({ status: 200, body: [{ username: 'me' }] })
+    .times(1);
 
-  const response = await fetch('http://localhost:3000/users');
+  const response = await fetch('http://localhost:3000/users?q=u');
   console.log(await response.json()); // [{ username: 'me' }]
 });
 `;
@@ -107,23 +106,24 @@ const interceptor = createWebSocketInterceptor<Schema>({
 });
 
 beforeAll(() => interceptor.start());
+beforeEach(() => interceptor.clear());
+afterEach(() => interceptor.checkTimes());
 afterAll(() => interceptor.stop());
 
 test('answers with typing', async () => {
-  // highlight-start
-  interceptor
-    .message()
-    .respond({ type: 'typing' });
-  // highlight-end
+  interceptor.message()
+    .with({ type: 'message' })
+    .respond({ type: 'typing' })
+    .times(1);
 
-  const chat = new WebSocketClient<Schema>('ws://localhost:3000');
-  await chat.open();
+  const client = new WebSocketClient<Schema>('ws://localhost:3000');
+  await client.open();
 
-  chat.addEventListener('message', (event) => {
+  client.addEventListener('message', (event) => {
     console.log(JSON.parse(event.data)); // { type: 'typing' }
   });
 
-  chat.send(
+  client.send(
     JSON.stringify({ type: 'message', data: { text: 'Hello!' } }),
   );
 });
