@@ -34,9 +34,9 @@
 
 `@zimic/ws` is a WebSocket client and server with messages typed by one schema.
 
-> [!NOTE]
+> [!WARNING]
 >
-> Status: 🚧 Experimental
+> `@zimic/ws` is experimental. Its API may change before becoming stable.
 
 Declare your messages in a [WebSocket schema](https://zimic.dev/docs/ws/guides/schemas), then use it with [`WebSocketClient`](https://zimic.dev/docs/ws/api/websocket-client), [`WebSocketServer`](https://zimic.dev/docs/ws/api/websocket-server), and [`@zimic/interceptor`](https://zimic.dev/docs/interceptor) to intercept them in tests.
 
