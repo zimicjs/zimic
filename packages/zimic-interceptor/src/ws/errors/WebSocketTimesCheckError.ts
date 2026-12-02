@@ -9,11 +9,7 @@ import {
   WebSocketConnectionStaticRestrictionDiffs,
 } from '../connectionHandler/types/restrictions';
 import { WebSocketInterceptorConnectionSaving, WebSocketInterceptorMessageSaving } from '../interceptor/types/public';
-import {
-  UnmatchedWebSocketInterceptorMessageGroup,
-  WebSocketMessageHandlerRestrictionDiff,
-  WebSocketMessageHandlerSenderRestrictionDiff,
-} from '../messageHandler/types/restrictions';
+import { UnmatchedWebSocketInterceptorMessageGroup } from '../messageHandler/types/restrictions';
 import WebSocketTimesDeclarationPointer from './WebSocketTimesDeclarationPointer';
 
 type WebSocketTimesCheckErrorOptions = {
@@ -67,12 +63,6 @@ function createTimesCheckErrorHeader({
     .join('');
 }
 
-function isClientSenderRestrictionDiff(
-  diff: WebSocketMessageHandlerSenderRestrictionDiff,
-): diff is WebSocketMessageHandlerRestrictionDiff<boolean> {
-  return 'expected' in diff;
-}
-
 function createStaticConnectionRestrictionDiffParts(diff: WebSocketConnectionStaticRestrictionDiffs) {
   const diffParts: string[] = [];
 
@@ -118,11 +108,11 @@ function createUnmatchedMessageDiffs(unmatchedMessageGroups: UnmatchedWebSocketI
     if (diff.sender) {
       messageParts.push('Sender:');
 
-      if (isClientSenderRestrictionDiff(diff.sender)) {
+      if (diff.sender.type === 'client') {
         messageParts.push(`  ${color.green('- client from handler.from()')}`);
         messageParts.push(`  ${color.red('+ another client')}`);
       } else {
-        const staticRestrictionParts = createStaticConnectionRestrictionDiffParts(diff.sender);
+        const staticRestrictionParts = createStaticConnectionRestrictionDiffParts(diff.sender.fields);
         messageParts.push(...staticRestrictionParts.map((part) => `  ${part}`));
       }
     }

@@ -326,7 +326,7 @@ class WebSocketMessageHandlerImplementation<
     if (this.isClientSenderRestriction(this.senderRestriction)) {
       return sender === this.senderRestriction
         ? { success: true }
-        : { success: false, diff: { sender: { expected: true, received: false } } };
+        : { success: false, diff: { sender: { type: 'client', expected: true, received: false } } };
     }
 
     // Static restrictions compare runtime values, so the schema that typed them does not apply here.
@@ -337,7 +337,7 @@ class WebSocketMessageHandlerImplementation<
 
     return staticRestrictionMatch.success
       ? { success: true }
-      : { success: false, diff: { sender: staticRestrictionMatch.diff } };
+      : { success: false, diff: { sender: { type: 'static', fields: staticRestrictionMatch.diff } } };
   }
 
   // Clients also have search params and protocols, so only their class tells them apart from static restrictions.
