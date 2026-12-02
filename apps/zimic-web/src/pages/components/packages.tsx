@@ -95,7 +95,7 @@ const fetchPackage: PackageInfo = {
       ),
     },
     {
-      title: 'Defaults, listeners, and debuggable errors',
+      title: 'Defaults, listeners, and errors easy to log',
       description: (
         <>
           Set defaults once and retry in{' '}
