@@ -6,14 +6,13 @@ slug: /fetch
 
 # Introduction
 
-`@zimic/fetch` is a minimal and type-safe `fetch`-like API client.
+`@zimic/fetch` is a type-safe API client built on the native `fetch`.
 
-[`createFetch`](/docs/zimic-fetch/api/1-create-fetch.md) takes your [`@zimic/http` schema](/docs/zimic-http/guides/1-schemas.md) and returns a thin wrapper around the native [Fetch API](https://developer.mozilla.org/docs/Web/API/Fetch_API). It accepts the same arguments as `fetch` and returns native requests and responses, so there is no new API to learn. Paths, parameters, bodies, and responses are typed by default.
+[`createFetch`](/docs/zimic-fetch/api/1-create-fetch.md) takes your [`@zimic/http` schema](/docs/zimic-http/guides/1-schemas.md) and a base URL, and returns a `fetch` typed by that schema, so every request and response matches your API.
 
 ## When to use
 
 - You already use `fetch` and want type safety without adopting a larger HTTP client.
-- You want response bodies typed by status code, without casting the result of `response.json()`.
 - You need shared defaults, authentication, or retries across your requests.
 - You want to [test your client](/docs/zimic-fetch/guides/7-testing.md) with [`@zimic/interceptor`](/docs/zimic-interceptor/1-index.md), typed by the same schema.
 

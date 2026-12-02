@@ -116,7 +116,7 @@ Type-safe utilities to describe and handle HTTP requests and responses, includin
 
 ### `@zimic/fetch`
 
-A minimal and type-safe `fetch`-like API client.
+A type-safe API client built on the native `fetch`.
 
 - :zap: **Typed requests and responses**
 
