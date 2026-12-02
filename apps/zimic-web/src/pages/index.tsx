@@ -71,28 +71,28 @@ function HomePage() {
         <HomeSection
           title="Why Zimic"
           titleId="highlights"
-          description="The native fetch and WebSocket, typed by one schema."
+          description="Describe your API once, keep the web platform you know, and let TypeScript check the rest."
           className="mx-auto max-w-[96rem]"
         >
           <div className="grid grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] gap-6">
             <FeatureCard
               title="TypeScript-first"
-              description="Catch a wrong path, a missing parameter, or an unexpected body in your editor, before it ships. Autocomplete fills in the rest."
+              description="Types come from your schema, not from casts or guesses. Mistakes show up in your editor, and autocomplete fills in the rest."
               icon={<HighVoltageIcon aria-hidden="true" />}
             />
             <FeatureCard
               title="HTTP and WebSocket"
-              description="Declare a schema and get typed clients and interceptors for requests and messages alike, following the same patterns."
+              description="Requests and messages follow the same model. Declare a schema, then type clients, servers, and interceptors with it."
               icon={<CogIcon aria-hidden="true" />}
             />
             <FeatureCard
               title="Native APIs"
-              description="Built on fetch, Request, Response, Headers, and WebSocket. What you know carries over, with types and conveniences on top."
+              description="Where a web API exists, Zimic follows it. Names and behavior stay the same, so what you know carries over."
               icon={<OpenPackageIcon aria-hidden="true" />}
             />
             <FeatureCard
               title="Always in sync"
-              description="Clients, servers, and tests share one schema. Change the API once, and TypeScript shows every place to update."
+              description="Your schema is the single source of truth. Change it once, and TypeScript shows every place to update."
               icon={<GlobeIcon aria-hidden="true" />}
             />
           </div>

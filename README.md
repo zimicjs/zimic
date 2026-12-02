@@ -74,19 +74,19 @@ Intercept the same endpoint in tests with [`@zimic/interceptor`](https://zimic.d
 
 - **TypeScript-first**
 
-  Catch a wrong path, a missing parameter, or an unexpected body in your editor, before it ships. Autocomplete fills in the rest.
+  Types come from your schema, not from casts or guesses. Mistakes show up in your editor, and autocomplete fills in the rest.
 
 - **HTTP and WebSocket**
 
-  Declare a schema and get typed clients and interceptors for requests and messages alike, following the same patterns.
+  Requests and messages follow the same model. Declare a schema, then type clients, servers, and interceptors with it.
 
 - **Native APIs**
 
-  Built on `fetch`, `Request`, `Response`, `Headers`, and `WebSocket`. What you know carries over, with types and conveniences on top.
+  Where a web API exists, Zimic follows it. Names and behavior stay the same, so what you know carries over.
 
 - **Always in sync**
 
-  Clients, servers, and tests share one schema. Change the API once, and TypeScript shows every place to update.
+  Your schema is the single source of truth. Change it once, and TypeScript shows every place to update.
 
 ## Ecosystem
 
