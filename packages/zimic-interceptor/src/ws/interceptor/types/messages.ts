@@ -87,11 +87,14 @@ type DeclaredWebSocketPathConnectionMember<
   Key extends 'auth' | 'error',
 > = PathSchema extends { connection: Record<Key, infer Member> } ? Member : undefined;
 
+/** Whether a schema is erased, such as `any` or the default `WebSocketSchema`, so its paths are any string. */
+type IsErasedWebSocketSchema<Schema extends WebSocketSchema> =
+  string extends WebSocketSchemaPath.Literal<Schema> ? true : false;
+
 /** A connection member declared for a handler path. `undefined` if the path declares none. */
 type WebSocketPathConnectionMember<Schema extends WebSocketSchema, Path extends string, Key extends 'auth' | 'error'> =
-  // Schema-erased types, such as `any` and the default `WebSocketSchema`, have paths of any string. They resolve to
-  // `unknown`, so that they accept the members of any schema.
-  string extends WebSocketSchemaPath.Literal<Schema>
+  // Erased schemas resolve to `unknown`, so that they accept the members of any schema.
+  IsErasedWebSocketSchema<Schema> extends true
     ? unknown
     : DeclaredWebSocketPathConnectionMember<Schema[DeclaredWebSocketInterceptorPath<Schema, Path>], Key>;
 
