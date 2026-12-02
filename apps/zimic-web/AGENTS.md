@@ -21,6 +21,18 @@ The [zimic.dev](https://zimic.dev) documentation website, built with Docusaurus.
 - Write one rule per sentence, without semicolons or colon-joined clauses. Keep example lists short.
 - Make code examples type-check against the schema on the same page, and match URLs to the schema paths.
 
+### Product copy
+
+These rules apply to copy that introduces the project or a package, such as the home page, introduction pages, READMEs, taglines, and highlights.
+
+- Lead with the capabilities users rely on most. Give each highlight one capability, and merge the ones users meet together.
+- Back every claim with a capability the docs show. Avoid absolute promises the docs cannot prove, such as telling readers they have nothing to learn.
+- Describe what a capability does. Name the problem it solves only when that problem is why users choose it. Leave out asides about work the reader no longer does.
+- Use the words readers already know, not internal mechanics or jargon, such as "TypeScript" over "the compiler". Avoid terms readers may take for a different technique.
+- Present optional inputs and tools as optional, so the copy implies no prerequisite the reader may lack.
+- Keep each point at one level and in one place. Copy about the whole project covers what every package shares, and copy about a package covers that package. An introduction explains the concept, and its highlights list the capabilities.
+- Keep the titles in a set short and parallel, and their descriptions of similar length. Leave decorative icons out of prose pages.
+
 ## Page parity
 
 Analogous pages share their layout, teaching strategy, and level of detail. Keep these consistent between counterparts:
@@ -34,6 +46,7 @@ Counterparts:
 
 - Package pages: the index, getting started, guides, and API of each package. Getting started pages share the requirements, installation, first usage, and next steps sections, and the agents tip.
 - Package descriptions: the highlight bullets of a package use the same text in the root `README.md`, the package `README.md`, `docs/zimic/1-index/index.md`, and the package index page. The package features on the home page, in `src/pages/components/packages.tsx`, use the same titles with one-line descriptions.
+- Package introductions: package index pages and package READMEs follow one section order, with capabilities before guidance on when to use them: tagline, intro paragraph, Highlights, When to use, Learn more. Each package tagline uses the same text wherever the package is introduced, adjusted only to fit the sentence.
 - `@zimic/http` and `@zimic/ws`: the schemas guides and the schema API pages.
 - HTTP and WebSocket interceptors: the two halves of `zimic-interceptor/2-getting-started.mdx`, the guides in `guides/http` and `guides/ws`, and the pages in `api/http` and `api/ws`.
   - The local, remote, declarative assertions, testing, declarative delays, and unhandled requests or messages guides correspond directly.
