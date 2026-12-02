@@ -20,7 +20,7 @@ function HomeSection({ title, titleId: customTitleId, description, className, ch
         </h2>
 
         {description && (
-          <p className="mx-auto mb-0 max-w-3xl text-center text-lg text-slate-700 dark:text-slate-200">{description}</p>
+          <p className="mx-auto mb-0 max-w-2xl text-center text-lg text-slate-700 dark:text-slate-200">{description}</p>
         )}
       </div>
 
