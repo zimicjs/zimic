@@ -8,11 +8,11 @@ import {
   WebSocketInterceptorServer,
 } from '../../interceptor/types/messages';
 import type { LocalWebSocketInterceptor } from '../../interceptor/types/public';
+import type { WebSocketMessageHandlerMessageContext } from '../types/messages';
 import type {
   LocalWebSocketMessageHandler,
   PendingRemoteWebSocketMessageHandler,
   SyncedRemoteWebSocketMessageHandler,
-  WebSocketMessageHandlerMessageContext,
 } from '../types/public';
 import { ChatMessage, Schema } from './shared/utils';
 

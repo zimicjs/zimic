@@ -6,7 +6,7 @@ import { usingWebSocketInterceptor } from '@tests/utils/interceptors';
 import { createBinaryMessage, usingWebSocketClient, waitForWebSocketClientMessage } from '@tests/utils/webSocket';
 
 import { WebSocketInterceptorType } from '../../../interceptor/types/options';
-import { WebSocketMessageHandlerMessageContext } from '../../types/public';
+import { WebSocketMessageHandlerMessageContext } from '../../types/messages';
 import { ChatMessage, Schema, SharedWebSocketMessageHandlerTestOptions } from './utils';
 
 export function declareRestrictionWebSocketMessageHandlerTests(

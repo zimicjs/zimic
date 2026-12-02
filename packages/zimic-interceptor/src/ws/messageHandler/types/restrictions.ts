@@ -12,7 +12,7 @@ import {
 } from '@/ws/interceptor/types/messages';
 import { WebSocketInterceptorPathMessage } from '@/ws/interceptor/types/schema';
 
-import { WebSocketMessageHandlerMessageContext } from './public';
+import { WebSocketMessageHandlerMessageContext } from './messages';
 
 /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlerwith `handler.with()` API reference} */
 export type WebSocketMessageHandlerStaticRestriction<Message extends WebSocketMessageSchema> = Message extends
