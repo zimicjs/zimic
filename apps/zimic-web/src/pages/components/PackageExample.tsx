@@ -2,7 +2,7 @@ import TabItem from '@theme/TabItem';
 import Tabs from '@theme/Tabs';
 
 import { PackageInfo } from './packages';
-import { protocolLabels } from './ProtocolLink';
+import { DEFAULT_PROTOCOL, PROTOCOL_TAB_GROUP_ID, protocolLabels } from './ProtocolLink';
 import UsageExample from './UsageExample';
 
 interface Props {
@@ -16,7 +16,7 @@ function PackageExample({ package: packageInfo }: Props) {
         <UsageExample usage={packageInfo.usages[0]} />
       ) : (
         // The values match the protocol tabs in the docs, so the selection carries across pages.
-        <Tabs groupId="protocols">
+        <Tabs groupId={PROTOCOL_TAB_GROUP_ID} defaultValue={DEFAULT_PROTOCOL}>
           {packageInfo.usages.map((usage) => (
             <TabItem
               key={usage.protocol}

@@ -11,6 +11,9 @@ export const protocolLabels = {
 
 export type Protocol = keyof typeof protocolLabels;
 
+export const PROTOCOL_TAB_GROUP_ID = 'protocols';
+export const DEFAULT_PROTOCOL: Protocol = 'http';
+
 function isProtocol(value: string | null): value is Protocol {
   return value !== null && Object.hasOwn(protocolLabels, value);
 }
@@ -21,7 +24,7 @@ interface Props {
 }
 
 function ProtocolLink({ hrefs, children }: Props) {
-  const selectedProtocol = useTabGroupSelection('protocols');
+  const selectedProtocol = useTabGroupSelection(PROTOCOL_TAB_GROUP_ID);
   const brokenLinks = useBrokenLinks();
 
   // The static build renders only the default protocol, so the other links would skip the broken link check.
@@ -29,7 +32,7 @@ function ProtocolLink({ hrefs, children }: Props) {
     brokenLinks.collectLink(href);
   }
 
-  return <Link href={hrefs[isProtocol(selectedProtocol) ? selectedProtocol : 'http']}>{children}</Link>;
+  return <Link href={hrefs[isProtocol(selectedProtocol) ? selectedProtocol : DEFAULT_PROTOCOL]}>{children}</Link>;
 }
 
 export default ProtocolLink;
