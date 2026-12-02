@@ -26,7 +26,7 @@ The [zimic.dev](https://zimic.dev) documentation website, built with Docusaurus.
 These rules apply to copy that introduces the project or a package, such as the home page, introduction pages, READMEs, taglines, and highlights.
 
 - Lead with the capabilities users rely on most. Give each highlight one capability, and merge the ones users meet together.
-- Back every claim with a capability the docs show. Avoid absolute promises the docs cannot prove, such as telling readers they have nothing to learn.
+- Back every claim with a capability the docs show. Avoid absolute promises the docs cannot prove, such as telling readers they have nothing to learn. When a claim is too absolute, remove the absolute part instead of adding a caveat, and leave exceptions out of highlights.
 - Check every claim about the whole project against each package, including how packages depend on each other. Say a resource is shared only by the packages that share it.
 - Replace generic reassurance and filler, such as advice on adopting the project gradually, with a concrete fact or capability.
 - Describe what a capability does. Name the problem it solves only when that problem is why users choose it. Leave out asides about work the reader no longer does.
@@ -35,6 +35,7 @@ These rules apply to copy that introduces the project or a package, such as the 
 - Keep each point at one level and in one place. Copy about the whole project covers what every package shares, and copy about a package covers that package. An introduction explains the concept, and its highlights list the capabilities.
 - Keep the titles in a set short and parallel, and their descriptions of similar length. Leave decorative icons out of prose pages.
 - Avoid repeating a distinctive phrase in adjacent copy, such as a tagline and the title right below it.
+- Keep home page snippets short and focused on how the API looks: the schema, the highlighted call, and its typed result. Show a result with a `console.log` and a comment of its value instead of assertions, promise wrappers, or cleanup.
 
 ## Page parity
 
