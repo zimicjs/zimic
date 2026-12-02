@@ -1,4 +1,4 @@
-// Keep lines at most 56 characters long, except imports, so that the snippets do not scroll horizontally on desktop.
+// Keep lines at most 80 characters long, so that the snippets do not scroll horizontally on desktop.
 
 export const httpSchema = `
 import { HttpSchema } from '@zimic/http';
