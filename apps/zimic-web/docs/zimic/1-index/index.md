@@ -150,7 +150,7 @@ A minimal and type-safe `fetch`-like API client.
 
 - :sparkles: **The fetch you know**
 
-  [`createFetch`](/docs/zimic-fetch/api/1-create-fetch.md) returns a `fetch` that follows the native [Fetch API](https://developer.mozilla.org/docs/Web/API/Fetch_API), with the same options and native requests and responses, so there is no new API to learn.
+  [`createFetch`](/docs/zimic-fetch/api/1-create-fetch.md) returns a `fetch` you call like the native one. Its requests and responses are native too, so they work with any code that expects the [Fetch API](https://developer.mozilla.org/docs/Web/API/Fetch_API).
 
 **Learn more**:
 
