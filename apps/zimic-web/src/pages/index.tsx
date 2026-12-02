@@ -57,9 +57,9 @@ function HomePage() {
         </div>
 
         <HomeSection
-          title="A typed toolkit for HTTP and WebSockets"
+          title="Packages that share one schema"
           titleId="packages"
-          description="Schemas, clients, servers, and interceptors that share the same types. Start with one package and add more as your project grows."
+          description="Describe your API, call it with a typed client, and intercept it in tests, from browsers to Node.js."
           className="mx-auto max-w-6xl pb-0"
         >
           <Tabs className="justify-center">
