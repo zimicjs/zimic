@@ -98,7 +98,6 @@ export const webSocketInterceptor = `
 import {
   createWebSocketInterceptor,
 } from '@zimic/interceptor/experimental/ws';
-import { WebSocketClient } from '@zimic/ws';
 import type { Schema } from './chat';
 
 const interceptor = createWebSocketInterceptor<Schema>({
@@ -116,15 +115,16 @@ test('answers with typing', async () => {
     .respond({ type: 'typing' })
     .times(1);
 
-  const client = new WebSocketClient<Schema>('ws://localhost:3000');
-  await client.open();
+  const socket = new WebSocket('ws://localhost:3000');
 
-  client.addEventListener('message', (event) => {
-    console.log(JSON.parse(event.data)); // { type: 'typing' }
+  socket.addEventListener('open', () => {
+    socket.send(
+      JSON.stringify({ type: 'message', data: { text: 'Hi!' } }),
+    );
   });
 
-  client.send(
-    JSON.stringify({ type: 'message', data: { text: 'Hello!' } }),
-  );
+  socket.addEventListener('message', (event) => {
+    console.log(JSON.parse(event.data)); // { type: 'typing' }
+  });
 });
 `;
