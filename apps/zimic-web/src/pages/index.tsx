@@ -76,7 +76,7 @@ function HomePage() {
         >
           <div className="grid grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] gap-6">
             <FeatureCard
-              title="TypeScript-first"
+              title="Type-safe by design"
               description="Types come from your schema, not from casts or guesses. Mistakes show up in your editor, and autocomplete fills in the rest."
               icon={<HighVoltageIcon aria-hidden="true" />}
             />

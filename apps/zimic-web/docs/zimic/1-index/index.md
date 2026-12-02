@@ -94,7 +94,7 @@ TypeScript checks every request made with the schema, including paths and parame
 
 ## Highlights
 
-- **TypeScript-first**
+- **Type-safe by design**
 
   Types come from your schema, not from casts or guesses. Mistakes show up in your editor, and autocomplete fills in the rest.
 
