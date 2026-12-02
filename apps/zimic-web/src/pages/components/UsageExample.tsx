@@ -10,13 +10,23 @@ interface Props {
 function UsageExample({ usage }: Props) {
   return (
     <div className="flex flex-col gap-4">
-      {usage.isExperimental && (
-        <div>
-          <ExperimentalBadge />
-        </div>
-      )}
       <InstallCommand packageNames={usage.packageNames} isDevelopmentOnly={usage.isDevelopmentOnly} />
-      <Snippet title={usage.example.title} code={usage.example.code} />
+      <Snippet
+        title={
+          usage.isExperimental ? (
+            // In the title bar, so the badge does not push the panel down when switching tabs.
+            <span className="flex items-center justify-between gap-3">
+              {usage.example.title}
+              <span className="-my-1">
+                <ExperimentalBadge />
+              </span>
+            </span>
+          ) : (
+            usage.example.title
+          )
+        }
+        code={usage.example.code}
+      />
     </div>
   );
 }

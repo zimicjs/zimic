@@ -1,9 +1,10 @@
 import CodeBlock from '@theme/CodeBlock';
+import { ReactNode } from 'react';
 
 interface Props {
   code: string;
   language?: 'ts' | 'bash';
-  title?: string;
+  title?: ReactNode;
 }
 
 function Snippet({ code, language = 'ts', title }: Props) {
