@@ -72,19 +72,19 @@ Intercept the same endpoint in tests with [`@zimic/interceptor`](https://zimic.d
 
 ## Highlights
 
-- ⚡ **TypeScript-first**
+- **TypeScript-first**
 
   Catch a wrong path, a missing parameter, or an unexpected body in your editor, before it ships. Autocomplete fills in the rest.
 
-- ⚙️ **HTTP and WebSocket**
+- **HTTP and WebSocket**
 
   Declare a schema and get typed clients and interceptors for requests and messages alike, following the same patterns.
 
-- 📦 **Native APIs**
+- **Native APIs**
 
   Built on `fetch`, `Request`, `Response`, `Headers`, and `WebSocket`. What you know carries over, with types and conveniences on top.
 
-- 🌐 **Always in sync**
+- **Always in sync**
 
   Clients, servers, and tests share one schema. Change the API once, and TypeScript shows every place to update.
 
@@ -94,15 +94,15 @@ Intercept the same endpoint in tests with [`@zimic/interceptor`](https://zimic.d
 
 Describe your HTTP API as a TypeScript schema, with typed headers, search params, and form data.
 
-- :star: **HTTP schemas**
+- **HTTP schemas**
 
   Write the paths, methods, parameters, bodies, and responses by status code of an API by hand, in one [TypeScript type](https://zimic.dev/docs/http/guides/schemas). Your code, [`@zimic/fetch`](https://zimic.dev/docs/fetch), and [`@zimic/interceptor`](https://zimic.dev/docs/interceptor) use it to type requests and responses.
 
-- :bulb: **Generated from OpenAPI**
+- **Generated from OpenAPI**
 
   Already have an [OpenAPI](https://www.openapis.org) document? Generate the schema from a local file or a URL with [`zimic-http typegen`](https://zimic.dev/docs/http/guides/typegen).
 
-- :pushpin: **Typed headers, search params, and form data**
+- **Typed headers, search params, and form data**
 
   [`HttpHeaders`](https://zimic.dev/docs/http/api/http-headers), [`HttpSearchParams`](https://zimic.dev/docs/http/api/http-search-params), and [`HttpFormData`](https://zimic.dev/docs/http/api/http-form-data) type their entries with the schema and work wherever the native classes do.
 
@@ -118,15 +118,15 @@ Describe your HTTP API as a TypeScript schema, with typed headers, search params
 
 A type-safe API client built on the native `fetch`.
 
-- :zap: **Typed requests and responses**
+- **Typed requests and responses**
 
   Paths autocomplete, and path params, search params, headers, and bodies are checked against your [`@zimic/http` schema](https://zimic.dev/docs/http/guides/schemas). Each response is typed by its status code, so checking `response.status` narrows the body.
 
-- :muscle: **Defaults, listeners, and errors ready to log**
+- **Defaults, listeners, and errors ready to log**
 
   Set a base URL and headers once, and refresh tokens or retry requests in [`fetch.onRequest`](https://zimic.dev/docs/fetch/api/fetch#fetchonrequest) and [`fetch.onResponse`](https://zimic.dev/docs/fetch/api/fetch#fetchonresponse). When a request fails, throw [`response.error`](https://zimic.dev/docs/fetch/api/fetch-response#responseerror). It carries the request and the response, and [`toObject()`](https://zimic.dev/docs/fetch/api/fetch-response-error#errortoobject) gives your logs the URL, method, status, headers, and bodies, with no custom error class to write.
 
-- :sparkles: **The fetch you know**
+- **The fetch you know**
 
   [`createFetch`](https://zimic.dev/docs/fetch/api/create-fetch) returns a `fetch` you call like the native one. Its requests and responses are native too, so they work with any code that expects the [Fetch API](https://developer.mozilla.org/docs/Web/API/Fetch_API).
 
@@ -141,15 +141,15 @@ A type-safe API client built on the native `fetch`.
 
 A WebSocket client and server with messages typed by one schema.
 
-- :star: **Typed messages and connections**
+- **Typed messages and connections**
 
   A [WebSocket schema](https://zimic.dev/docs/ws/guides/schemas) types every message sent and received, and the paths, search params, and subprotocols of each connection. [`WebSocketClient`](https://zimic.dev/docs/ws/api/websocket-client) and [`WebSocketServer`](https://zimic.dev/docs/ws/api/websocket-server), which attaches to a Node.js HTTP or HTTPS server, share it so both sides agree on every message.
 
-- :zap: **A client you already know**
+- **A client you already know**
 
   [`WebSocketClient`](https://zimic.dev/docs/ws/api/websocket-client) follows the native [`WebSocket`](https://developer.mozilla.org/docs/Web/API/WebSocket) API, in browsers and Node.js.
 
-- :hourglass: **Awaitable connections**
+- **Awaitable connections**
 
   No more wrapping `open` and `close` events in promises. Await [`client.open()`](https://zimic.dev/docs/ws/api/websocket-client#clientopen) and [`client.close()`](https://zimic.dev/docs/ws/api/websocket-client#clientclose), with optional timeouts, and reconnect the same client with its listeners.
 
@@ -164,15 +164,15 @@ A WebSocket client and server with messages typed by one schema.
 
 Intercept the HTTP requests and WebSocket messages of your application and answer them with typed mocks, in tests and development.
 
-- :globe_with_meridians: **Typed mocks**
+- **Typed mocks**
 
   Declare [HTTP](https://zimic.dev/docs/interceptor/guides/http/local-interceptors) and [WebSocket](https://zimic.dev/docs/interceptor/guides/ws/local-interceptors) interceptors with your [`@zimic/http`](https://zimic.dev/docs/http/guides/schemas) and [`@zimic/ws`](https://zimic.dev/docs/ws/guides/schemas) schemas. TypeScript flags a mock with the wrong path, parameters, body, or message. WebSocket support is experimental.
 
-- :link: **Network-level interception**
+- **Network-level interception**
 
   Interceptors handle the real requests and messages your application sends, so its code stays unchanged. Local interceptors run in your test process, and remote interceptors use an [interceptor server](https://zimic.dev/docs/interceptor/cli/server) for end-to-end tests.
 
-- :bulb: **Declarative assertions**
+- **Declarative assertions**
 
   Restrict what each handler matches with `handler.with()`, set how many times with `handler.times()`, and let `interceptor.checkTimes()` fail the test when your application sent something else. See the guides for [HTTP](https://zimic.dev/docs/interceptor/guides/http/declarative-assertions) and [WebSocket](https://zimic.dev/docs/interceptor/guides/ws/declarative-assertions).
 
