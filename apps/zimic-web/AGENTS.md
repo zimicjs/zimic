@@ -20,6 +20,7 @@ The [zimic.dev](https://zimic.dev) documentation website, built with Docusaurus.
 - Leave out implementation details users cannot act on. Do not mention internal dependencies. Name a library only when users may use it themselves.
 - Write one rule per sentence, without semicolons or colon-joined clauses. Keep example lists short.
 - Make code examples type-check against the schema on the same page, and match URLs to the schema paths.
+- Omit optional arguments such as handler paths in examples unless the example is about them, so readers don't take them as required.
 
 ### Product copy
 
