@@ -54,7 +54,7 @@ function HomePage() {
         <HomeSection
           title="Your API, end to end"
           titleId="packages"
-          description="Declare each HTTP or WebSocket API in a schema, then use it to type clients, servers, and interceptors. Pick the packages your project needs."
+          description="Declare each HTTP or WebSocket API in a schema, then use it to type clients, WebSocket servers, and interceptors. Pick the packages your project needs."
           className="mx-auto max-w-6xl pb-0"
         >
           <Tabs className="justify-center">
@@ -82,7 +82,7 @@ function HomePage() {
             />
             <FeatureCard
               title="HTTP and WebSocket"
-              description="Requests and messages follow the same model. Declare a schema, then type clients, servers, and interceptors with it."
+              description="Requests and messages follow the same model. Declare a schema, then type clients, WebSocket servers, and interceptors with it."
               icon={<CogIcon aria-hidden="true" />}
             />
             <FeatureCard

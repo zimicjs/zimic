@@ -100,7 +100,7 @@ TypeScript checks every request made with the schema, including paths and parame
 
 - **HTTP and WebSocket**
 
-  Requests and messages follow the same model. Declare a schema, then type clients, servers, and interceptors with it.
+  Requests and messages follow the same model. Declare a schema, then type clients, WebSocket servers, and interceptors with it.
 
 - **Native APIs**
 

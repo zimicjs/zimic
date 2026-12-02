@@ -78,7 +78,7 @@ Intercept the same endpoint in tests with [`@zimic/interceptor`](https://zimic.d
 
 - **HTTP and WebSocket**
 
-  Requests and messages follow the same model. Declare a schema, then type clients, servers, and interceptors with it.
+  Requests and messages follow the same model. Declare a schema, then type clients, WebSocket servers, and interceptors with it.
 
 - **Native APIs**
 
