@@ -18,7 +18,11 @@ function PackageExample({ package: packageInfo }: Props) {
         // The values match the protocol tabs in the docs, so the selection carries across pages.
         <Tabs groupId="protocols">
           {packageInfo.usages.map((usage) => (
-            <TabItem key={usage.protocol} value={usage.protocol} label={protocolLabels[usage.protocol]}>
+            <TabItem
+              key={usage.protocol}
+              value={usage.protocol}
+              label={`${protocolLabels[usage.protocol]}${usage.isExperimental ? ' (experimental)' : ''}`}
+            >
               <UsageExample usage={usage} />
             </TabItem>
           ))}

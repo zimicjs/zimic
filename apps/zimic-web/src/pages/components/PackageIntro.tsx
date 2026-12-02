@@ -12,7 +12,8 @@ function PackageIntro({ package: packageInfo }: Props) {
         {packageInfo.summary}
         {/* Inline, so the badge does not push the panel down when switching tabs. */}
         {packageInfo.isExperimental && (
-          <span className="ml-3 inline-block align-middle">
+          // Raised by 0.2em so the badge centers on the cap height of the heading, not on its x-height.
+          <span className="ml-3 inline-block align-[0.2em]">
             <ExperimentalBadge />
           </span>
         )}
