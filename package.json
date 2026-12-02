@@ -1,6 +1,6 @@
 {
   "name": "zimic-root",
-  "description": "Type-safe HTTP and WebSocket tools for TypeScript",
+  "description": "Your API, typed end to end",
   "version": "0.0.0",
   "repository": {
     "type": "git",

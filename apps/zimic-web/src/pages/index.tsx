@@ -48,8 +48,8 @@ function HomePage() {
             <span className="text-2xl font-medium">{siteConfig.tagline}</span>
 
             <p className="mb-0 max-w-2xl text-lg text-slate-700 dark:text-slate-200">
-              Declare your API once in a TypeScript schema. Your requests, responses, messages, and interceptors all use
-              its types, so a change to the schema fails the build wherever the code no longer matches.
+              Declare your HTTP or WebSocket API in one schema. Requests, messages, and tests follow it, and TypeScript
+              flags any code that falls out of sync.
             </p>
           </div>
 

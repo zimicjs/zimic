@@ -7,7 +7,7 @@
 </h1>
 
 <p align="center">
-  Type-safe HTTP and WebSocket tools for TypeScript
+  Your API, typed end to end
 </p>
 
 <p align="center">

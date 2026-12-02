@@ -39,7 +39,7 @@ const announcementBars = {
 
 const config: Docusaurus.Config = {
   title: 'Zimic',
-  tagline: 'Type-safe HTTP and WebSocket tools for TypeScript',
+  tagline: 'Your API, typed end to end',
   favicon: 'images/favicon.ico',
 
   organizationName: 'zimicjs',
