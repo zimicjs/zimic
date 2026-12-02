@@ -322,7 +322,7 @@ class WebSocketMessageHandlerImplementation<
     if (this.isClientSenderRestriction(this.senderRestriction)) {
       return sender === this.senderRestriction
         ? { success: true }
-        : { success: false, diff: { sender: { type: 'client', expected: true, received: false } } };
+        : { success: false, diff: { sender: { type: 'client' } } };
     }
 
     const staticRestrictionMatch = matchesWebSocketConnectionHandlerStaticRestriction(sender, this.senderRestriction);
