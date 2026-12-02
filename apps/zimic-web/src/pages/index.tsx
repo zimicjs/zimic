@@ -54,7 +54,7 @@ function HomePage() {
         <HomeSection
           title="Describe, call, and intercept your API"
           titleId="packages"
-          description="Each package uses the same schema, from browsers to Node.js."
+          description="Each API gets one schema, shared by its clients, servers, and interceptors. Pick the packages your project needs."
           className="mx-auto max-w-6xl pb-0"
         >
           <Tabs className="justify-center">
