@@ -265,7 +265,7 @@ class WebSocketConnectionHandlerImplementation<Schema extends WebSocketSchema, P
   }
 
   // Called in the same synchronous step that reserves the connection, so the captured generation is the one the
-  // connection was counted in. Returns the decision to apply to the connection, or `null` if it was not handled.
+  // connection was counted in.
   async applyDeclarations(
     request: WebSocketInterceptorConnectionRequest<Schema, Path>,
   ): Promise<WebSocketConnectionHandlerDecision | null> {

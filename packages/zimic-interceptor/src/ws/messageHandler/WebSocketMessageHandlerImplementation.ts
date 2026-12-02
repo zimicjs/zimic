@@ -332,7 +332,7 @@ class WebSocketMessageHandlerImplementation<
       : { success: false, diff: { sender: { type: 'static', fields: staticRestrictionMatch.diff } } };
   }
 
-  // Clients also have search params and protocols, so only their class tells them apart from static restrictions.
+  // User code may bypass the types, so only the class reliably tells clients apart from static restrictions.
   private isClientSenderRestriction(
     restriction: WebSocketMessageHandlerSenderRestriction<Schema, Path>,
   ): restriction is WebSocketInterceptorClient<Schema> {
