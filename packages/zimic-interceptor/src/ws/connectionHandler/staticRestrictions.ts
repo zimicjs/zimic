@@ -4,8 +4,8 @@ import { JSONValue } from '@zimic/utils/types';
 import { WebSocketSchema } from '@zimic/ws';
 
 import {
-  BaseWebSocketConnectionHandlerStaticRestriction,
   WebSocketConnectionHandlerRestrictionDiff,
+  WebSocketConnectionHandlerStaticRestriction,
   WebSocketConnectionStaticRestrictionDiffs,
 } from './types/restrictions';
 
@@ -17,7 +17,7 @@ export interface WebSocketConnectionHandshake {
 }
 
 /** A static connection restriction of any schema, as compared at runtime. */
-export type LooseWebSocketConnectionStaticRestriction = BaseWebSocketConnectionHandlerStaticRestriction<
+export type LooseWebSocketConnectionStaticRestriction = WebSocketConnectionHandlerStaticRestriction<
   WebSocketSchema,
   string
 > & { auth?: Record<string, unknown> };

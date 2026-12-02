@@ -1,5 +1,5 @@
 import { HttpSearchParams, InferPathParams } from '@zimic/utils/http';
-import { IfAny, IfNever, Replace, UnionHasMoreThanOneType, UnionToIntersection } from '@zimic/utils/types';
+import { IfNever, Replace, UnionHasMoreThanOneType, UnionToIntersection } from '@zimic/utils/types';
 import {
   WebSocketConnectionProtocolSchema,
   WebSocketConnectionSearchParamsSchema,
@@ -82,53 +82,36 @@ export type WebSocketInterceptorConnectionProtocol<
   Path extends string,
 > = WebSocketConnectionProtocolSchema<Schema[DeclaredWebSocketInterceptorPath<Schema, Path>]>;
 
-type WebSocketPathConnectionMember<
+type DeclaredWebSocketPathConnectionMember<
   PathSchema extends WebSocketPathSchema,
   Key extends 'auth' | 'error',
-> = PathSchema extends { connection: Record<Key, infer Member> } ? Member : never;
+> = PathSchema extends { connection: Record<Key, infer Member> } ? Member : undefined;
 
-// Schema-erased types resolve to `never`, so that clients of any schema are assignable to them.
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor-client#clientauth `client.auth` API reference}
- */
-export type WebSocketInterceptorConnectionAuth<Schema extends WebSocketSchema, Path extends string> = IfAny<
-  Schema,
-  never,
-  WebSocketPathConnectionMember<Schema[DeclaredWebSocketInterceptorPath<Schema, Path>], 'auth'>
->;
+/** A connection member declared for a handler path. `undefined` if the path declares none. */
+type WebSocketPathConnectionMember<Schema extends WebSocketSchema, Path extends string, Key extends 'auth' | 'error'> =
+  // Schema-erased types, such as `any` and the default `WebSocketSchema`, have paths of any string. They resolve to
+  // `unknown`, so that they accept the members of any schema.
+  string extends WebSocketSchemaPath.Literal<Schema>
+    ? unknown
+    : DeclaredWebSocketPathConnectionMember<Schema[DeclaredWebSocketInterceptorPath<Schema, Path>], Key>;
 
-/**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerrespond `handler.respond()` API reference}
- */
-export type WebSocketInterceptorConnectionError<Schema extends WebSocketSchema, Path extends string> = IfAny<
-  Schema,
-  never,
-  WebSocketPathConnectionMember<Schema[DeclaredWebSocketInterceptorPath<Schema, Path>], 'error'>
->;
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor-client#clientauth `client.auth` API reference} */
+export type WebSocketInterceptorConnectionAuth<
+  Schema extends WebSocketSchema,
+  Path extends string,
+> = WebSocketPathConnectionMember<Schema, Path, 'auth'>;
+
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerrespond `handler.respond()` API reference} */
+export type WebSocketInterceptorConnectionError<
+  Schema extends WebSocketSchema,
+  Path extends string,
+> = WebSocketPathConnectionMember<Schema, Path, 'error'>;
 
 /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerwith `handler.with()` API reference} */
-export type WebSocketInterceptorConnectionRequest<
+export interface WebSocketInterceptorConnectionRequest<
   Schema extends WebSocketSchema = WebSocketSchema,
   Path extends string = string,
-> = IfNever<
-  WebSocketInterceptorConnectionAuth<Schema, Path>,
-  BaseWebSocketInterceptorConnectionRequest<Schema, Path>,
-  BaseWebSocketInterceptorConnectionRequest<Schema, Path> & {
-    /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerwith `handler.with()` API reference} */
-    auth: WebSocketInterceptorConnectionAuth<Schema, Path>;
-  }
->;
-
-/**
- * The members of {@link WebSocketInterceptorConnectionRequest} present in every schema.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerwith `handler.with()` API reference}
- */
-export interface BaseWebSocketInterceptorConnectionRequest<Schema extends WebSocketSchema, Path extends string> {
+> {
   /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerwith `handler.with()` API reference} */
   url: string;
 
@@ -140,30 +123,16 @@ export interface BaseWebSocketInterceptorConnectionRequest<Schema extends WebSoc
 
   /** @see {@link https://zimic.dev/docs/ws/api/websocket-schema#inferpathparams `InferPathParams` API reference} */
   pathParams: InferPathParams<Path>;
+
+  /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerwith `handler.with()` API reference} */
+  auth: WebSocketInterceptorConnectionAuth<Schema, Path>;
 }
 
 /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor-client `WebSocketInterceptorClient` API reference} */
-export type WebSocketInterceptorClient<
+export interface WebSocketInterceptorClient<
   Schema extends WebSocketSchema = WebSocketSchema,
   Path extends string = string,
-> = IfNever<
-  WebSocketInterceptorConnectionAuth<Schema, Path>,
-  BaseWebSocketInterceptorClient<Schema, Path>,
-  BaseWebSocketInterceptorClient<Schema, Path> & {
-    /**
-     * @readonly
-     * @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor-client#clientauth `client.auth` API reference}
-     */
-    auth: WebSocketInterceptorConnectionAuth<Schema, Path>;
-  }
->;
-
-/**
- * The members of {@link WebSocketInterceptorClient} present in every schema.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor-client `WebSocketInterceptorClient` API reference}
- */
-export interface BaseWebSocketInterceptorClient<Schema extends WebSocketSchema, Path extends string> {
+> {
   /**
    * @readonly
    * @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor-client#clienturl `client.url` API reference}
@@ -181,6 +150,12 @@ export interface BaseWebSocketInterceptorClient<Schema extends WebSocketSchema, 
    * @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor-client#clientsearchparams `client.searchParams` API reference}
    */
   searchParams: HttpSearchParams<WebSocketInterceptorConnectionSearchParamsSchema<Schema, Path>>;
+
+  /**
+   * @readonly
+   * @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor-client#clientauth `client.auth` API reference}
+   */
+  auth: WebSocketInterceptorConnectionAuth<Schema, Path>;
 
   /**
    * @readonly

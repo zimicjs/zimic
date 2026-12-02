@@ -16,29 +16,18 @@ type PartialHttpSearchParamsOrSchema<Schema extends HttpSearchParamsSchema.Loose
 >;
 
 /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerwith `handler.with()` API reference} */
-export type WebSocketConnectionHandlerStaticRestriction<
+export interface WebSocketConnectionHandlerStaticRestriction<
   Schema extends WebSocketSchema = WebSocketSchema,
   Path extends string = string,
-> = IfNever<
-  WebSocketInterceptorConnectionAuth<Schema, Path>,
-  BaseWebSocketConnectionHandlerStaticRestriction<Schema, Path>,
-  BaseWebSocketConnectionHandlerStaticRestriction<Schema, Path> & {
-    /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerwith `handler.with()` API reference} */
-    auth?: DeepPartial<WebSocketInterceptorConnectionAuth<Schema, Path>>;
-  }
->;
-
-/**
- * The members of {@link WebSocketConnectionHandlerStaticRestriction} present in every schema.
- *
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerwith `handler.with()` API reference}
- */
-export interface BaseWebSocketConnectionHandlerStaticRestriction<Schema extends WebSocketSchema, Path extends string> {
+> {
   /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerwith `handler.with()` API reference} */
   searchParams?: PartialHttpSearchParamsOrSchema<WebSocketInterceptorConnectionSearchParamsSchema<Schema, Path>>;
 
   /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerwith `handler.with()` API reference} */
   protocols?: readonly WebSocketInterceptorConnectionProtocol<Schema, Path>[];
+
+  /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerwith `handler.with()` API reference} */
+  auth?: DeepPartial<WebSocketInterceptorConnectionAuth<Schema, Path>>;
 
   /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerwith `handler.with()` API reference} */
   exact?: boolean;

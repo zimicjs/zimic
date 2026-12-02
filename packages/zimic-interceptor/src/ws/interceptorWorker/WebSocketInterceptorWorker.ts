@@ -299,6 +299,7 @@ abstract class WebSocketInterceptorWorker {
   ): WebSocketInterceptorConnectionRequest {
     return {
       ...connection,
+      auth: connection.auth,
       searchParams: new HttpSearchParams(new URL(connection.url).searchParams),
       pathParams: parsePathParams({
         url: connectionURL,

@@ -1,33 +1,19 @@
 import { HttpSearchParams } from '@zimic/utils/http';
-import { IfNever } from '@zimic/utils/types';
 import { WebSocketMessageData, WebSocketMessageSchema, WebSocketSchema, WebSocketSchemaMessage } from '@zimic/ws';
 
 import type {
-  BaseWebSocketInterceptorClient,
   InterceptedWebSocketInterceptorMessage,
-  WebSocketInterceptorConnectionAuth,
+  WebSocketInterceptorClient,
   WebSocketInterceptorServer,
   WebSocketInterceptorServerSendOptions,
 } from './types/messages';
 
-interface BaseInternalWebSocketInterceptorClient<
-  Schema extends WebSocketSchema,
-  Path extends string,
-> extends BaseWebSocketInterceptorClient<Schema, Path> {
-  messages: InterceptedWebSocketInterceptorMessage<Schema, Path>[];
-}
-
-// Mirrors the variants of `WebSocketInterceptorClient`, so internal clients are assignable to public ones. Both variants
-// extend one interface, which TypeScript compares by type arguments, so schema-erased `any` clients accept clients of
-// any schema.
-export type InternalWebSocketInterceptorClient<
+export interface InternalWebSocketInterceptorClient<
   Schema extends WebSocketSchema = WebSocketSchema,
   Path extends string = string,
-> = IfNever<
-  WebSocketInterceptorConnectionAuth<Schema, Path>,
-  BaseInternalWebSocketInterceptorClient<Schema, Path>,
-  BaseInternalWebSocketInterceptorClient<Schema, Path> & { auth: WebSocketInterceptorConnectionAuth<Schema, Path> }
->;
+> extends WebSocketInterceptorClient<Schema, Path> {
+  messages: InterceptedWebSocketInterceptorMessage<Schema, Path>[];
+}
 
 export const MAX_CLOSE_REASON_BYTE_LENGTH = 123;
 
@@ -71,7 +57,7 @@ export class WebSocketInterceptorClientImplementation implements InternalWebSock
     public url: string,
     public protocols: readonly string[],
     // Only protocols such as Socket.IO authenticate clients, so clients of plain WebSocket connections have an undefined
-    // `auth`, which their public type hides.
+    // `auth`, as their public type declares.
     public auth: Record<string, unknown> | undefined,
     sendMessage: SendWebSocketInterceptorClientMessage,
     closeConnection: WebSocketInterceptorClientCloser,

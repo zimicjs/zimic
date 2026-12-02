@@ -201,7 +201,7 @@ export function declareDefaultWebSocketConnectionHandlerTests(
 
   it.each<{
     response: string;
-    computeResponse: WebSocketConnectionHandlerResponseComputedDeclaration;
+    computeResponse: WebSocketConnectionHandlerResponseComputedDeclaration<Schema>;
     expectedEventTypes: string[];
   }>([
     {
