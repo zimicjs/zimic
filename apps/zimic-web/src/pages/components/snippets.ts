@@ -54,7 +54,7 @@ export type Schema = WebSocketSchema<{
   '/chat': {
     message:
       | { type: 'message'; data: { text: string } }
-      | { type: 'typing'; data: { username: string } };
+      | { type: 'typing' };
   };
 }>;
 
@@ -119,15 +119,12 @@ beforeEach(() => interceptor.clear());
 afterEach(() => interceptor.checkTimes());
 afterAll(() => interceptor.stop());
 
-test('shows who is typing', async () => {
+test('answers with typing', async () => {
   // highlight-start
   interceptor
     .message('/chat')
     .with({ type: 'message' })
-    .respond({
-      type: 'typing',
-      data: { username: 'bot' },
-    })
+    .respond({ type: 'typing' })
     .times(1);
   // highlight-end
 
@@ -135,7 +132,7 @@ test('shows who is typing', async () => {
   await client.open();
 
   client.addEventListener('message', (event) => {
-    console.log(JSON.parse(event.data)); // { type: 'typing', ... }
+    console.log(JSON.parse(event.data)); // { type: 'typing' }
   });
 
   client.send(JSON.stringify({ type: 'message', data: { text: 'Hi!' } }));
