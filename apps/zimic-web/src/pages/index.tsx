@@ -86,8 +86,8 @@ function HomePage() {
               icon={<HighVoltageIcon aria-hidden="true" />}
             />
             <FeatureCard
-              title="Pick what you need"
-              description="A schema, a client, a server, or interceptors: each package works on its own, so you can add Zimic to an existing project one piece at a time."
+              title="HTTP and WebSocket"
+              description="One approach for both protocols. Declare a schema, then use the same kind of typed client and interceptor for requests and messages, so learning one teaches you the other."
               icon={<CogIcon aria-hidden="true" />}
             />
             <FeatureCard
@@ -96,7 +96,7 @@ function HomePage() {
               icon={<OpenPackageIcon aria-hidden="true" />}
             />
             <FeatureCard
-              title="One schema, everywhere"
+              title="Always in sync"
               description="Clients, servers, and tests share one schema. Change it once, and TypeScript shows what to update."
               icon={<GlobeIcon aria-hidden="true" />}
             />

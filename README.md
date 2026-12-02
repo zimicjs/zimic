@@ -76,15 +76,15 @@ Intercept the same endpoint in tests with [`@zimic/interceptor`](https://zimic.d
 
   Catch a wrong path, a missing parameter, or an unexpected body in your editor, before it reaches production. Autocomplete fills in the rest.
 
-- ⚙️ **Pick what you need**
+- ⚙️ **HTTP and WebSocket**
 
-  A schema, a client, a server, or interceptors: each package works on its own, so you can add Zimic to an existing project one piece at a time.
+  One approach for both protocols. Declare a schema, then use the same kind of typed client and interceptor for requests and messages, so learning one teaches you the other.
 
 - 📦 **Native APIs**
 
   Built on `fetch`, `Request`, `Response`, `Headers`, and `WebSocket`, and kept close to them. What you know carries over, and Zimic adds types and conveniences on top.
 
-- 🌐 **One schema, everywhere**
+- 🌐 **Always in sync**
 
   Clients, servers, and tests share one schema. Change it once, and TypeScript shows what to update.
 
