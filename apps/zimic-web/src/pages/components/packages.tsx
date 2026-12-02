@@ -31,24 +31,24 @@ const httpPackage: PackageInfo = {
   id: 'http',
   name: '@zimic/http',
   href: '/docs/http',
-  summary: 'Describe your API once, in TypeScript',
+  summary: 'Describe your API once',
   description: (
     <>
       Declare the paths, methods, parameters, and responses of an API in an {httpSchemaLink}. Your editor autocompletes
-      every request, and the compiler checks every response.
+      every request, and the TypeScript checks every response.
     </>
   ),
   features: [
     {
       title: 'HTTP schemas',
-      description: 'Write paths, methods, parameters, bodies, and responses by hand, in one type.',
+      description: 'Write paths, methods, parameters, bodies, and responses in one type.',
     },
     {
       title: 'Generated from OpenAPI',
       description: (
         <>
           Already have an OpenAPI document? <CodeLink href="/docs/http/guides/typegen">zimic-http typegen</CodeLink>{' '}
-          writes the schema for you.
+          generates the schema for you.
         </>
       ),
     },
@@ -58,8 +58,8 @@ const httpPackage: PackageInfo = {
         <>
           <CodeLink href="/docs/http/api/http-headers">HttpHeaders</CodeLink>,{' '}
           <CodeLink href="/docs/http/api/http-search-params">HttpSearchParams</CodeLink>, and{' '}
-          <CodeLink href="/docs/http/api/http-form-data">HttpFormData</CodeLink> are drop-in replacements for the native
-          classes.
+          <CodeLink href="/docs/http/api/http-form-data">HttpFormData</CodeLink> are typed drop-in replacements for the
+          native classes.
         </>
       ),
     },
@@ -81,8 +81,7 @@ const fetchPackage: PackageInfo = {
   description: (
     <>
       <CodeLink href="/docs/fetch/api/create-fetch">createFetch</CodeLink> turns your {httpSchemaLink} into a client
-      with the same API as the native <code>fetch</code>. Paths, parameters, and bodies autocomplete, and a mistake is a
-      compile error.
+      with the same API as the native <code>fetch</code>.
     </>
   ),
   features: [
@@ -90,26 +89,27 @@ const fetchPackage: PackageInfo = {
       title: 'Typed requests and responses',
       description: (
         <>
-          Paths autocomplete, and a wrong parameter or body does not compile. Check <code>response.status</code> and the
-          body type narrows to match.
+          Paths, parameters, and bodies autocomplete, and type errors flag any mistakes. Narrow response types by their
+          status code.
         </>
       ),
     },
     {
-      title: 'Defaults, listeners, and errors ready to log',
+      title: 'Defaults, listeners, and debuggable errors',
       description: (
         <>
           Set defaults once and retry in{' '}
           <CodeLink href="/docs/fetch/api/fetch#fetchonresponse">fetch.onResponse</CodeLink>. Throw{' '}
           <CodeLink href="/docs/fetch/api/fetch-response#responseerror">response.error</CodeLink> and{' '}
           <Link href="/docs/fetch/guides/errors#logging-response-errors">log</Link> the URL, method, status, headers,
-          and bodies of a failed request, with no custom error class.
+          and bodies of a failed request.
         </>
       ),
     },
     {
       title: 'The fetch you know',
-      description: 'Same options as the native fetch, with native requests and responses.',
+      description:
+        'Call it like the native fetch. Its requests and responses are native, so they work with any code that expects them.',
     },
   ],
   usages: [
