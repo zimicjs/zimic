@@ -114,7 +114,7 @@ TypeScript checks every request made with the schema, including paths and parame
 
 ### `@zimic/http`
 
-Type-safe utilities to describe and handle HTTP requests and responses, including headers, search params, and form data.
+Describe your HTTP API as a TypeScript schema, with typed headers, search params, and form data.
 
 - :star: **HTTP schemas**
 

@@ -6,13 +6,14 @@ slug: /http
 
 # Introduction
 
-`@zimic/http` is a collection of type-safe utilities to describe and handle HTTP requests and responses, including headers, search params, and form data.
+`@zimic/http` describes your HTTP API as a TypeScript schema, with typed headers, search params, and form data.
 
-At its core is the [HTTP schema](/docs/zimic-http/guides/1-schemas.md), a TypeScript type that declares the paths, methods, parameters, and responses of an API in one place. A schema is only a type, so it adds nothing to your bundle. Use it directly in your code, or share it with [`@zimic/fetch`](/docs/zimic-fetch/1-index.md) to make typed requests and with [`@zimic/interceptor`](/docs/zimic-interceptor/1-index.md) to declare typed mocks.
+Use the [schema](/docs/zimic-http/guides/1-schemas.md) directly in your code, or share it with [`@zimic/fetch`](/docs/zimic-fetch/1-index.md) to make typed requests and with [`@zimic/interceptor`](/docs/zimic-interceptor/1-index.md) to intercept them in tests.
 
 ## When to use
 
-- You call or implement an HTTP API and want TypeScript to check its paths, parameters, and responses. Declare the schema by hand, or [generate it](/docs/zimic-http/guides/2-typegen.mdx) from an [OpenAPI](https://www.openapis.org) document if your API has one.
+- You call or implement an HTTP API and want TypeScript to check its paths, parameters, and responses.
+- Your API has an [OpenAPI](https://www.openapis.org) document and you want [types generated](/docs/zimic-http/guides/2-typegen.mdx) from it.
 - You want typed headers, search params, and form data without leaving the native APIs.
 
 ## Highlights
