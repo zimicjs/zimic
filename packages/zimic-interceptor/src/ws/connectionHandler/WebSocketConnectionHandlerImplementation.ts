@@ -38,7 +38,6 @@ export type WebSocketConnectionHandlerConnectionMatch =
   | { success: false; cause: 'clearedHandler' | 'exceededNumberOfConnections' }
   | { success: false; cause: 'unmatchedRestrictions'; diff: WebSocketConnectionHandlerRestrictionDiffs };
 
-// The error of a rejection comes from user code that may bypass the schema types, so protocols validate it.
 export type WebSocketConnectionHandlerDecision = { action: 'accept' } | { action: 'reject'; error?: unknown };
 
 class WebSocketConnectionHandlerImplementation<Schema extends WebSocketSchema, Path extends string = string> {
