@@ -84,7 +84,7 @@ interceptor.connection().effect((client) => {
 
 The `auth` payload that the [socket](/docs/zimic-interceptor/guides/ws/9-socket-io.mdx#connections-and-clients) sent when connecting to the namespace, as `socket.handshake.auth` in a Socket.IO server. `{}` if the socket sent none. Typed by the `Auth` parameter of a `SocketIOSchema`. `undefined` in interceptors without the Socket.IO protocol.
 
-**Type**: `Auth` (readonly)
+**Type**: `Auth | undefined` (readonly)
 
 ```ts
 // In an interceptor of a SocketIOSchema, connected with io(url, { auth: { token: 'abc' } })

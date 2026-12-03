@@ -140,7 +140,7 @@ await handler.with((request) => matchesRequest);
 
         The URI-decoded path params of the connection URL, parsed from the path declared in `interceptor.connection(path)`. Empty if the handler declares no path.
 
-      - **auth**: `Auth`
+      - **auth**: `Auth | undefined`
 
         The `auth` payload that the [socket](/docs/zimic-interceptor/guides/ws/9-socket-io.mdx#connections-and-clients) sent when connecting to the namespace, or `{}` if the socket sent none. `undefined` in interceptors without the Socket.IO protocol.
 
