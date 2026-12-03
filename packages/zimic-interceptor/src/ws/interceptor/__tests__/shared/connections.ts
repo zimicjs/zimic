@@ -160,13 +160,38 @@ export function declareConnectionsWebSocketInterceptorTests(
     });
   });
 
-  it('should expose an undefined auth for clients of interceptors without a protocol', async () => {
+  it('should expose an undefined auth on connection requests of interceptors without a protocol', async () => {
     const baseURL = getBaseURL();
-    const requestAuthPromise = createPromiseWithResolvers<unknown>();
+    const receivedAuths: unknown[] = [];
 
     await usingWebSocketInterceptor<ChatSchema>({ type, baseURL }, async (interceptor) => {
-      await interceptor.connection().effect((_client, request) => {
-        requestAuthPromise.resolve(request.auth);
+      await interceptor
+        .connection()
+        .with((request) => {
+          receivedAuths.push(request.auth);
+          return true;
+        })
+        .respond((request) => {
+          receivedAuths.push(request.auth);
+          return { action: 'accept' };
+        })
+        .effect((_client, request) => {
+          receivedAuths.push(request.auth);
+        });
+
+      await usingWebSocketClient<ChatSchema, '/'>(baseURL, async () => {
+        await waitFor(() => expect(receivedAuths).toEqual([undefined, undefined, undefined]));
+      });
+    });
+  });
+
+  it('should expose an undefined auth on clients of interceptors without a protocol', async () => {
+    const baseURL = getBaseURL();
+    const effectClientAuthPromise = createPromiseWithResolvers<unknown>();
+
+    await usingWebSocketInterceptor<ChatSchema>({ type, baseURL }, async (interceptor) => {
+      await interceptor.connection().effect((client) => {
+        effectClientAuthPromise.resolve(client.auth);
       });
 
       await usingWebSocketClient<ChatSchema, '/'>(baseURL, async () => {
@@ -174,7 +199,7 @@ export function declareConnectionsWebSocketInterceptorTests(
           expect(interceptor.clients).toHaveLength(1);
         });
 
-        expect(await requestAuthPromise).toBeUndefined();
+        expect(await effectClientAuthPromise).toBeUndefined();
         expect(interceptor.clients[0].auth).toBeUndefined();
       });
     });
