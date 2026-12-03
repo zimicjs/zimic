@@ -145,8 +145,6 @@ During the start up, the interceptor will connect to the server and get ready to
 
 Clear and stop remote interceptors, and check their expectations, as described in the [interceptor lifecycle](/docs/zimic-interceptor/2-getting-started.mdx#websocket-interceptor-lifecycle), awaiting each call. The [testing guide](/docs/zimic-interceptor/guides/ws/6-testing.mdx#interceptor-lifecycle) shows a complete setup with test hooks.
 
-After the interceptor stops, the interceptor server refuses the handshake of connections that no other running interceptor handles, so clients fail to connect.
-
 ### Mocking messages
 
 You can now use the interceptor to handle client messages and send mock server messages. All messages, restrictions, and responses are typed by default based on the schema.
