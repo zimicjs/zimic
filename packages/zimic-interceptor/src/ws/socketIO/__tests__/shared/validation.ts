@@ -444,6 +444,9 @@ export function declareValidationSocketIOProtocolTests(options: SharedSocketIOPr
 
               await usingSocketManager(baseURL, { transports }, async (manager) => {
                 const adminSocket = manager.socket('/admin');
+                const adminConnectionExpectation = expect(waitForSocketConnection(adminSocket)).rejects.toThrow(
+                  'Connection rejected',
+                );
 
                 // The root socket opens only after the invalid rejection is handled, so its connection proves the
                 // rejection left the shared Engine.IO connection usable by other namespaces.
@@ -457,9 +460,9 @@ export function declareValidationSocketIOProtocolTests(options: SharedSocketIOPr
 
                 const rootSocket = manager.socket('/');
                 await waitForSocketConnection(rootSocket);
+                await adminConnectionExpectation;
 
                 expect(rootSocket.connected).toBe(true);
-                expect(adminSocket.connected).toBe(false);
               });
             },
           );
