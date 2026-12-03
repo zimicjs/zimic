@@ -4,6 +4,10 @@ import type { WebSocketSchema } from '@zimic/ws';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- Parameters are contravariant, so only `any` accepts events with typed parameters.
 export type SocketIOEventsMap = Record<string, (...args: any[]) => void>;
 
+/** An object type of any shape, including interfaces. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- Interfaces have no implicit index signature, so only `any` values accept them.
+type LooseSocketIORecord = Record<string, any>;
+
 type SocketIOAckCallback = SocketIOEventsMap[string];
 
 type SocketIOEventParameters<Event> = Event extends (...args: infer EventParameters) => void ? EventParameters : never;
@@ -31,13 +35,13 @@ type SocketIOEventAckId<EventParameters extends unknown[]> = number extends Even
 
 // `never` rejects an `ackId` that object literals would accept from other union members. A client event of the same
 // name may still carry one, so the protocol also rejects it at runtime.
-type SocketIOServerEventMessages<Events extends object> = {
+type SocketIOServerEventMessages<Events extends LooseSocketIORecord> = {
   [Type in keyof Events & string]: { type: Type; ackId?: never } & SocketIOArguments<
     SocketIOEventArguments<SocketIOEventParameters<Events[Type]>>
   >;
 }[keyof Events & string];
 
-type SocketIOClientEventMessages<Events extends object> = {
+type SocketIOClientEventMessages<Events extends LooseSocketIORecord> = {
   [Type in keyof Events & string]: { type: Type } & SocketIOArguments<
     SocketIOEventArguments<SocketIOEventParameters<Events[Type]>>
   > &
@@ -50,15 +54,15 @@ type SocketIOAckMessageFromParameters<EventParameters extends unknown[]> = numbe
     ? { ackId: number } & SocketIOArguments<AckArguments>
     : never;
 
-type SocketIOAckMessages<Events extends object> = {
+type SocketIOAckMessages<Events extends LooseSocketIORecord> = {
   [Type in keyof Events & string]: SocketIOAckMessageFromParameters<SocketIOEventParameters<Events[Type]>>;
 }[keyof Events & string];
 
 /** @see {@link https://zimic.dev/docs/interceptor/guides/ws/socket-io#enabling-socketio-in-a-websocket-interceptor Enabling Socket.IO in a WebSocket interceptor} */
 export type SocketIOSchema<
-  ServerToClientEvents extends object = SocketIOEventsMap,
-  ClientToServerEvents extends object = SocketIOEventsMap,
-  Auth extends Record<string, unknown> = Record<string, unknown>,
+  ServerToClientEvents extends LooseSocketIORecord = SocketIOEventsMap,
+  ClientToServerEvents extends LooseSocketIORecord = SocketIOEventsMap,
+  Auth extends LooseSocketIORecord = Record<string, unknown>,
 > = WebSocketSchema<{
   '/': {
     connection: {

@@ -232,6 +232,25 @@ describe('SocketIOProtocol > Types', () => {
     expectTypeOf(declareHandler).toBeFunction();
   });
 
+  it('should type auth declared as an interface', () => {
+    interface Auth {
+      token: string;
+    }
+
+    function declareHandler() {
+      const interceptor = createWebSocketInterceptor<SocketIOSchema<ServerToClientEvents, ClientToServerEvents, Auth>>({
+        baseURL: 'ws://localhost:3000/socket.io',
+        protocol: createSocketIOProtocol(),
+      });
+
+      interceptor.connection().effect((client) => {
+        expectTypeOf(client.auth).toEqualTypeOf<Auth>();
+      });
+    }
+
+    expectTypeOf(declareHandler).toBeFunction();
+  });
+
   it('should type clients as assignable to schema-erased clients', () => {
     function declareHandler() {
       const interceptor = createWebSocketInterceptor<
