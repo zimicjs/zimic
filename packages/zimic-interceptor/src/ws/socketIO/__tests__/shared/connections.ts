@@ -39,50 +39,54 @@ export function declareConnectionsSocketIOProtocolTests(options: SharedSocketIOP
   }
 
   describe.each(getSocketIOTransportCases(options))('Transport: $transportName', ({ transports }) => {
-    it('should expose the auth of a socket on its connection request', async () => {
-      const auth = { token: 'abc' };
-      const receivedAuths: unknown[] = [];
-
-      await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
-        await interceptor
-          .connection()
-          .with((request) => {
-            receivedAuths.push(request.auth);
-            return true;
-          })
-          .respond((request) => {
-            receivedAuths.push(request.auth);
-            return { action: 'accept' };
-          })
-          .effect((_client, request) => {
-            receivedAuths.push(request.auth);
-          });
-
-        await usingSocket(baseURL, { transports, auth }, async (socket) => {
-          await waitForSocketConnection(socket);
-
-          await waitFor(() => expect(receivedAuths).toEqual([auth, auth, auth]));
-        });
-      });
-    });
-
-    it.each([
+    const socketAuthCases = [
       { sentAuthDescription: 'an auth', sentAuth: { token: 'abc' }, exposedAuth: { token: 'abc' } },
       { sentAuthDescription: 'no auth', sentAuth: undefined, exposedAuth: {} },
-    ])(
-      'should expose the auth of a socket that sends $sentAuthDescription on its client and connection request',
+    ];
+
+    it.each(socketAuthCases)(
+      'should expose the auth of a socket that sends $sentAuthDescription on its connection request',
       async ({ sentAuth, exposedAuth }) => {
-        const effectAuthsPromise = createPromiseWithResolvers<{ clientAuth: unknown; requestAuth: unknown }>();
+        const receivedAuths: unknown[] = [];
 
         await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
-          await interceptor.connection().effect((client, request) => {
-            effectAuthsPromise.resolve({ clientAuth: client.auth, requestAuth: request.auth });
+          await interceptor
+            .connection()
+            .with((request) => {
+              receivedAuths.push(request.auth);
+              return true;
+            })
+            .respond((request) => {
+              receivedAuths.push(request.auth);
+              return { action: 'accept' };
+            })
+            .effect((_client, request) => {
+              receivedAuths.push(request.auth);
+            });
+
+          await usingSocket(baseURL, { transports, auth: sentAuth }, async (socket) => {
+            await waitForSocketConnection(socket);
+
+            await waitFor(() => expect(receivedAuths).toEqual([exposedAuth, exposedAuth, exposedAuth]));
+          });
+        });
+      },
+    );
+
+    it.each(socketAuthCases)(
+      'should expose the auth of a socket that sends $sentAuthDescription on its client',
+      async ({ sentAuth, exposedAuth }) => {
+        const effectClientAuthPromise = createPromiseWithResolvers<unknown>();
+
+        await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
+          await interceptor.connection().effect((client) => {
+            effectClientAuthPromise.resolve(client.auth);
           });
 
           await usingSocket(baseURL, { transports, auth: sentAuth }, async (socket) => {
             await waitForSocketConnection(socket);
 
-            expect(await effectAuthsPromise).toEqual({ clientAuth: exposedAuth, requestAuth: exposedAuth });
+            expect(await effectClientAuthPromise).toEqual(exposedAuth);
             expect(interceptor.clients[0].auth).toEqual(exposedAuth);
           });
         });
