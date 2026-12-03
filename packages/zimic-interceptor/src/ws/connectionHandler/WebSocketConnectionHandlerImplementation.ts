@@ -16,6 +16,7 @@ import {
   WebSocketConnectionHandlerConnectionCallback,
   WebSocketConnectionHandlerResponseComputedDeclaration,
   WebSocketConnectionHandlerResponseDeclaration,
+  WebSocketConnectionHandlerResponseStaticDeclaration,
 } from './types/public';
 import {
   UnmatchedWebSocketInterceptorConnectionGroup,
@@ -33,8 +34,6 @@ export type WebSocketConnectionHandlerConnectionMatch =
   | { success: true }
   | { success: false; cause: 'clearedHandler' | 'exceededNumberOfConnections' }
   | { success: false; cause: 'unmatchedRestrictions'; diff: WebSocketConnectionHandlerRestrictionDiffs };
-
-export type WebSocketConnectionHandlerDecision = { action: 'accept' } | { action: 'reject'; error?: unknown };
 
 class WebSocketConnectionHandlerImplementation<Schema extends WebSocketSchema, Path extends string = string> {
   private restrictions: WebSocketConnectionHandlerRestriction<Schema, Path>[] = [];
@@ -268,7 +267,7 @@ class WebSocketConnectionHandlerImplementation<Schema extends WebSocketSchema, P
   // connection was counted in.
   async applyDeclarations(
     request: WebSocketInterceptorConnectionRequest<Schema, Path>,
-  ): Promise<WebSocketConnectionHandlerDecision | null> {
+  ): Promise<WebSocketConnectionHandlerResponseStaticDeclaration<Schema, Path> | null> {
     const clearGeneration = this.#clearGeneration;
 
     if (this.createResponseDelay) {
@@ -286,15 +285,7 @@ class WebSocketConnectionHandlerImplementation<Schema extends WebSocketSchema, P
 
     // The interceptor checks the clear generation again after the response is computed.
     const responseDeclaration = await this.createResponseDeclaration?.(request);
-
-    if (responseDeclaration?.action !== 'reject') {
-      return { action: 'accept' };
-    }
-
-    return {
-      action: 'reject',
-      error: responseDeclaration.error,
-    };
+    return responseDeclaration ?? { action: 'accept' };
   }
 
   async applyConnectionEffect(

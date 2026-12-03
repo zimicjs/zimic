@@ -7,11 +7,11 @@ import { removeArrayElement } from '@/utils/arrays';
 import { isClientSide } from '@/utils/environment';
 import { createPathMatchingURL, parsePathParams } from '@/utils/urls';
 
-import type { WebSocketConnectionHandshake } from '../connectionHandler/staticRestrictions';
+import type { WebSocketConnectionHandlerRejectDeclaration } from '../connectionHandler/types/public';
+import type { WebSocketConnectionHandshake } from '../connectionHandler/types/restrictions';
 import type {
   AnyWebSocketConnectionHandlerImplementation,
   WebSocketConnectionHandlerConnectionMatch,
-  WebSocketConnectionHandlerDecision,
 } from '../connectionHandler/WebSocketConnectionHandlerImplementation';
 import {
   WebSocketInterceptorMessageData,
@@ -84,7 +84,7 @@ interface AcceptedWebSocketConnectionHandling {
 }
 
 export type WebSocketConnectionHandling =
-  AcceptedWebSocketConnectionHandling | Extract<WebSocketConnectionHandlerDecision, { action: 'reject' }>;
+  AcceptedWebSocketConnectionHandling | WebSocketConnectionHandlerRejectDeclaration;
 
 const UNHANDLED_CONNECTION_HANDLING: WebSocketConnectionHandling = Object.freeze({ action: 'accept' });
 

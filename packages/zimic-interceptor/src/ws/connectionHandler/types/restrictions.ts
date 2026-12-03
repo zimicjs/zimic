@@ -34,7 +34,7 @@ export interface WebSocketConnectionHandlerStaticRestriction<
   exact?: boolean;
 
   /**
-   * Not a restriction field. Present so that connection requests are not accepted as static restrictions.
+   * Not a restriction field. Present so that connection requests and clients are not accepted as static restrictions.
    *
    * @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerwith `handler.with()` API reference}
    */
@@ -61,6 +61,13 @@ export type WebSocketConnectionHandlerRestriction<
 > =
   | WebSocketConnectionHandlerStaticRestriction<Schema, Path>
   | WebSocketConnectionHandlerComputedRestriction<Schema, Path>;
+
+/** The handshake of a connection. */
+export interface WebSocketConnectionHandshake {
+  searchParams: HttpSearchParams;
+  protocols: readonly string[];
+  auth?: WebSocketInterceptorProtocolClientAuth;
+}
 
 export interface WebSocketConnectionHandlerRestrictionDiff<Value> {
   expected: Value;

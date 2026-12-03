@@ -9,14 +9,8 @@ import {
   WebSocketConnectionHandlerRestrictionDiff,
   WebSocketConnectionHandlerStaticRestriction,
   WebSocketConnectionHandlerStaticRestrictionDiffs,
+  WebSocketConnectionHandshake,
 } from './types/restrictions';
-
-/** The handshake of a connection. */
-export interface WebSocketConnectionHandshake {
-  searchParams: HttpSearchParams;
-  protocols: readonly string[];
-  auth?: WebSocketInterceptorProtocolClientAuth;
-}
 
 /** A static connection restriction of any schema, as compared at runtime. */
 type LooseWebSocketConnectionHandlerStaticRestriction = WebSocketConnectionHandlerStaticRestriction<
