@@ -377,6 +377,29 @@ export function declareNamespacesSocketIOProtocolTests(options: SharedSocketIOPr
       });
     });
 
+    it('should accept new connections to a namespace after a rejection', async () => {
+      await usingNamespaceInterceptors({}, async (_rootInterceptor, adminInterceptor) => {
+        await adminInterceptor.connection().respond({ action: 'reject' }).times(1);
+
+        await usingSocketManager(baseURL, { transports }, async (manager) => {
+          // The connected root socket keeps the Engine.IO session open, so the admin socket reconnects in it.
+          const rootSocket = manager.socket('/');
+          await waitForSocketConnection(rootSocket);
+
+          const adminSocket = manager.socket('/admin');
+          await expect(waitForSocketConnection(adminSocket)).rejects.toThrow('Connection rejected');
+
+          // The handler matches only once, so the new connection falls through and is accepted.
+          adminSocket.disconnect();
+          adminSocket.connect();
+          await waitForSocketConnection(adminSocket);
+
+          expect(adminSocket.connected).toBe(true);
+          expect(adminInterceptor.clients).toHaveLength(1);
+        });
+      });
+    });
+
     it('should fail with connect_error the connections to a namespace without an interceptor', async () => {
       await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
         await usingSocket(baseURL, { transports, nsp: '/unknown' }, async (socket) => {

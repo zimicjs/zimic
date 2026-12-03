@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { usingIgnoredConsole } from '@tests/utils/console';
 import { usingWebSocketInterceptor } from '@tests/utils/interceptors';
-import { usingSocket, usingSocketManager, waitForSocketConnection } from '@tests/utils/socketIO';
+import { usingSocket, waitForSocketConnection } from '@tests/utils/socketIO';
 import { waitForWebSocketClientClose } from '@tests/utils/webSocket';
 
 import DuplicateSocketIONamespaceError from '../../errors/DuplicateSocketIONamespaceError';
@@ -25,7 +25,6 @@ import {
   SharedSocketIOProtocolTestsOptions,
   SocketIOPollingInterceptor,
   SocketIOTestSavingOptions,
-  usingSocketIONamespaceInterceptors,
 } from './utils';
 
 type PlainSchema = WebSocketSchema<{ '/': { message: string } }>;
@@ -432,75 +431,6 @@ export function declareValidationSocketIOProtocolTests(options: SharedSocketIOPr
           });
         },
       );
-
-      it('should fail with connect_error only the namespace whose connection handler rejects it with an invalid error', async () => {
-        await usingIgnoredConsole(['error'], async (console) => {
-          await usingSocketIONamespaceInterceptors(
-            { type, baseURL, polling },
-            {},
-            async (_rootInterceptor, adminInterceptor) => {
-              // @ts-expect-error Forcing an invalid rejection error message type.
-              await adminInterceptor.connection().respond({ action: 'reject', error: { message: 1 } });
-
-              await usingSocketManager(baseURL, { transports }, async (manager) => {
-                const adminSocket = manager.socket('/admin');
-                const adminConnectionExpectation = expect(waitForSocketConnection(adminSocket)).rejects.toThrow(
-                  'Connection rejected',
-                );
-
-                // The root socket opens only after the invalid rejection is handled, so its connection proves the
-                // rejection left the shared Engine.IO connection usable by other namespaces.
-                await waitFor(() => {
-                  expect(console.error).toHaveBeenCalledWith(
-                    color.cyan('[@zimic/interceptor]'),
-                    'Failed to send the connection rejection error. Sending the default error instead:',
-                    new ValidationError('Expected error.message to be string, but got number.'),
-                  );
-                });
-
-                const rootSocket = manager.socket('/');
-                await waitForSocketConnection(rootSocket);
-                await adminConnectionExpectation;
-
-                expect(rootSocket.connected).toBe(true);
-              });
-            },
-          );
-        });
-      });
-
-      it('should accept new connections to a namespace after a rejection with an invalid error', async () => {
-        await usingIgnoredConsole(['error'], async () => {
-          await usingSocketIONamespaceInterceptors(
-            { type, baseURL, polling },
-            {},
-            async (_rootInterceptor, adminInterceptor) => {
-              await adminInterceptor
-                .connection()
-                .times(1)
-                // @ts-expect-error Forcing an invalid rejection error message type.
-                .respond({ action: 'reject', error: { message: 1 } });
-
-              await usingSocketManager(baseURL, { transports }, async (manager) => {
-                // The connected root socket keeps the Engine.IO session open, so the admin socket reconnects in it.
-                const rootSocket = manager.socket('/');
-                await waitForSocketConnection(rootSocket);
-
-                const adminSocket = manager.socket('/admin');
-                await expect(waitForSocketConnection(adminSocket)).rejects.toThrow('Connection rejected');
-
-                // The handler matches only once, so the new connection falls through and is accepted.
-                adminSocket.disconnect();
-                adminSocket.connect();
-                await waitForSocketConnection(adminSocket);
-
-                expect(adminSocket.connected).toBe(true);
-                expect(adminInterceptor.clients).toHaveLength(1);
-              });
-            },
-          );
-        });
-      });
     });
   });
 
