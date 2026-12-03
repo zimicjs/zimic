@@ -2187,11 +2187,7 @@ describe('Interceptor server', () => {
                 .effect(effect);
 
               // A native socket is used because it sets no open timeout, which the faked clock would fire first.
-              const client = new WebSocket(baseURL);
-
-              const closeEventPromise = new Promise<CloseEvent>((resolve) => {
-                client.addEventListener('close', resolve, { once: true });
-              });
+              const attemptPromise = openWebSocketUntilSettled(baseURL);
 
               // The server message timeout is not configurable, so the clock is faked before the server sends the
               // connection request.
@@ -2205,7 +2201,7 @@ describe('Interceptor server', () => {
                 vi.useRealTimers();
               }
 
-              await closeEventPromise;
+              expectWebSocketAttemptToBeRefused(await attemptPromise);
 
               // Starting another interceptor gets a reply on the same worker socket, which arrives after the server
               // notified the worker that the client closed.
