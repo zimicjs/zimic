@@ -7,16 +7,36 @@ import { isServerSide } from '@/utils/environment';
 import WebSocketTimesCheckError from '@/ws/errors/WebSocketTimesCheckError';
 import WebSocketTimesDeclarationPointer from '@/ws/errors/WebSocketTimesDeclarationPointer';
 
+type UsingWebSocketClientCallback<Schema extends WebSocketSchema, Path extends WebSocketSchemaPath.Literal<Schema>> = (
+  client: WebSocketClient<Schema, Path>,
+) => PossiblePromise<void>;
+
+interface UsingWebSocketClientOptions {
+  protocols?: string | string[];
+}
+
+export async function usingWebSocketClient<
+  Schema extends WebSocketSchema,
+  Path extends WebSocketSchemaPath.Literal<Schema> = WebSocketSchemaPath.Literal<Schema>,
+>(url: string, callback: UsingWebSocketClientCallback<Schema, Path>): Promise<void>;
 export async function usingWebSocketClient<
   Schema extends WebSocketSchema,
   Path extends WebSocketSchemaPath.Literal<Schema> = WebSocketSchemaPath.Literal<Schema>,
 >(
   url: string,
-  ...args:
-    | [callback: (client: WebSocketClient<Schema, Path>) => PossiblePromise<void>]
-    | [options: { protocols: string[] }, callback: (client: WebSocketClient<Schema, Path>) => PossiblePromise<void>]
-) {
-  const [protocols, callback] = args.length === 1 ? [undefined, args[0]] : [args[0].protocols, args[1]];
+  options: UsingWebSocketClientOptions,
+  callback: UsingWebSocketClientCallback<Schema, Path>,
+): Promise<void>;
+export async function usingWebSocketClient<
+  Schema extends WebSocketSchema,
+  Path extends WebSocketSchemaPath.Literal<Schema> = WebSocketSchemaPath.Literal<Schema>,
+>(
+  url: string,
+  callbackOrOptions: UsingWebSocketClientCallback<Schema, Path> | UsingWebSocketClientOptions,
+  optionalCallback?: UsingWebSocketClientCallback<Schema, Path>,
+): Promise<void> {
+  const { protocols } = typeof callbackOrOptions === 'function' ? {} : callbackOrOptions;
+  const callback = optionalCallback ?? (callbackOrOptions as UsingWebSocketClientCallback<Schema, Path>);
 
   // The constructor type stays unresolved for a generic path, so the compiler cannot accept a plain URL here.
   const client = new WebSocketClient<Schema, Path>(url as never, protocols);
@@ -36,6 +56,15 @@ export function waitForWebSocketClientMessage<
   return new Promise<WebSocketClient.MessageEvent<Schema, Path>['data']>((resolve) => {
     client.addEventListener('message', (event) => resolve(event.data), { once: true });
   });
+}
+
+export async function sendAndWaitForWebSocketClientMessage<
+  Schema extends WebSocketSchema,
+  Path extends WebSocketSchemaPath.Literal<Schema> = WebSocketSchemaPath.Literal<Schema>,
+>(client: WebSocketClient<Schema, Path>, message: Parameters<WebSocketClient<Schema, Path>['send']>[0]) {
+  const receivedMessagePromise = waitForWebSocketClientMessage(client);
+  client.send(message);
+  return receivedMessagePromise;
 }
 
 export function collectWebSocketClientMessages<
