@@ -598,13 +598,15 @@ export function declareRestrictionWebSocketMessageHandlerTests(
           ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'restricted' }));
         });
 
-        for (const { searchParams, protocols } of [
+        for (const mismatchingHandshake of [
           { searchParams: 'room=general', protocols: ['json'] },
           { searchParams: 'room=random', protocols: ['chat'] },
           { searchParams: 'room=general&other=value', protocols: ['chat'] },
           { searchParams: 'room=general', protocols: ['chat', 'json'] },
         ]) {
-          await usingWebSocketClient<Schema>(`${baseURL}?${searchParams}`, { protocols }, async (client) => {
+          const url = `${baseURL}?${mismatchingHandshake.searchParams}`;
+
+          await usingWebSocketClient<Schema>(url, { protocols: mismatchingHandshake.protocols }, async (client) => {
             await expect(
               sendAndWaitForWebSocketClientMessage(client, JSON.stringify({ type: 'create', body: { text: 'hello' } })),
             ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'fallback' }));
@@ -626,22 +628,26 @@ export function declareRestrictionWebSocketMessageHandlerTests(
           .from({ protocols: ['chat'], exact })
           .respond({ type: 'delete', id: 'restricted' });
 
-        for (const { searchParams, protocols } of [
+        for (const matchingHandshake of [
           { searchParams: 'room=general', protocols: ['chat'] },
           { searchParams: 'room=general&other=value', protocols: ['json', 'chat'] },
         ]) {
-          await usingWebSocketClient<Schema>(`${baseURL}?${searchParams}`, { protocols }, async (client) => {
+          const url = `${baseURL}?${matchingHandshake.searchParams}`;
+
+          await usingWebSocketClient<Schema>(url, { protocols: matchingHandshake.protocols }, async (client) => {
             await expect(
               sendAndWaitForWebSocketClientMessage(client, JSON.stringify({ type: 'create', body: { text: 'hello' } })),
             ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'restricted' }));
           });
         }
 
-        for (const { searchParams, protocols } of [
+        for (const mismatchingHandshake of [
           { searchParams: 'room=general', protocols: ['json'] },
           { searchParams: 'room=random', protocols: ['chat'] },
         ]) {
-          await usingWebSocketClient<Schema>(`${baseURL}?${searchParams}`, { protocols }, async (client) => {
+          const url = `${baseURL}?${mismatchingHandshake.searchParams}`;
+
+          await usingWebSocketClient<Schema>(url, { protocols: mismatchingHandshake.protocols }, async (client) => {
             await expect(
               sendAndWaitForWebSocketClientMessage(client, JSON.stringify({ type: 'create', body: { text: 'hello' } })),
             ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'fallback' }));

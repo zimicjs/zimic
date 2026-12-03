@@ -32,11 +32,11 @@ export async function usingWebSocketClient<
   Path extends WebSocketSchemaPath.Literal<Schema> = WebSocketSchemaPath.Literal<Schema>,
 >(
   url: string,
-  callbackOrOptions: UsingWebSocketClientCallback<Schema, Path> | UsingWebSocketClientOptions,
-  optionalCallback?: UsingWebSocketClientCallback<Schema, Path>,
+  ...args:
+    | [callback: UsingWebSocketClientCallback<Schema, Path>]
+    | [options: UsingWebSocketClientOptions, callback: UsingWebSocketClientCallback<Schema, Path>]
 ): Promise<void> {
-  const { protocols } = typeof callbackOrOptions === 'function' ? {} : callbackOrOptions;
-  const callback = optionalCallback ?? (callbackOrOptions as UsingWebSocketClientCallback<Schema, Path>);
+  const [{ protocols }, callback] = args.length === 1 ? [{}, args[0]] : args;
 
   // The constructor type stays unresolved for a generic path, so the compiler cannot accept a plain URL here.
   const client = new WebSocketClient<Schema, Path>(url as never, protocols);
