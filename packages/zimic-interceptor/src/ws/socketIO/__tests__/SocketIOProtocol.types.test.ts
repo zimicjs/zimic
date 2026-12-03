@@ -295,9 +295,6 @@ describe('SocketIOProtocol > Types', () => {
         protocol: createSocketIOProtocol(),
       });
 
-      interceptor.connection().respond({ action: 'reject', error: { message: 'Rejected', data: { code: 1 } } });
-      interceptor.connection().respond(() => ({ action: 'reject', error: { message: 'Rejected' } }));
-
       // @ts-expect-error Accepted connections receive no error.
       interceptor.connection().respond({ action: 'accept', error: { message: 'Rejected' } });
     }
@@ -311,6 +308,9 @@ describe('SocketIOProtocol > Types', () => {
         baseURL: 'ws://localhost:3000/socket.io',
         protocol: createSocketIOProtocol(),
       });
+
+      interceptor.connection().respond({ action: 'reject', error: { message: 'Rejected', data: { code: 1 } } });
+      interceptor.connection().respond(() => ({ action: 'reject', error: { message: 'Rejected' } }));
 
       // @ts-expect-error The error message is declared as a string.
       interceptor.connection().respond({ action: 'reject', error: { message: 1 } });
