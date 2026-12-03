@@ -129,11 +129,17 @@ export function declareConnectionsSocketIOProtocolTests(options: SharedSocketIOP
             expect(handler.connections).toHaveLength(1);
             expect(handler.connections[0].auth).toEqual({ token: 'abc' });
 
-            for (const mismatchingAuth of [{ token: 'abc', user: 'u' }, { token: 'xyz' }, {}]) {
-              await usingSocket(baseURL, { transports, auth: mismatchingAuth }, async (socket) => {
-                await waitForSocketConnection(socket);
-              });
-            }
+            await usingSocket(baseURL, { transports, auth: { token: 'abc', user: 'u' } }, async (socket) => {
+              await waitForSocketConnection(socket);
+            });
+
+            await usingSocket(baseURL, { transports, auth: { token: 'xyz' } }, async (socket) => {
+              await waitForSocketConnection(socket);
+            });
+
+            await usingSocket(baseURL, { transports, auth: {} }, async (socket) => {
+              await waitForSocketConnection(socket);
+            });
 
             expect(handler.connections).toHaveLength(1);
           },
@@ -152,22 +158,26 @@ export function declareConnectionsSocketIOProtocolTests(options: SharedSocketIOP
               .with({ auth: { token: 'abc' }, exact })
               .respond({ action: 'reject' });
 
-            for (const matchingAuth of [{ token: 'abc' }, { token: 'abc', user: 'u' }]) {
-              await usingSocket(baseURL, { transports, auth: matchingAuth }, async (socket) => {
-                await expect(waitForSocketConnection(socket)).rejects.toThrow('Connection rejected');
-              });
-            }
+            await usingSocket(baseURL, { transports, auth: { token: 'abc' } }, async (socket) => {
+              await expect(waitForSocketConnection(socket)).rejects.toThrow('Connection rejected');
+            });
+
+            await usingSocket(baseURL, { transports, auth: { token: 'abc', user: 'u' } }, async (socket) => {
+              await expect(waitForSocketConnection(socket)).rejects.toThrow('Connection rejected');
+            });
 
             expect(handler.connections.map((connection) => connection.auth)).toEqual([
               { token: 'abc' },
               { token: 'abc', user: 'u' },
             ]);
 
-            for (const mismatchingAuth of [{ token: 'xyz' }, {}]) {
-              await usingSocket(baseURL, { transports, auth: mismatchingAuth }, async (socket) => {
-                await waitForSocketConnection(socket);
-              });
-            }
+            await usingSocket(baseURL, { transports, auth: { token: 'xyz' } }, async (socket) => {
+              await waitForSocketConnection(socket);
+            });
+
+            await usingSocket(baseURL, { transports, auth: {} }, async (socket) => {
+              await waitForSocketConnection(socket);
+            });
 
             expect(handler.connections).toHaveLength(2);
           },
@@ -219,19 +229,41 @@ export function declareConnectionsSocketIOProtocolTests(options: SharedSocketIOP
             const fallbackHandler = await interceptor.message();
             const handler = await interceptor.message().from({ auth: { token: 'abc' }, exact });
 
-            const socketAuths = [{ token: 'abc' }, { token: 'abc', user: 'u' }, { token: 'xyz' }, {}];
+            await usingSocket(baseURL, { transports, auth: { token: 'abc' } }, async (socket) => {
+              await waitForSocketConnection(socket);
+              socket.emit('event', 'data');
 
-            for (const [index, auth] of socketAuths.entries()) {
-              await usingSocket(baseURL, { transports, auth }, async (socket) => {
-                await waitForSocketConnection(socket);
-
-                socket.emit('event', 'data');
-
-                await waitFor(() => {
-                  expect(handler.messages.length + fallbackHandler.messages.length).toBe(index + 1);
-                });
+              await waitFor(() => {
+                expect(handler.messages.length + fallbackHandler.messages.length).toBe(1);
               });
-            }
+            });
+
+            await usingSocket(baseURL, { transports, auth: { token: 'abc', user: 'u' } }, async (socket) => {
+              await waitForSocketConnection(socket);
+              socket.emit('event', 'data');
+
+              await waitFor(() => {
+                expect(handler.messages.length + fallbackHandler.messages.length).toBe(2);
+              });
+            });
+
+            await usingSocket(baseURL, { transports, auth: { token: 'xyz' } }, async (socket) => {
+              await waitForSocketConnection(socket);
+              socket.emit('event', 'data');
+
+              await waitFor(() => {
+                expect(handler.messages.length + fallbackHandler.messages.length).toBe(3);
+              });
+            });
+
+            await usingSocket(baseURL, { transports, auth: {} }, async (socket) => {
+              await waitForSocketConnection(socket);
+              socket.emit('event', 'data');
+
+              await waitFor(() => {
+                expect(handler.messages.length + fallbackHandler.messages.length).toBe(4);
+              });
+            });
 
             expect(handler.messages.map((message) => message.sender.auth)).toEqual([{ token: 'abc' }]);
             expect(fallbackHandler.messages.map((message) => message.sender.auth)).toEqual([
@@ -253,19 +285,41 @@ export function declareConnectionsSocketIOProtocolTests(options: SharedSocketIOP
             const fallbackHandler = await interceptor.message();
             const handler = await interceptor.message().from({ auth: { token: 'abc' }, exact });
 
-            const socketAuths = [{ token: 'abc' }, { token: 'abc', user: 'u' }, { token: 'xyz' }, {}];
+            await usingSocket(baseURL, { transports, auth: { token: 'abc' } }, async (socket) => {
+              await waitForSocketConnection(socket);
+              socket.emit('event', 'data');
 
-            for (const [index, auth] of socketAuths.entries()) {
-              await usingSocket(baseURL, { transports, auth }, async (socket) => {
-                await waitForSocketConnection(socket);
-
-                socket.emit('event', 'data');
-
-                await waitFor(() => {
-                  expect(handler.messages.length + fallbackHandler.messages.length).toBe(index + 1);
-                });
+              await waitFor(() => {
+                expect(handler.messages.length + fallbackHandler.messages.length).toBe(1);
               });
-            }
+            });
+
+            await usingSocket(baseURL, { transports, auth: { token: 'abc', user: 'u' } }, async (socket) => {
+              await waitForSocketConnection(socket);
+              socket.emit('event', 'data');
+
+              await waitFor(() => {
+                expect(handler.messages.length + fallbackHandler.messages.length).toBe(2);
+              });
+            });
+
+            await usingSocket(baseURL, { transports, auth: { token: 'xyz' } }, async (socket) => {
+              await waitForSocketConnection(socket);
+              socket.emit('event', 'data');
+
+              await waitFor(() => {
+                expect(handler.messages.length + fallbackHandler.messages.length).toBe(3);
+              });
+            });
+
+            await usingSocket(baseURL, { transports, auth: {} }, async (socket) => {
+              await waitForSocketConnection(socket);
+              socket.emit('event', 'data');
+
+              await waitFor(() => {
+                expect(handler.messages.length + fallbackHandler.messages.length).toBe(4);
+              });
+            });
 
             expect(handler.messages.map((message) => message.sender.auth)).toEqual([
               { token: 'abc' },
@@ -295,23 +349,44 @@ export function declareConnectionsSocketIOProtocolTests(options: SharedSocketIOP
             .from({ searchParams: { room: 'general' } })
             .from({ auth: { token: 'abc' } });
 
-          const socketHandshakes = [
-            { query: { room: 'general' }, auth: { token: 'abc' } },
-            { query: { room: 'general' }, auth: { token: 'xyz' } },
-            { query: { room: 'random' }, auth: { token: 'abc' } },
-          ];
-
-          for (const [index, { query, auth }] of socketHandshakes.entries()) {
-            await usingSocket(baseURL, { transports, query, auth }, async (socket) => {
+          await usingSocket(
+            baseURL,
+            { transports, query: { room: 'general' }, auth: { token: 'abc' } },
+            async (socket) => {
               await waitForSocketConnection(socket);
-
               socket.emit('event', 'data');
 
               await waitFor(() => {
-                expect(handler.messages.length + fallbackHandler.messages.length).toBe(index + 1);
+                expect(handler.messages.length + fallbackHandler.messages.length).toBe(1);
               });
-            });
-          }
+            },
+          );
+
+          await usingSocket(
+            baseURL,
+            { transports, query: { room: 'general' }, auth: { token: 'xyz' } },
+            async (socket) => {
+              await waitForSocketConnection(socket);
+              socket.emit('event', 'data');
+
+              await waitFor(() => {
+                expect(handler.messages.length + fallbackHandler.messages.length).toBe(2);
+              });
+            },
+          );
+
+          await usingSocket(
+            baseURL,
+            { transports, query: { room: 'random' }, auth: { token: 'abc' } },
+            async (socket) => {
+              await waitForSocketConnection(socket);
+              socket.emit('event', 'data');
+
+              await waitFor(() => {
+                expect(handler.messages.length + fallbackHandler.messages.length).toBe(3);
+              });
+            },
+          );
 
           expect(
             handler.messages.map((message) => ({

@@ -395,18 +395,28 @@ export function declareRestrictionWebSocketMessageHandlerTests(
           .respond({ type: 'delete', id: 'restricted' });
 
         await usingWebSocketClient<Schema>(`${baseURL}?room=general`, async (client) => {
-          const response = waitForWebSocketClientMessage(client);
-          client.send(JSON.stringify({ type: 'create', body: { text: 'hello' } }));
-          await expect(response).resolves.toBe(JSON.stringify({ type: 'delete', id: 'restricted' }));
+          await expect(
+            sendAndWaitForWebSocketClientMessage(client, JSON.stringify({ type: 'create', body: { text: 'hello' } })),
+          ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'restricted' }));
         });
 
-        for (const mismatchingSearchParams of ['room=general&other=value', 'room=random', '']) {
-          await usingWebSocketClient<Schema>(`${baseURL}?${mismatchingSearchParams}`, async (client) => {
-            const response = waitForWebSocketClientMessage(client);
-            client.send(JSON.stringify({ type: 'create', body: { text: 'hello' } }));
-            await expect(response).resolves.toBe(JSON.stringify({ type: 'delete', id: 'fallback' }));
-          });
-        }
+        await usingWebSocketClient<Schema>(`${baseURL}?room=general&other=value`, async (client) => {
+          await expect(
+            sendAndWaitForWebSocketClientMessage(client, JSON.stringify({ type: 'create', body: { text: 'hello' } })),
+          ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'fallback' }));
+        });
+
+        await usingWebSocketClient<Schema>(`${baseURL}?room=random`, async (client) => {
+          await expect(
+            sendAndWaitForWebSocketClientMessage(client, JSON.stringify({ type: 'create', body: { text: 'hello' } })),
+          ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'fallback' }));
+        });
+
+        await usingWebSocketClient<Schema>(baseURL, async (client) => {
+          await expect(
+            sendAndWaitForWebSocketClientMessage(client, JSON.stringify({ type: 'create', body: { text: 'hello' } })),
+          ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'fallback' }));
+        });
       });
     },
   );
@@ -422,21 +432,29 @@ export function declareRestrictionWebSocketMessageHandlerTests(
           .from({ searchParams: { room: 'general' }, exact })
           .respond({ type: 'delete', id: 'restricted' });
 
-        for (const matchingSearchParams of ['room=general', 'room=general&other=value']) {
-          await usingWebSocketClient<Schema>(`${baseURL}?${matchingSearchParams}`, async (client) => {
-            const response = waitForWebSocketClientMessage(client);
-            client.send(JSON.stringify({ type: 'create', body: { text: 'hello' } }));
-            await expect(response).resolves.toBe(JSON.stringify({ type: 'delete', id: 'restricted' }));
-          });
-        }
+        await usingWebSocketClient<Schema>(`${baseURL}?room=general`, async (client) => {
+          await expect(
+            sendAndWaitForWebSocketClientMessage(client, JSON.stringify({ type: 'create', body: { text: 'hello' } })),
+          ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'restricted' }));
+        });
 
-        for (const mismatchingSearchParams of ['room=random', '']) {
-          await usingWebSocketClient<Schema>(`${baseURL}?${mismatchingSearchParams}`, async (client) => {
-            const response = waitForWebSocketClientMessage(client);
-            client.send(JSON.stringify({ type: 'create', body: { text: 'hello' } }));
-            await expect(response).resolves.toBe(JSON.stringify({ type: 'delete', id: 'fallback' }));
-          });
-        }
+        await usingWebSocketClient<Schema>(`${baseURL}?room=general&other=value`, async (client) => {
+          await expect(
+            sendAndWaitForWebSocketClientMessage(client, JSON.stringify({ type: 'create', body: { text: 'hello' } })),
+          ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'restricted' }));
+        });
+
+        await usingWebSocketClient<Schema>(`${baseURL}?room=random`, async (client) => {
+          await expect(
+            sendAndWaitForWebSocketClientMessage(client, JSON.stringify({ type: 'create', body: { text: 'hello' } })),
+          ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'fallback' }));
+        });
+
+        await usingWebSocketClient<Schema>(baseURL, async (client) => {
+          await expect(
+            sendAndWaitForWebSocketClientMessage(client, JSON.stringify({ type: 'create', body: { text: 'hello' } })),
+          ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'fallback' }));
+        });
       });
     },
   );
@@ -453,18 +471,28 @@ export function declareRestrictionWebSocketMessageHandlerTests(
           .respond({ type: 'delete', id: 'restricted' });
 
         await usingWebSocketClient<Schema>(baseURL, { protocols: ['chat'] }, async (client) => {
-          const response = waitForWebSocketClientMessage(client);
-          client.send(JSON.stringify({ type: 'create', body: { text: 'hello' } }));
-          await expect(response).resolves.toBe(JSON.stringify({ type: 'delete', id: 'restricted' }));
+          await expect(
+            sendAndWaitForWebSocketClientMessage(client, JSON.stringify({ type: 'create', body: { text: 'hello' } })),
+          ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'restricted' }));
         });
 
-        for (const mismatchingProtocols of [['chat', 'json'], ['json'], []]) {
-          await usingWebSocketClient<Schema>(baseURL, { protocols: mismatchingProtocols }, async (client) => {
-            const response = waitForWebSocketClientMessage(client);
-            client.send(JSON.stringify({ type: 'create', body: { text: 'hello' } }));
-            await expect(response).resolves.toBe(JSON.stringify({ type: 'delete', id: 'fallback' }));
-          });
-        }
+        await usingWebSocketClient<Schema>(baseURL, { protocols: ['chat', 'json'] }, async (client) => {
+          await expect(
+            sendAndWaitForWebSocketClientMessage(client, JSON.stringify({ type: 'create', body: { text: 'hello' } })),
+          ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'fallback' }));
+        });
+
+        await usingWebSocketClient<Schema>(baseURL, { protocols: ['json'] }, async (client) => {
+          await expect(
+            sendAndWaitForWebSocketClientMessage(client, JSON.stringify({ type: 'create', body: { text: 'hello' } })),
+          ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'fallback' }));
+        });
+
+        await usingWebSocketClient<Schema>(baseURL, { protocols: [] }, async (client) => {
+          await expect(
+            sendAndWaitForWebSocketClientMessage(client, JSON.stringify({ type: 'create', body: { text: 'hello' } })),
+          ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'fallback' }));
+        });
       });
     },
   );
@@ -480,21 +508,29 @@ export function declareRestrictionWebSocketMessageHandlerTests(
           .from({ protocols: ['chat'], exact })
           .respond({ type: 'delete', id: 'restricted' });
 
-        for (const matchingProtocols of [['chat'], ['json', 'chat']]) {
-          await usingWebSocketClient<Schema>(baseURL, { protocols: matchingProtocols }, async (client) => {
-            const response = waitForWebSocketClientMessage(client);
-            client.send(JSON.stringify({ type: 'create', body: { text: 'hello' } }));
-            await expect(response).resolves.toBe(JSON.stringify({ type: 'delete', id: 'restricted' }));
-          });
-        }
+        await usingWebSocketClient<Schema>(baseURL, { protocols: ['chat'] }, async (client) => {
+          await expect(
+            sendAndWaitForWebSocketClientMessage(client, JSON.stringify({ type: 'create', body: { text: 'hello' } })),
+          ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'restricted' }));
+        });
 
-        for (const mismatchingProtocols of [['json'], []]) {
-          await usingWebSocketClient<Schema>(baseURL, { protocols: mismatchingProtocols }, async (client) => {
-            const response = waitForWebSocketClientMessage(client);
-            client.send(JSON.stringify({ type: 'create', body: { text: 'hello' } }));
-            await expect(response).resolves.toBe(JSON.stringify({ type: 'delete', id: 'fallback' }));
-          });
-        }
+        await usingWebSocketClient<Schema>(baseURL, { protocols: ['json', 'chat'] }, async (client) => {
+          await expect(
+            sendAndWaitForWebSocketClientMessage(client, JSON.stringify({ type: 'create', body: { text: 'hello' } })),
+          ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'restricted' }));
+        });
+
+        await usingWebSocketClient<Schema>(baseURL, { protocols: ['json'] }, async (client) => {
+          await expect(
+            sendAndWaitForWebSocketClientMessage(client, JSON.stringify({ type: 'create', body: { text: 'hello' } })),
+          ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'fallback' }));
+        });
+
+        await usingWebSocketClient<Schema>(baseURL, { protocols: [] }, async (client) => {
+          await expect(
+            sendAndWaitForWebSocketClientMessage(client, JSON.stringify({ type: 'create', body: { text: 'hello' } })),
+          ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'fallback' }));
+        });
       });
     },
   );
@@ -604,20 +640,37 @@ export function declareRestrictionWebSocketMessageHandlerTests(
           ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'restricted' }));
         });
 
-        for (const mismatchingHandshake of [
-          { searchParams: 'room=general', protocols: ['json'] },
-          { searchParams: 'room=random', protocols: ['chat'] },
-          { searchParams: 'room=general&other=value', protocols: ['chat'] },
-          { searchParams: 'room=general', protocols: ['chat', 'json'] },
-        ]) {
-          const url = `${baseURL}?${mismatchingHandshake.searchParams}`;
+        await usingWebSocketClient<Schema>(`${baseURL}?room=general`, { protocols: ['json'] }, async (client) => {
+          await expect(
+            sendAndWaitForWebSocketClientMessage(client, JSON.stringify({ type: 'create', body: { text: 'hello' } })),
+          ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'fallback' }));
+        });
 
-          await usingWebSocketClient<Schema>(url, { protocols: mismatchingHandshake.protocols }, async (client) => {
+        await usingWebSocketClient<Schema>(`${baseURL}?room=random`, { protocols: ['chat'] }, async (client) => {
+          await expect(
+            sendAndWaitForWebSocketClientMessage(client, JSON.stringify({ type: 'create', body: { text: 'hello' } })),
+          ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'fallback' }));
+        });
+
+        await usingWebSocketClient<Schema>(
+          `${baseURL}?room=general&other=value`,
+          { protocols: ['chat'] },
+          async (client) => {
             await expect(
               sendAndWaitForWebSocketClientMessage(client, JSON.stringify({ type: 'create', body: { text: 'hello' } })),
             ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'fallback' }));
-          });
-        }
+          },
+        );
+
+        await usingWebSocketClient<Schema>(
+          `${baseURL}?room=general`,
+          { protocols: ['chat', 'json'] },
+          async (client) => {
+            await expect(
+              sendAndWaitForWebSocketClientMessage(client, JSON.stringify({ type: 'create', body: { text: 'hello' } })),
+            ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'fallback' }));
+          },
+        );
       });
     },
   );
@@ -634,31 +687,33 @@ export function declareRestrictionWebSocketMessageHandlerTests(
           .from({ protocols: ['chat'], exact })
           .respond({ type: 'delete', id: 'restricted' });
 
-        for (const matchingHandshake of [
-          { searchParams: 'room=general', protocols: ['chat'] },
-          { searchParams: 'room=general&other=value', protocols: ['json', 'chat'] },
-        ]) {
-          const url = `${baseURL}?${matchingHandshake.searchParams}`;
+        await usingWebSocketClient<Schema>(`${baseURL}?room=general`, { protocols: ['chat'] }, async (client) => {
+          await expect(
+            sendAndWaitForWebSocketClientMessage(client, JSON.stringify({ type: 'create', body: { text: 'hello' } })),
+          ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'restricted' }));
+        });
 
-          await usingWebSocketClient<Schema>(url, { protocols: matchingHandshake.protocols }, async (client) => {
+        await usingWebSocketClient<Schema>(
+          `${baseURL}?room=general&other=value`,
+          { protocols: ['json', 'chat'] },
+          async (client) => {
             await expect(
               sendAndWaitForWebSocketClientMessage(client, JSON.stringify({ type: 'create', body: { text: 'hello' } })),
             ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'restricted' }));
-          });
-        }
+          },
+        );
 
-        for (const mismatchingHandshake of [
-          { searchParams: 'room=general', protocols: ['json'] },
-          { searchParams: 'room=random', protocols: ['chat'] },
-        ]) {
-          const url = `${baseURL}?${mismatchingHandshake.searchParams}`;
+        await usingWebSocketClient<Schema>(`${baseURL}?room=general`, { protocols: ['json'] }, async (client) => {
+          await expect(
+            sendAndWaitForWebSocketClientMessage(client, JSON.stringify({ type: 'create', body: { text: 'hello' } })),
+          ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'fallback' }));
+        });
 
-          await usingWebSocketClient<Schema>(url, { protocols: mismatchingHandshake.protocols }, async (client) => {
-            await expect(
-              sendAndWaitForWebSocketClientMessage(client, JSON.stringify({ type: 'create', body: { text: 'hello' } })),
-            ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'fallback' }));
-          });
-        }
+        await usingWebSocketClient<Schema>(`${baseURL}?room=random`, { protocols: ['chat'] }, async (client) => {
+          await expect(
+            sendAndWaitForWebSocketClientMessage(client, JSON.stringify({ type: 'create', body: { text: 'hello' } })),
+          ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'fallback' }));
+        });
       });
     },
   );
@@ -690,13 +745,19 @@ export function declareRestrictionWebSocketMessageHandlerTests(
             .respond({ type: 'delete', id: 'restricted' })
             .times(1);
 
-          const otherResponse = waitForWebSocketClientMessage(otherClient);
-          otherClient.send(JSON.stringify({ type: 'create', body: { text: 'other' } }));
-          await expect(otherResponse).resolves.toBe(JSON.stringify({ type: 'delete', id: 'fallback' }));
+          await expect(
+            sendAndWaitForWebSocketClientMessage(
+              otherClient,
+              JSON.stringify({ type: 'create', body: { text: 'other' } }),
+            ),
+          ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'fallback' }));
 
-          const restrictedResponse = waitForWebSocketClientMessage(restrictedClient);
-          restrictedClient.send(JSON.stringify({ type: 'create', body: { text: 'restricted' } }));
-          await expect(restrictedResponse).resolves.toBe(JSON.stringify({ type: 'delete', id: 'restricted' }));
+          await expect(
+            sendAndWaitForWebSocketClientMessage(
+              restrictedClient,
+              JSON.stringify({ type: 'create', body: { text: 'restricted' } }),
+            ),
+          ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'restricted' }));
 
           expect(restriction).toHaveBeenCalledTimes(2);
 
