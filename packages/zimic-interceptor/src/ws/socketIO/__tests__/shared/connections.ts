@@ -99,7 +99,7 @@ export function declareConnectionsSocketIOProtocolTests(options: SharedSocketIOP
       await usingWebSocketInterceptor<AnySchema>(
         getSocketIOInterceptorOptions({}, { connectionSaving: { enabled: true } }),
         async (interceptor) => {
-          const handler = await interceptor.connection();
+          const handler = await interceptor.connection().times(1);
 
           await usingSocket(baseURL, { transports, auth }, async (socket) => {
             await waitForSocketConnection(socket);
@@ -226,7 +226,7 @@ export function declareConnectionsSocketIOProtocolTests(options: SharedSocketIOP
         await usingWebSocketInterceptor<AnySchema>(
           getSocketIOInterceptorOptions({}, { messageSaving: { enabled: true } }),
           async (interceptor) => {
-            const fallbackHandler = await interceptor.message();
+            const fallbackHandler = await interceptor.message().times(0, Infinity);
             const handler = await interceptor.message().from({ auth: { token: 'abc' }, exact });
 
             await usingSocket(baseURL, { transports, auth: { token: 'abc' } }, async (socket) => {
@@ -282,7 +282,7 @@ export function declareConnectionsSocketIOProtocolTests(options: SharedSocketIOP
         await usingWebSocketInterceptor<AnySchema>(
           getSocketIOInterceptorOptions({}, { messageSaving: { enabled: true } }),
           async (interceptor) => {
-            const fallbackHandler = await interceptor.message();
+            const fallbackHandler = await interceptor.message().times(0, Infinity);
             const handler = await interceptor.message().from({ auth: { token: 'abc' }, exact });
 
             await usingSocket(baseURL, { transports, auth: { token: 'abc' } }, async (socket) => {
@@ -343,7 +343,7 @@ export function declareConnectionsSocketIOProtocolTests(options: SharedSocketIOP
       await usingWebSocketInterceptor<SearchParamsSchema>(
         getSocketIOInterceptorOptions({}, { messageSaving: { enabled: true } }),
         async (interceptor) => {
-          const fallbackHandler = await interceptor.message();
+          const fallbackHandler = await interceptor.message().times(0, Infinity);
           const handler = await interceptor
             .message()
             .from({ searchParams: { room: 'general' } })
