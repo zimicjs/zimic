@@ -58,7 +58,7 @@ export function waitForWebSocketClientMessage<
   });
 }
 
-export async function sendAndWaitForWebSocketClientMessage<
+export function sendAndWaitForWebSocketClientMessage<
   Schema extends WebSocketSchema,
   Path extends WebSocketSchemaPath.Literal<Schema> = WebSocketSchemaPath.Literal<Schema>,
 >(client: WebSocketClient<Schema, Path>, message: Parameters<WebSocketClient<Schema, Path>['send']>[0]) {
