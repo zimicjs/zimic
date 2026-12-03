@@ -35,7 +35,6 @@ export interface WebSocketInterceptorProtocolClientOptions<Message> {
   /** Matched by connection handlers and exposed as `client.url`. */
   url: string;
 
-  /** The payload the client authenticates with. */
   auth: WebSocketInterceptorProtocolClientAuth;
 
   /** Aborting it releases the client, at any time, removing it from `interceptor.clients`. */
