@@ -225,6 +225,46 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
         });
       });
 
+      it('should close probed WebSocket connections on their upgrade after their session closed', async () => {
+        const pollingURL = `${baseURL.replace(/^ws/, 'http')}/?EIO=4&transport=polling`;
+
+        await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async () => {
+          const openPacket = await (await fetch(pollingURL)).text();
+          const { sid } = JSON.parse(openPacket.slice(1)) as { sid: string };
+
+          const upgradingSocket = new WebSocket(`${baseURL}/?EIO=4&transport=websocket&sid=${sid}`);
+
+          try {
+            const probeReplyPromise = new Promise<unknown>((resolve) => {
+              upgradingSocket.addEventListener('message', (event) => resolve(event.data), { once: true });
+            });
+
+            await new Promise<void>((resolve) => {
+              upgradingSocket.addEventListener('open', () => resolve(), { once: true });
+            });
+
+            upgradingSocket.send('2probe');
+            expect(await probeReplyPromise).toBe('3probe');
+
+            const closeEventPromise = new Promise<CloseEvent>((resolve) => {
+              upgradingSocket.addEventListener('close', resolve, { once: true });
+            });
+
+            const closeResponse = await fetch(`${pollingURL}&sid=${sid}`, { method: 'POST', body: '1' });
+            expect(closeResponse.status).toBe(200);
+
+            // Clients pause polling after the probe reply, so the connection stays open until they switch to it.
+            expect(upgradingSocket.readyState).toBe(WebSocket.OPEN);
+            upgradingSocket.send('5');
+
+            const closeEvent = await closeEventPromise;
+            expect(closeEvent.code).toBe(1005);
+          } finally {
+            upgradingSocket.close();
+          }
+        });
+      });
+
       it('should keep polling clients connected after their WebSocket upgrade closes', async () => {
         await usingWebSocketInterceptor<AnySchema>(
           getSocketIOInterceptorOptions({}, { messageSaving: { enabled: true } }),
@@ -339,7 +379,7 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
             await interceptor.stop();
 
             const closeEvent = await closeEventPromise;
-            expect(closeEvent.code).toBe(1005);
+            expect(closeEvent.code).toBe(1000);
           } finally {
             upgradingSocket.close();
           }
