@@ -75,7 +75,7 @@ class WebSocketMessageHandlerImplementation<
     options: WebSocketMessageHandlerStaticRestrictionOptions;
   }[] = [];
 
-  private senderRestriction?: WebSocketMessageHandlerSenderRestriction<Schema, Path>;
+  private senderRestrictions: WebSocketMessageHandlerSenderRestriction<Schema, Path>[] = [];
 
   private limits = {
     numberOfMessages: DEFAULT_NUMBER_OF_MESSAGE_LIMITS,
@@ -114,7 +114,7 @@ class WebSocketMessageHandlerImplementation<
   }
 
   from(sender: WebSocketMessageHandlerSenderRestriction<Schema, Path>) {
-    this.senderRestriction = sender;
+    this.senderRestrictions.push(sender);
     this.isCleared = false;
     return this;
   }
@@ -198,7 +198,7 @@ class WebSocketMessageHandlerImplementation<
         numberOfMatches: this.numberOfMatchedMessages,
         declarationPointer: this.timesPointer,
         unmatchedGroups: this.unmatchedMessageGroups,
-        hasRestrictions: this.restrictions.length > 0 || this.senderRestriction !== undefined,
+        hasRestrictions: this.hasRestrictions(),
         messageSaving: this.interceptor.messageSaving,
       });
     }
@@ -213,7 +213,7 @@ class WebSocketMessageHandlerImplementation<
     this.isCleared = true;
 
     this.restrictions.length = 0;
-    this.senderRestriction = undefined;
+    this.senderRestrictions.length = 0;
 
     this.limits = {
       numberOfMessages: DEFAULT_NUMBER_OF_MESSAGE_LIMITS,
@@ -228,6 +228,10 @@ class WebSocketMessageHandlerImplementation<
     this.applyEffect = undefined;
 
     return this;
+  }
+
+  private hasRestrictions() {
+    return this.restrictions.length > 0 || this.senderRestrictions.length > 0;
   }
 
   private resetMatchedMessages() {
@@ -280,10 +284,12 @@ class WebSocketMessageHandlerImplementation<
     message: WebSocketInterceptorMessageData<WebSocketInterceptorPathMessage<Schema, Path>>,
     context: WebSocketMessageHandlerApplyContext<Schema, Path>,
   ): Promise<WebSocketMessageHandlerRestrictionMatch<WebSocketInterceptorPathMessage<Schema, Path>>> {
-    const senderMatch = this.matchesSenderRestriction(context.sender);
+    for (const senderRestriction of this.senderRestrictions) {
+      const senderMatch = this.matchesSenderRestriction(context.sender, senderRestriction);
 
-    if (!senderMatch.success) {
-      return senderMatch;
+      if (!senderMatch.success) {
+        return senderMatch;
+      }
     }
 
     for (const { restriction, options } of this.restrictions) {
@@ -314,18 +320,13 @@ class WebSocketMessageHandlerImplementation<
 
   private matchesSenderRestriction(
     sender: InternalWebSocketInterceptorClient<Schema, Path>,
+    restriction: WebSocketMessageHandlerSenderRestriction<Schema, Path>,
   ): WebSocketMessageHandlerRestrictionMatch<WebSocketInterceptorPathMessage<Schema, Path>> {
-    if (this.senderRestriction === undefined) {
-      return { success: true };
+    if (this.isClientSenderRestriction(restriction)) {
+      return sender === restriction ? { success: true } : { success: false, diff: { sender: { type: 'client' } } };
     }
 
-    if (this.isClientSenderRestriction(this.senderRestriction)) {
-      return sender === this.senderRestriction
-        ? { success: true }
-        : { success: false, diff: { sender: { type: 'client' } } };
-    }
-
-    const staticRestrictionMatch = matchesWebSocketConnectionHandlerStaticRestriction(sender, this.senderRestriction);
+    const staticRestrictionMatch = matchesWebSocketConnectionHandlerStaticRestriction(sender, restriction);
 
     return staticRestrictionMatch.success
       ? { success: true }
@@ -396,9 +397,7 @@ class WebSocketMessageHandlerImplementation<
     options: { diff: WebSocketMessageHandlerRestrictionDiffs<WebSocketInterceptorPathMessage<Schema, Path>> },
   ) {
     const shouldSaveUnmatchedMessages =
-      this.interceptor.messageSaving.enabled &&
-      (this.restrictions.length > 0 || this.senderRestriction !== undefined) &&
-      this.timesPointer !== undefined;
+      this.interceptor.messageSaving.enabled && this.hasRestrictions() && this.timesPointer !== undefined;
 
     if (shouldSaveUnmatchedMessages) {
       this.unmatchedMessageGroups.push({ message, diff: options.diff });

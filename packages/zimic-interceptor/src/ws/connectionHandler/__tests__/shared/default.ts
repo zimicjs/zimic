@@ -453,6 +453,9 @@ export function declareDefaultWebSocketConnectionHandlerTests(
     );
   });
 
+  // No WebSocket connection counterpart for "should clear sender restrictions after cleared": a connection attempt has
+  // no sender to restrict.
+
   if (type === 'remote') {
     describe('Promise-like', () => {
       let interceptor: ReturnType<typeof createInternalWebSocketInterceptor<Schema>>;

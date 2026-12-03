@@ -188,7 +188,7 @@ If the interceptor is local, the restriction is immediately applied to the handl
 
 ## `handler.from()`
 
-Restricts the handler to messages sent by a specific connected client, or by clients whose connection meets a static restriction. A handler has one sender restriction, so each call to `handler.from()` replaces the previous one. To match messages from several clients, declare one handler per client.
+Restricts the handler to messages sent by a specific connected client, or by clients whose connection meets a static restriction. If multiple sender restrictions are declared with multiple calls to `handler.from()`, all of them must be met, creating an AND condition. To match messages from several clients, declare one handler per client.
 
 <Tabs groupId="zimic-websocket-interceptor-type">
   <TabItem value="local" label="Local interceptor">

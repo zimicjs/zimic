@@ -622,11 +622,14 @@ export function declareRestrictionHttpRequestHandlerTests(
   // No HTTP counterpart for "should match only messages from a restricted sender if contains a static protocol
   // restriction and exact $exact": an HTTP request is not sent through a connected client.
 
-  // No HTTP counterpart for "should match only messages from the last restricted sender if a client is replaced by a
-  // static restriction": an HTTP request is not sent through a connected client.
+  // No HTTP counterpart for "should match only messages from a restricted sender if contains a client and a static
+  // sender restriction": an HTTP request is not sent through a connected client.
 
-  // No HTTP counterpart for "should match only messages from the last restricted sender if a static restriction is
-  // replaced by a client": an HTTP request is not sent through a connected client.
+  // No HTTP counterpart for "should not match messages from any sender if contains restrictions of different clients":
+  // an HTTP request is not sent through a connected client.
+
+  // No HTTP counterpart for "should match only messages from a restricted sender if contains multiple static sender
+  // restrictions and exact $exact": an HTTP request is not sent through a connected client.
 
   // No HTTP counterpart for "should match only messages from a restricted sender if contains a computed restriction": an
   // HTTP request is not sent through a connected client.

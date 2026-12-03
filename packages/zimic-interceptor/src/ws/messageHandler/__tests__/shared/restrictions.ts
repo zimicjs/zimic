@@ -3,7 +3,12 @@ import { WebSocketSchema } from '@zimic/ws';
 import { beforeAll, beforeEach, afterAll, expect, expectTypeOf, it, vi } from 'vitest';
 
 import { usingWebSocketInterceptor } from '@tests/utils/interceptors';
-import { createBinaryMessage, usingWebSocketClient, waitForWebSocketClientMessage } from '@tests/utils/webSocket';
+import {
+  createBinaryMessage,
+  sendAndWaitForWebSocketClientMessage,
+  usingWebSocketClient,
+  waitForWebSocketClientMessage,
+} from '@tests/utils/webSocket';
 
 import { WebSocketInterceptorType } from '../../../interceptor/types/options';
 import { WebSocketMessageHandlerMessageContext } from '../../types/messages';
@@ -494,75 +499,157 @@ export function declareRestrictionWebSocketMessageHandlerTests(
     },
   );
 
-  it('should match only messages from the last restricted sender if a client is replaced by a static restriction', async () => {
+  it('should match only messages from a restricted sender if contains a client and a static sender restriction', async () => {
     await usingWebSocketInterceptor<Schema>({ type, baseURL }, async (interceptor) => {
       await interceptor.message().respond({ type: 'delete', id: 'fallback' });
 
-      await usingWebSocketClient<Schema>(`${baseURL}?room=first`, async (firstClient) => {
+      await usingWebSocketClient<Schema>(`${baseURL}?room=general`, async (restrictedClient) => {
         await waitFor(() => {
           expect(interceptor.clients).toHaveLength(1);
         });
 
-        await usingWebSocketClient<Schema>(`${baseURL}?room=second`, async (secondClient) => {
+        // The other client also meets the static restriction, so only the client restriction excludes it.
+        await usingWebSocketClient<Schema>(`${baseURL}?room=general`, async (otherClient) => {
           await waitFor(() => {
             expect(interceptor.clients).toHaveLength(2);
           });
 
-          const [firstSender] = interceptor.clients;
-          expect(firstSender.searchParams.get('room')).toBe('first');
+          const [restrictedSender] = interceptor.clients;
+
+          await interceptor
+            .message()
+            .from(restrictedSender)
+            .from({ searchParams: { room: 'general' } })
+            .respond({ type: 'delete', id: 'restricted' });
+
+          await expect(
+            sendAndWaitForWebSocketClientMessage(
+              otherClient,
+              JSON.stringify({ type: 'create', body: { text: 'other' } }),
+            ),
+          ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'fallback' }));
+
+          await expect(
+            sendAndWaitForWebSocketClientMessage(
+              restrictedClient,
+              JSON.stringify({ type: 'create', body: { text: 'restricted' } }),
+            ),
+          ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'restricted' }));
+        });
+      });
+    });
+  });
+
+  it('should not match messages from any sender if contains restrictions of different clients', async () => {
+    await usingWebSocketInterceptor<Schema>({ type, baseURL }, async (interceptor) => {
+      await interceptor.message().respond({ type: 'delete', id: 'fallback' });
+
+      await usingWebSocketClient<Schema>(baseURL, async (firstClient) => {
+        await waitFor(() => {
+          expect(interceptor.clients).toHaveLength(1);
+        });
+
+        await usingWebSocketClient<Schema>(baseURL, async (secondClient) => {
+          await waitFor(() => {
+            expect(interceptor.clients).toHaveLength(2);
+          });
+
+          const [firstSender, secondSender] = interceptor.clients;
 
           await interceptor
             .message()
             .from(firstSender)
-            .from({ searchParams: { room: 'second' } })
-            .respond({ type: 'delete', id: 'restricted' });
-
-          const firstResponse = waitForWebSocketClientMessage(firstClient);
-          firstClient.send(JSON.stringify({ type: 'create', body: { text: 'first' } }));
-          await expect(firstResponse).resolves.toBe(JSON.stringify({ type: 'delete', id: 'fallback' }));
-
-          const secondResponse = waitForWebSocketClientMessage(secondClient);
-          secondClient.send(JSON.stringify({ type: 'create', body: { text: 'second' } }));
-          await expect(secondResponse).resolves.toBe(JSON.stringify({ type: 'delete', id: 'restricted' }));
-        });
-      });
-    });
-  });
-
-  it('should match only messages from the last restricted sender if a static restriction is replaced by a client', async () => {
-    await usingWebSocketInterceptor<Schema>({ type, baseURL }, async (interceptor) => {
-      await interceptor.message().respond({ type: 'delete', id: 'fallback' });
-
-      await usingWebSocketClient<Schema>(`${baseURL}?room=first`, async (firstClient) => {
-        await waitFor(() => {
-          expect(interceptor.clients).toHaveLength(1);
-        });
-
-        await usingWebSocketClient<Schema>(`${baseURL}?room=second`, async (secondClient) => {
-          await waitFor(() => {
-            expect(interceptor.clients).toHaveLength(2);
-          });
-
-          const [, secondSender] = interceptor.clients;
-          expect(secondSender.searchParams.get('room')).toBe('second');
-
-          await interceptor
-            .message()
-            .from({ searchParams: { room: 'first' } })
             .from(secondSender)
             .respond({ type: 'delete', id: 'restricted' });
 
-          const firstResponse = waitForWebSocketClientMessage(firstClient);
-          firstClient.send(JSON.stringify({ type: 'create', body: { text: 'first' } }));
-          await expect(firstResponse).resolves.toBe(JSON.stringify({ type: 'delete', id: 'fallback' }));
+          await expect(
+            sendAndWaitForWebSocketClientMessage(
+              firstClient,
+              JSON.stringify({ type: 'create', body: { text: 'first' } }),
+            ),
+          ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'fallback' }));
 
-          const secondResponse = waitForWebSocketClientMessage(secondClient);
-          secondClient.send(JSON.stringify({ type: 'create', body: { text: 'second' } }));
-          await expect(secondResponse).resolves.toBe(JSON.stringify({ type: 'delete', id: 'restricted' }));
+          await expect(
+            sendAndWaitForWebSocketClientMessage(
+              secondClient,
+              JSON.stringify({ type: 'create', body: { text: 'second' } }),
+            ),
+          ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'fallback' }));
         });
       });
     });
   });
+
+  it.each([{ exact: true }])(
+    'should match only messages from a restricted sender if contains multiple static sender restrictions and exact $exact',
+    async ({ exact }) => {
+      await usingWebSocketInterceptor<Schema>({ type, baseURL }, async (interceptor) => {
+        await interceptor.message().respond({ type: 'delete', id: 'fallback' });
+
+        await interceptor
+          .message()
+          .from({ searchParams: { room: 'general' }, exact })
+          .from({ protocols: ['chat'], exact })
+          .respond({ type: 'delete', id: 'restricted' });
+
+        await usingWebSocketClient<Schema>(`${baseURL}?room=general`, { protocols: ['chat'] }, async (client) => {
+          await expect(
+            sendAndWaitForWebSocketClientMessage(client, JSON.stringify({ type: 'create', body: { text: 'hello' } })),
+          ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'restricted' }));
+        });
+
+        for (const { searchParams, protocols } of [
+          { searchParams: 'room=general', protocols: ['json'] },
+          { searchParams: 'room=random', protocols: ['chat'] },
+          { searchParams: 'room=general&other=value', protocols: ['chat'] },
+          { searchParams: 'room=general', protocols: ['chat', 'json'] },
+        ]) {
+          await usingWebSocketClient<Schema>(`${baseURL}?${searchParams}`, { protocols }, async (client) => {
+            await expect(
+              sendAndWaitForWebSocketClientMessage(client, JSON.stringify({ type: 'create', body: { text: 'hello' } })),
+            ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'fallback' }));
+          });
+        }
+      });
+    },
+  );
+
+  it.each([{ exact: false }, { exact: undefined }])(
+    'should match only messages from a restricted sender if contains multiple static sender restrictions and exact $exact',
+    async ({ exact }) => {
+      await usingWebSocketInterceptor<Schema>({ type, baseURL }, async (interceptor) => {
+        await interceptor.message().respond({ type: 'delete', id: 'fallback' });
+
+        await interceptor
+          .message()
+          .from({ searchParams: { room: 'general' }, exact })
+          .from({ protocols: ['chat'], exact })
+          .respond({ type: 'delete', id: 'restricted' });
+
+        for (const { searchParams, protocols } of [
+          { searchParams: 'room=general', protocols: ['chat'] },
+          { searchParams: 'room=general&other=value', protocols: ['json', 'chat'] },
+        ]) {
+          await usingWebSocketClient<Schema>(`${baseURL}?${searchParams}`, { protocols }, async (client) => {
+            await expect(
+              sendAndWaitForWebSocketClientMessage(client, JSON.stringify({ type: 'create', body: { text: 'hello' } })),
+            ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'restricted' }));
+          });
+        }
+
+        for (const { searchParams, protocols } of [
+          { searchParams: 'room=general', protocols: ['json'] },
+          { searchParams: 'room=random', protocols: ['chat'] },
+        ]) {
+          await usingWebSocketClient<Schema>(`${baseURL}?${searchParams}`, { protocols }, async (client) => {
+            await expect(
+              sendAndWaitForWebSocketClientMessage(client, JSON.stringify({ type: 'create', body: { text: 'hello' } })),
+            ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'fallback' }));
+          });
+        }
+      });
+    },
+  );
 
   it('should match only messages from a restricted sender if contains a computed restriction', async () => {
     await usingWebSocketInterceptor<Schema>({ type, baseURL }, async (interceptor) => {

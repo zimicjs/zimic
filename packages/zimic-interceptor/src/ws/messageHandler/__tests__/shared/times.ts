@@ -967,6 +967,46 @@ export function declareTimesWebSocketMessageHandlerTests(
         );
       });
 
+      it('should consider messages unmatched due to the first unmet of multiple sender restrictions in times check errors', async () => {
+        await usingWebSocketInterceptor<Schema>(
+          { type, baseURL, messageSaving: { enabled: true } },
+          async (interceptor) => {
+            const handler = await interceptor
+              .message()
+              .from({ searchParams: { room: 'general' } })
+              .from({ protocols: ['chat'] })
+              .respond({ type: 'delete', id: 'restricted' })
+              .times(1);
+
+            // The client meets neither restriction, so only the first one declared is listed.
+            await usingWebSocketClient<Schema>(`${baseURL}?room=random`, { protocols: ['json'] }, async (client) => {
+              client.send(JSON.stringify({ type: 'create', body: { text: 'hello' } }));
+
+              await waitFor(() =>
+                expectWebSocketTimesCheckError(() => handler.checkTimes(), {
+                  handler: 'message',
+                  message: [
+                    'Expected exactly 1 matching message, but got 0.',
+                    '',
+                    'Messages evaluated by this handler:',
+                    '',
+                    `  ${color.green('- Expected')}`,
+                    `  ${color.red('+ Received')}`,
+                    '',
+                    '1: { "type": "create", "body": { "text": "hello" } }',
+                    '     Sender:',
+                    '       Search params:',
+                    `         ${color.green('- { "room": "general" }')}`,
+                    `         ${color.red('+ { "room": "random" }')}`,
+                  ].join('\n'),
+                  expectedNumberOfMatches: 1,
+                }),
+              );
+            });
+          },
+        );
+      });
+
       // No WebSocket message counterpart for "should consider connections unmatched due to protocols restrictions in
       // times check errors": subprotocols are negotiated in the handshake, not per message.
 
