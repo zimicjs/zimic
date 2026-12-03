@@ -288,7 +288,7 @@ describe('SocketIOProtocol > Types', () => {
     expectTypeOf(declareHandler).toBeFunction();
   });
 
-  it('should accept rejection errors only in rejections', () => {
+  it('should not accept rejection errors in accepted connections', () => {
     function declareHandler() {
       const interceptor = createWebSocketInterceptor<SocketIOSchema<ServerToClientEvents, ClientToServerEvents>>({
         baseURL: 'ws://localhost:3000/socket.io',
@@ -300,6 +300,17 @@ describe('SocketIOProtocol > Types', () => {
 
       // @ts-expect-error Accepted connections receive no error.
       interceptor.connection().respond({ action: 'accept', error: { message: 'Rejected' } });
+    }
+
+    expectTypeOf(declareHandler).toBeFunction();
+  });
+
+  it('should type rejection error messages as strings', () => {
+    function declareHandler() {
+      const interceptor = createWebSocketInterceptor<SocketIOSchema<ServerToClientEvents, ClientToServerEvents>>({
+        baseURL: 'ws://localhost:3000/socket.io',
+        protocol: createSocketIOProtocol(),
+      });
 
       // @ts-expect-error The error message is declared as a string.
       interceptor.connection().respond({ action: 'reject', error: { message: 1 } });
