@@ -5,6 +5,7 @@ import { describe, expectTypeOf, it } from 'vitest';
 
 import { createHttpInterceptor } from '@/http';
 import { createWebSocketInterceptor } from '@/ws/interceptor/factory';
+import type { WebSocketInterceptorClient } from '@/ws/interceptor/types/messages';
 import type { WebSocketInterceptorProtocol } from '@/ws/interceptor/types/protocol';
 
 import { createSocketIOProtocol } from '../factory';
@@ -195,6 +196,146 @@ describe('SocketIOProtocol > Types', () => {
     }
 
     expectTypeOf(sendMessage).toBeFunction();
+  });
+
+  it('should type client auth from the schema', () => {
+    function declareHandler() {
+      const interceptor = createWebSocketInterceptor<
+        SocketIOSchema<ServerToClientEvents, ClientToServerEvents, { token: string }>
+      >({
+        baseURL: 'ws://localhost:3000/socket.io',
+        protocol: createSocketIOProtocol(),
+      });
+
+      interceptor.connection().effect((client) => {
+        expectTypeOf(client.auth).toEqualTypeOf<{ token: string }>();
+      });
+    }
+
+    expectTypeOf(declareHandler).toBeFunction();
+  });
+
+  it('should type connection request auth from the schema', () => {
+    function declareHandler() {
+      const interceptor = createWebSocketInterceptor<
+        SocketIOSchema<ServerToClientEvents, ClientToServerEvents, { token: string }>
+      >({
+        baseURL: 'ws://localhost:3000/socket.io',
+        protocol: createSocketIOProtocol(),
+      });
+
+      interceptor.connection().effect((_client, request) => {
+        expectTypeOf(request.auth).toEqualTypeOf<{ token: string }>();
+      });
+    }
+
+    expectTypeOf(declareHandler).toBeFunction();
+  });
+
+  it('should type auth declared as an interface', () => {
+    interface Auth {
+      token: string;
+    }
+
+    function declareHandler() {
+      const interceptor = createWebSocketInterceptor<SocketIOSchema<ServerToClientEvents, ClientToServerEvents, Auth>>({
+        baseURL: 'ws://localhost:3000/socket.io',
+        protocol: createSocketIOProtocol(),
+      });
+
+      interceptor.connection().effect((client) => {
+        expectTypeOf(client.auth).toEqualTypeOf<Auth>();
+      });
+    }
+
+    expectTypeOf(declareHandler).toBeFunction();
+  });
+
+  it('should type clients as assignable to schema-erased clients', () => {
+    function declareHandler() {
+      const interceptor = createWebSocketInterceptor<
+        SocketIOSchema<ServerToClientEvents, ClientToServerEvents, { token: string }>
+      >({
+        baseURL: 'ws://localhost:3000/socket.io',
+        protocol: createSocketIOProtocol(),
+      });
+
+      interceptor.connection().effect((client) => {
+        // Clients erase their schema as `any`. The default `WebSocketSchema` is not a supertype of typed schemas,
+        // because clients receive and send messages of their schema.
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        expectTypeOf(client).toExtend<WebSocketInterceptorClient<any>>();
+      });
+    }
+
+    expectTypeOf(declareHandler).toBeFunction();
+  });
+
+  it('should type connection auth restrictions from the schema', () => {
+    function declareHandler() {
+      const interceptor = createWebSocketInterceptor<
+        SocketIOSchema<ServerToClientEvents, ClientToServerEvents, { token: string; user: { id: string } }>
+      >({
+        baseURL: 'ws://localhost:3000/socket.io',
+        protocol: createSocketIOProtocol(),
+      });
+
+      interceptor.connection().with({ auth: { user: {} } });
+
+      // @ts-expect-error The auth token is declared as a string.
+      interceptor.connection().with({ auth: { token: 1 } });
+    }
+
+    expectTypeOf(declareHandler).toBeFunction();
+  });
+
+  it('should type sender auth restrictions from the schema', () => {
+    function declareHandler() {
+      const interceptor = createWebSocketInterceptor<
+        SocketIOSchema<ServerToClientEvents, ClientToServerEvents, { token: string; user: { id: string } }>
+      >({
+        baseURL: 'ws://localhost:3000/socket.io',
+        protocol: createSocketIOProtocol(),
+      });
+
+      interceptor.message().from({ auth: { user: {} } });
+
+      // @ts-expect-error The auth token is declared as a string.
+      interceptor.message().from({ auth: { token: 1 } });
+    }
+
+    expectTypeOf(declareHandler).toBeFunction();
+  });
+
+  it('should not accept rejection errors in accepted connections', () => {
+    function declareHandler() {
+      const interceptor = createWebSocketInterceptor<SocketIOSchema<ServerToClientEvents, ClientToServerEvents>>({
+        baseURL: 'ws://localhost:3000/socket.io',
+        protocol: createSocketIOProtocol(),
+      });
+
+      // @ts-expect-error Accepted connections receive no error.
+      interceptor.connection().respond({ action: 'accept', error: { message: 'Rejected' } });
+    }
+
+    expectTypeOf(declareHandler).toBeFunction();
+  });
+
+  it('should type rejection error messages as strings', () => {
+    function declareHandler() {
+      const interceptor = createWebSocketInterceptor<SocketIOSchema<ServerToClientEvents, ClientToServerEvents>>({
+        baseURL: 'ws://localhost:3000/socket.io',
+        protocol: createSocketIOProtocol(),
+      });
+
+      interceptor.connection().respond({ action: 'reject', error: { message: 'Rejected', data: { code: 1 } } });
+      interceptor.connection().respond(() => ({ action: 'reject', error: { message: 'Rejected' } }));
+
+      // @ts-expect-error The error message is declared as a string.
+      interceptor.connection().respond({ action: 'reject', error: { message: 1 } });
+    }
+
+    expectTypeOf(declareHandler).toBeFunction();
   });
 
   it('should accept the default parser and socket.io-msgpack-parser as parsers', () => {

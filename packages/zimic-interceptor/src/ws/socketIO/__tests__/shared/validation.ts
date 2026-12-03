@@ -21,6 +21,7 @@ import {
   createSocketIOInterceptorOptions,
   createSocketIOPollingInterceptor,
   getSocketIOBaseURL,
+  getSocketIOTransportCases,
   SharedSocketIOProtocolTestsOptions,
   SocketIOPollingInterceptor,
   SocketIOTestSavingOptions,
@@ -338,6 +339,98 @@ export function declareValidationSocketIOProtocolTests(options: SharedSocketIOPr
           });
         });
       });
+    });
+  });
+
+  describe('Rejection errors', () => {
+    describe.each(getSocketIOTransportCases(options))('Transport: $transportName', ({ transports }) => {
+      it.each(createInvalidTypeOfCases('object', { optional: true }))(
+        'should log the error of rejections with an error that is not an object ($label)',
+        async ({ value, actualType }) => {
+          await usingIgnoredConsole(['error'], async (console) => {
+            await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
+              // @ts-expect-error Forcing an invalid rejection error type.
+              await interceptor.connection().respond({ action: 'reject', error: value });
+
+              await usingSocket(baseURL, { transports }, async () => {
+                await waitFor(() => {
+                  expect(console.error).toHaveBeenCalledWith(
+                    color.cyan('[@zimic/interceptor]'),
+                    'Failed to send the connection rejection error. Sending the default error instead:',
+                    new ValidationError(`Expected error to be object, but got ${actualType}.`),
+                  );
+                });
+                expect(console.error).toHaveBeenCalledTimes(1);
+              });
+            });
+          });
+        },
+      );
+
+      it.each(createInvalidTypeOfCases('string'))(
+        'should log the error of rejections with an error message that is not a string ($label)',
+        async ({ value, actualType }) => {
+          await usingIgnoredConsole(['error'], async (console) => {
+            await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
+              // @ts-expect-error Forcing an invalid rejection error message type.
+              await interceptor.connection().respond({ action: 'reject', error: { message: value } });
+
+              await usingSocket(baseURL, { transports }, async () => {
+                await waitFor(() => {
+                  expect(console.error).toHaveBeenCalledWith(
+                    color.cyan('[@zimic/interceptor]'),
+                    'Failed to send the connection rejection error. Sending the default error instead:',
+                    new ValidationError(`Expected error.message to be string, but got ${actualType}.`),
+                  );
+                });
+                expect(console.error).toHaveBeenCalledTimes(1);
+              });
+            });
+          });
+        },
+      );
+
+      it('should log the error of rejections with error data that cannot be encoded', async () => {
+        await usingIgnoredConsole(['error'], async (console) => {
+          await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
+            await interceptor
+              .connection()
+              .respond({ action: 'reject', error: { message: 'Token has expired', data: 1n } });
+
+            await usingSocket(baseURL, { transports }, async () => {
+              await waitFor(() => {
+                expect(console.error).toHaveBeenCalledWith(
+                  color.cyan('[@zimic/interceptor]'),
+                  'Failed to send the connection rejection error. Sending the default error instead:',
+                  new TypeError('Do not know how to serialize a BigInt'),
+                );
+              });
+              expect(console.error).toHaveBeenCalledTimes(1);
+            });
+          });
+        });
+      });
+
+      it.each([
+        { errorDescription: 'value that is not an object', error: 'Rejected' },
+        { errorDescription: 'message that is not a string', error: { message: 1 } },
+        { errorDescription: 'data that cannot be encoded', error: { message: 'Token has expired', data: 1n } },
+      ])(
+        "should fail with connect_error 'Connection rejected' the sockets whose connection handler rejects them with an error with $errorDescription",
+        async ({ error }) => {
+          await usingIgnoredConsole(['error'], async () => {
+            await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
+              // @ts-expect-error Forcing an invalid rejection error.
+              await interceptor.connection().respond({ action: 'reject', error });
+
+              await usingSocket(baseURL, { transports }, async (socket) => {
+                const expectedConnectError = Object.assign(new Error('Connection rejected'), { data: undefined });
+                await expect(waitForSocketConnection(socket)).rejects.toThrow(expectedConnectError);
+              });
+            });
+          });
+        },
+      );
     });
   });
 

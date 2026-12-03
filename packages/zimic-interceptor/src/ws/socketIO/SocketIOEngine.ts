@@ -1,4 +1,4 @@
-import { ValidationError } from '@zimic/utils/validation';
+import { assertTypeOf, ValidationError } from '@zimic/utils/validation';
 import {
   decodePacket,
   decodePayload,
@@ -14,6 +14,7 @@ import { createPathMatchingURL, removeTrailingSlash } from '@/utils/urls';
 import { isWebSocketBinaryMessageData, normalizeBufferSource } from '@/ws/utils/messageData';
 
 import type {
+  WebSocketInterceptorProtocolClientAuth,
   WebSocketInterceptorProtocolConnection,
   WebSocketInterceptorProtocolConnectionClaim,
   WebSocketInterceptorProtocolContext,
@@ -124,6 +125,28 @@ function encodeSocketIOPacket(
 
     return normalizeBufferSource(encodedChunk);
   });
+}
+
+const DEFAULT_CONNECT_ERROR_DATA = Object.freeze({ message: 'Connection rejected' });
+
+// As `next(error)` in a Socket.IO server, which sends the message and data of the error in its `CONNECT_ERROR` packet.
+// Rejection errors come from user code that may bypass the schema types.
+function createConnectErrorData(error: unknown) {
+  if (error === undefined) {
+    return DEFAULT_CONNECT_ERROR_DATA;
+  }
+
+  assertTypeOf('error', error, 'object');
+
+  const message: unknown = Reflect.get(error, 'message');
+  assertTypeOf('error.message', message, 'string');
+
+  const data: unknown = Reflect.get(error, 'data');
+  return { message, data };
+}
+
+function createConnectErrorPacket(namespace: string, data: object): Packet {
+  return { type: PacketType.CONNECT_ERROR, nsp: namespace, data };
 }
 
 function reportUnsupportedEngineIOVersion(version: string | null) {
@@ -285,7 +308,11 @@ class SocketIOEngine {
     }
 
     if (packet.type === PacketType.CONNECT) {
-      this.receiveNamespaceConnect(protocol, session);
+      // The default parser rejects `CONNECT` data that is neither an object nor absent. Data from custom parsers passes
+      // through unchecked, as `socket.handshake.auth` does in a Socket.IO server, and clients that send none get an
+      // empty object.
+      const auth = (packet.data as WebSocketInterceptorProtocolClientAuth | undefined) ?? {};
+      this.receiveNamespaceConnect(protocol, session, auth);
       return;
     }
 
@@ -304,7 +331,11 @@ class SocketIOEngine {
   }
 
   private sendSocketPacket(session: SocketIOEngineSession, packet: Packet) {
-    for (const frame of encodeSocketIOPacket(this.encoder, packet)) {
+    this.sendSocketFrames(session, encodeSocketIOPacket(this.encoder, packet));
+  }
+
+  private sendSocketFrames(session: SocketIOEngineSession, frames: WebSocketInterceptorProtocolFrame[]) {
+    for (const frame of frames) {
       session.transport.send(frame);
     }
   }
@@ -446,7 +477,11 @@ class SocketIOEngine {
     connection?.releaseController.abort();
   }
 
-  private receiveNamespaceConnect(protocol: AnySocketIOProtocol, session: SocketIOEngineSession) {
+  private receiveNamespaceConnect(
+    protocol: AnySocketIOProtocol,
+    session: SocketIOEngineSession,
+    auth: WebSocketInterceptorProtocolClientAuth,
+  ) {
     if (session.connections.has(protocol.namespace)) {
       return;
     }
@@ -455,7 +490,7 @@ class SocketIOEngine {
     const pendingConnection: SocketIONamespaceConnection = { state: 'pending', releaseController };
     session.connections.set(protocol.namespace, pendingConnection);
 
-    void this.openNamespaceClient(protocol, session, releaseController)
+    void this.openNamespaceClient(protocol, session, auth, releaseController)
       .catch((error: unknown) => {
         console.error(error);
       })
@@ -469,10 +504,12 @@ class SocketIOEngine {
   private async openNamespaceClient(
     protocol: AnySocketIOProtocol,
     session: SocketIOEngineSession,
+    auth: WebSocketInterceptorProtocolClientAuth,
     releaseController: AbortController,
   ) {
     const openClientResult = await protocol.openClient({
       url: session.url,
+      auth,
       signal: releaseController.signal,
       send: (message: SocketIOMessage) => this.sendSocketPacket(session, protocol.createMessagePacket(message)),
       close: () => this.disconnectNamespace(protocol, session),
@@ -481,13 +518,30 @@ class SocketIOEngine {
       },
     });
 
-    if (openClientResult === 'rejected') {
-      this.sendSocketPacket(session, {
-        type: PacketType.CONNECT_ERROR,
-        nsp: protocol.namespace,
-        data: { message: 'Connection rejected' },
-      });
+    if (openClientResult.result === 'rejected') {
+      this.sendConnectErrorPacket(protocol, session, openClientResult.error);
     }
+  }
+
+  // A rejected socket waits for its namespace connection until it receives a reply, so an error that cannot be sent is
+  // replaced by the default one.
+  private sendConnectErrorPacket(protocol: AnySocketIOProtocol, session: SocketIOEngineSession, error: unknown) {
+    let frames: WebSocketInterceptorProtocolFrame[];
+
+    try {
+      const packet = createConnectErrorPacket(protocol.namespace, createConnectErrorData(error));
+      frames = encodeSocketIOPacket(this.encoder, packet);
+    } catch (rejectionPacketError) {
+      logger.error(
+        'Failed to send the connection rejection error. Sending the default error instead:',
+        rejectionPacketError,
+      );
+
+      const defaultPacket = createConnectErrorPacket(protocol.namespace, DEFAULT_CONNECT_ERROR_DATA);
+      frames = encodeSocketIOPacket(this.encoder, defaultPacket);
+    }
+
+    this.sendSocketFrames(session, frames);
   }
 
   // An accepted client joins the session when its interceptor lists it, before connection effects run.

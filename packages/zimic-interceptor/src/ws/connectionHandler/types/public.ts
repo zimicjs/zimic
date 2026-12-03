@@ -1,7 +1,11 @@
 import { PossiblePromise } from '@zimic/utils/types';
 import { WebSocketSchema } from '@zimic/ws';
 
-import { WebSocketInterceptorClient, WebSocketInterceptorConnectionRequest } from '@/ws/interceptor/types/messages';
+import {
+  WebSocketInterceptorClient,
+  WebSocketInterceptorConnectionError,
+  WebSocketInterceptorConnectionRequest,
+} from '@/ws/interceptor/types/messages';
 
 import WebSocketConnectionHandlerImplementation from '../WebSocketConnectionHandlerImplementation';
 import { WebSocketConnectionHandlerDelayFactory } from './connections';
@@ -21,9 +25,27 @@ export type WebSocketConnectionHandlerConnectionCallback<
 ) => PossiblePromise<void>;
 
 /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerrespond `handler.respond()` API reference} */
-export interface WebSocketConnectionHandlerResponseStaticDeclaration {
+export type WebSocketConnectionHandlerResponseStaticDeclaration<
+  Schema extends WebSocketSchema = WebSocketSchema,
+  Path extends string = string,
+> = WebSocketConnectionHandlerAcceptDeclaration | WebSocketConnectionHandlerRejectDeclaration<Schema, Path>;
+
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerrespond `handler.respond()` API reference} */
+export interface WebSocketConnectionHandlerAcceptDeclaration {
   /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerrespond `handler.respond()` API reference} */
-  action: 'accept' | 'reject';
+  action: 'accept';
+}
+
+/** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerrespond `handler.respond()` API reference} */
+export interface WebSocketConnectionHandlerRejectDeclaration<
+  Schema extends WebSocketSchema = WebSocketSchema,
+  Path extends string = string,
+> {
+  /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerrespond `handler.respond()` API reference} */
+  action: 'reject';
+
+  /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerrespond `handler.respond()` API reference} */
+  error?: WebSocketInterceptorConnectionError<Schema, Path>;
 }
 
 /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerrespond `handler.respond()` API reference} */
@@ -32,14 +54,14 @@ export type WebSocketConnectionHandlerResponseComputedDeclaration<
   Path extends string = string,
 > = (
   request: WebSocketInterceptorConnectionRequest<Schema, Path>,
-) => PossiblePromise<WebSocketConnectionHandlerResponseStaticDeclaration>;
+) => PossiblePromise<WebSocketConnectionHandlerResponseStaticDeclaration<Schema, Path>>;
 
 /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerrespond `handler.respond()` API reference} */
 export type WebSocketConnectionHandlerResponseDeclaration<
   Schema extends WebSocketSchema = WebSocketSchema,
   Path extends string = string,
 > =
-  | WebSocketConnectionHandlerResponseStaticDeclaration
+  | WebSocketConnectionHandlerResponseStaticDeclaration<Schema, Path>
   | WebSocketConnectionHandlerResponseComputedDeclaration<Schema, Path>;
 
 /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler `WebSocketConnectionHandler` API reference} */

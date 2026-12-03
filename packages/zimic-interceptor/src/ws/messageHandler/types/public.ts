@@ -5,17 +5,16 @@ import {
   InterceptedWebSocketInterceptorMessage,
   WebSocketInterceptorMessageData,
   UnparsedWebSocketJSONPrimitive,
-  WebSocketInterceptorClient,
-  WebSocketInterceptorServer,
 } from '@/ws/interceptor/types/messages';
 import { WebSocketInterceptorPathMessage } from '@/ws/interceptor/types/schema';
 
 import WebSocketMessageHandlerImplementation from '../WebSocketMessageHandlerImplementation';
-import { WebSocketMessageHandlerDelayFactory } from './messages';
+import { WebSocketMessageHandlerDelayFactory, WebSocketMessageHandlerMessageContext } from './messages';
 import {
   WebSocketMessageHandlerComputedTypeGuardRestriction,
   WebSocketMessageHandlerRestriction,
   WebSocketMessageHandlerRestrictionOptionsArguments,
+  WebSocketMessageHandlerSenderRestriction,
   WebSocketMessageHandlerStaticRestriction,
 } from './restrictions';
 
@@ -28,18 +27,6 @@ export interface InternalWebSocketMessageHandler<
   >,
 > {
   implementation: WebSocketMessageHandlerImplementation<Schema, Path, RestrictedMessage>;
-}
-
-/**
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlereffect `handler.effect()` API reference}
- * @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlerrespond `handler.respond()` API reference}
- */
-export interface WebSocketMessageHandlerMessageContext<Schema extends WebSocketSchema, Path extends string = string> {
-  /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlereffect `handler.effect()` API reference} */
-  sender: WebSocketInterceptorClient<Schema, Path>;
-
-  /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlereffect `handler.effect()` API reference} */
-  receiver: WebSocketInterceptorServer<Schema>;
 }
 
 /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlereffect `handler.effect()` API reference} */
@@ -127,8 +114,13 @@ type WebSocketMessageHandlerMessageCompatibleWithTypeGuard<Message extends WebSo
   | WebSocketMessageHandlerPrimitiveMessageMatchingText<Message, Predicate>;
 
 /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlerwith `handler.with()` API reference} */
-export type WebSocketMessageHandlerMessageWithRestriction<Message extends WebSocketMessageSchema, Restriction> =
-  Restriction extends WebSocketMessageHandlerComputedTypeGuardRestriction<Message, infer Predicate>
+export type WebSocketMessageHandlerMessageWithRestriction<
+  Schema extends WebSocketSchema,
+  Path extends string,
+  Message extends WebSocketMessageSchema,
+  Restriction,
+> =
+  Restriction extends WebSocketMessageHandlerComputedTypeGuardRestriction<Schema, Path, Message, infer Predicate>
     ? [Predicate] extends [never]
       ? Message
       : WebSocketMessageHandlerMessageCompatibleWithTypeGuard<Message, Predicate>
@@ -158,16 +150,16 @@ export interface LocalWebSocketMessageHandler<
   get path(): Path | undefined;
 
   /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlerfrom `handler.from()` API reference} */
-  from: (sender: WebSocketInterceptorClient<Schema>) => this;
+  from: (sender: WebSocketMessageHandlerSenderRestriction<Schema, Path>) => this;
 
   /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlerwith `handler.with()` API reference} */
-  with: <Restriction extends WebSocketMessageHandlerRestriction<RestrictedMessage>>(
+  with: <Restriction extends WebSocketMessageHandlerRestriction<Schema, Path, RestrictedMessage>>(
     restriction: Restriction,
-    ...options: WebSocketMessageHandlerRestrictionOptionsArguments<RestrictedMessage, Restriction>
+    ...options: WebSocketMessageHandlerRestrictionOptionsArguments<Schema, Path, RestrictedMessage, Restriction>
   ) => LocalWebSocketMessageHandler<
     Schema,
     Path,
-    WebSocketMessageHandlerMessageWithRestriction<RestrictedMessage, Restriction>
+    WebSocketMessageHandlerMessageWithRestriction<Schema, Path, RestrictedMessage, Restriction>
   >;
 
   /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlerdelay `handler.delay()` API reference} */
@@ -219,17 +211,17 @@ export interface SyncedRemoteWebSocketMessageHandler<
 
   /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlerfrom `handler.from()` API reference} */
   from: (
-    sender: WebSocketInterceptorClient<Schema>,
+    sender: WebSocketMessageHandlerSenderRestriction<Schema, Path>,
   ) => PendingRemoteWebSocketMessageHandler<Schema, Path, RestrictedMessage>;
 
   /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlerwith `handler.with()` API reference} */
-  with: <Restriction extends WebSocketMessageHandlerRestriction<RestrictedMessage>>(
+  with: <Restriction extends WebSocketMessageHandlerRestriction<Schema, Path, RestrictedMessage>>(
     restriction: Restriction,
-    ...options: WebSocketMessageHandlerRestrictionOptionsArguments<RestrictedMessage, Restriction>
+    ...options: WebSocketMessageHandlerRestrictionOptionsArguments<Schema, Path, RestrictedMessage, Restriction>
   ) => PendingRemoteWebSocketMessageHandler<
     Schema,
     Path,
-    WebSocketMessageHandlerMessageWithRestriction<RestrictedMessage, Restriction>
+    WebSocketMessageHandlerMessageWithRestriction<Schema, Path, RestrictedMessage, Restriction>
   >;
 
   /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlerdelay `handler.delay()` API reference} */

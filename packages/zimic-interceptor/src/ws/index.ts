@@ -10,13 +10,15 @@ export { default as DisabledMessageSavingError } from './messageHandler/errors/D
 export { default as DisabledConnectionSavingError } from './connectionHandler/errors/DisabledConnectionSavingError';
 export { default as WebSocketTimesCheckError } from './errors/WebSocketTimesCheckError';
 
-export type { WebSocketMessageHandlerDelayFactory } from './messageHandler/types/messages';
+export type {
+  WebSocketMessageHandlerDelayFactory,
+  WebSocketMessageHandlerMessageContext,
+} from './messageHandler/types/messages';
 
 export type {
   LocalWebSocketMessageHandler,
   RemoteWebSocketMessageHandler,
   WebSocketMessageHandlerMessageCallback,
-  WebSocketMessageHandlerMessageContext,
   WebSocketMessageHandlerMessageStaticDeclaration,
   WebSocketMessageHandlerMessageComputedDeclaration,
   WebSocketMessageHandlerMessageDeclaration,
@@ -30,6 +32,7 @@ export type {
   WebSocketMessageHandlerStaticRestriction,
   WebSocketMessageHandlerStaticRestrictionOptions,
   WebSocketMessageHandlerComputedRestriction,
+  WebSocketMessageHandlerSenderRestriction,
 } from './messageHandler/types/restrictions';
 
 export type { WebSocketConnectionHandlerDelayFactory } from './connectionHandler/types/connections';

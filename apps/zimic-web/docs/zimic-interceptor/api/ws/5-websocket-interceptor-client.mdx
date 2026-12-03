@@ -18,7 +18,7 @@ Clients are not created directly. Each accepted connection has one client per in
 
 - [`interceptor.clients`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorclients), which lists the clients currently connected to the interceptor.
 - The `client` argument of [connection effects](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlereffect), declared with `handler.effect()` in connection handlers.
-- The `sender` of intercepted messages, in the context of [message effects and responses](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlereffect) and in saved messages, such as [`handler.messages`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlermessages).
+- The `sender` of intercepted messages, in the context of [computed restrictions](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlerwith), [message effects and responses](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlereffect), and in saved messages, such as [`handler.messages`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlermessages).
 
 A client can also restrict a message handler to the messages it sends, with [`handler.from(client)`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlerfrom).
 
@@ -52,7 +52,7 @@ The URL used to open the connection of the client.
 **Type**: `string`
 
 ```ts
-interceptor.connection('/').effect((client) => {
+interceptor.connection().effect((client) => {
   console.log(client.url); // 'ws://localhost:3000/?token=valid'
 });
 ```
@@ -75,8 +75,21 @@ The search params of the URL used to open the connection of the client.
 **Type**: [`HttpSearchParams<SearchParamsSchema>`](/docs/zimic-http/api/3-http-search-params.md)
 
 ```ts
-interceptor.connection('/').effect((client) => {
+interceptor.connection().effect((client) => {
   const token = client.searchParams.get('token');
+});
+```
+
+## `client.auth`
+
+The `auth` payload that the [socket](/docs/zimic-interceptor/guides/ws/9-socket-io.mdx#connections-and-clients) sent when connecting to the namespace, as `socket.handshake.auth` in a Socket.IO server. `{}` if the socket sent none. Typed by the `Auth` parameter of a `SocketIOSchema`. `undefined` in interceptors without the Socket.IO protocol.
+
+**Type**: `Auth | undefined` (readonly)
+
+```ts
+// In an interceptor of a SocketIOSchema, connected with io(url, { auth: { token: 'abc' } })
+interceptor.connection().effect((client) => {
+  console.log(client.auth); // { token: 'abc' }
 });
 ```
 
@@ -107,7 +120,7 @@ client.send(data);
 **Returns**: `void`
 
 ```ts
-interceptor.connection('/').effect((client) => {
+interceptor.connection().effect((client) => {
   client.send({ type: 'presence', data: { online: true } });
 
   // Equivalent to the message above, serialized beforehand
@@ -150,7 +163,7 @@ If an error is thrown, the connection stays open.
 
 ```ts
 interceptor
-  .message('/')
+  .message()
   .with({ type: 'message' })
   .effect((message, { sender }) => {
     sender.close(4000, 'Messages are not allowed.');

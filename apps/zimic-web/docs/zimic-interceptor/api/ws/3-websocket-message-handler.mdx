@@ -29,6 +29,9 @@ type ChatMessage =
 
 type Schema = WebSocketSchema<{
   '/': {
+    connection: {
+      searchParams: { room: string };
+    };
     message: ChatMessage;
   };
 }>;
@@ -42,14 +45,14 @@ If you are using a remote interceptor, `await` the handler before opening client
 
 ```ts
 // Instead of awaiting each operation separately:
-const handler = interceptor.message('/');
+const handler = interceptor.message();
 await handler.with({ type: 'message' });
 await handler.respond({ type: 'presence', data: { online: true } });
 await handler.times(1);
 
 // You can await the handler once:
 const handler = await interceptor
-  .message('/')
+  .message()
   .with({ type: 'message' })
   .respond({ type: 'presence', data: { online: true } })
   .times(1);
@@ -81,7 +84,7 @@ By default, static restrictions use `exact: false`, meaning that any message **c
 ```ts
 handler.with(restriction);
 handler.with(restriction, { exact: true });
-handler.with((message) => matchesMessage);
+handler.with((message, context) => matchesMessage);
 ```
 
   </TabItem>
@@ -91,7 +94,7 @@ handler.with((message) => matchesMessage);
 ```ts
 await handler.with(restriction);
 await handler.with(restriction, { exact: true });
-await handler.with((message) => matchesMessage);
+await handler.with((message, context) => matchesMessage);
 ```
 
   </TabItem>
@@ -99,7 +102,7 @@ await handler.with((message) => matchesMessage);
 
 **Arguments**:
 
-1. **restriction**: `WebSocketMessageHandlerRestriction<RestrictedMessage>`
+1. **restriction**: `WebSocketMessageHandlerRestriction<Schema, Path, RestrictedMessage>`
 
    The restriction to match intercepted messages. It can be [static](/docs/zimic-interceptor/guides/ws/5-declarative-assertions.mdx#static-restrictions), declared as one of the following:
    - A partial JSON object or array, matching JSON messages that contain it.
@@ -115,9 +118,13 @@ await handler.with((message) => matchesMessage);
 
       The intercepted message data to check against the restriction.
 
+   2. **context**: `WebSocketMessageHandlerMessageContext<Schema, Path>`
+
+      The handles of the intercepted message, with the same properties as in [`handler.effect()`](#handlereffect). Use `context.sender` to match messages by the client that sent them.
+
    **Returns**: `Promise<boolean> | boolean`
 
-   A boolean indicating whether the intercepted message matches the restriction. If the function is a type guard, such as `(message) => message is Message`, the handler message type is narrowed to the guarded type.
+   A boolean indicating whether the intercepted message matches the restriction. If the function is a type guard, such as `(message, context) => message is Message`, the handler message type is narrowed to the guarded type.
 
 2. **options**: `WebSocketMessageHandlerStaticRestrictionOptions | undefined`
 
@@ -135,13 +142,13 @@ await handler.with((message) => matchesMessage);
 // Matches any message with type 'message',
 // such as { type: 'message', data: { text: 'hello' } }
 interceptor
-  .message('/')
+  .message()
   .with({ type: 'message' })
   .respond({ type: 'presence', data: { online: true } });
 
 // Matches only { type: 'message', data: { text: 'hello' } }
 interceptor
-  .message('/')
+  .message()
   .with({ type: 'message', data: { text: 'hello' } }, { exact: true })
   .respond({ type: 'presence', data: { online: true } });
 ```
@@ -154,13 +161,13 @@ interceptor
 // Matches any message with type 'message',
 // such as { type: 'message', data: { text: 'hello' } }
 await interceptor
-  .message('/')
+  .message()
   .with({ type: 'message' })
   .respond({ type: 'presence', data: { online: true } });
 
 // Matches only { type: 'message', data: { text: 'hello' } }
 await interceptor
-  .message('/')
+  .message()
   .with({ type: 'message', data: { text: 'hello' } }, { exact: true })
   .respond({ type: 'presence', data: { online: true } });
 ```
@@ -181,13 +188,14 @@ If the interceptor is local, the restriction is immediately applied to the handl
 
 ## `handler.from()`
 
-Restricts the handler to messages sent by a specific connected client.
+Restricts the handler to messages sent by a specific connected client, or by clients whose connection meets a static restriction. If multiple sender restrictions are declared with multiple calls to `handler.from()`, all of them must be met, creating an AND condition. To match messages from several clients, declare one handler per client.
 
 <Tabs groupId="zimic-websocket-interceptor-type">
   <TabItem value="local" label="Local interceptor">
 
 ```ts
-handler.from(sender);
+handler.from(client);
+handler.from({ searchParams, protocols, exact });
 ```
 
   </TabItem>
@@ -195,7 +203,8 @@ handler.from(sender);
   <TabItem value="remote" label="Remote interceptor">
 
 ```ts
-await handler.from(sender);
+await handler.from(client);
+await handler.from({ searchParams, protocols, exact });
 ```
 
   </TabItem>
@@ -203,13 +212,41 @@ await handler.from(sender);
 
 **Arguments**:
 
-1. **sender**: `WebSocketInterceptorClient<Schema>`
+1. **sender**: `WebSocketMessageHandlerSenderRestriction<Schema, Path>`
 
-   The connected client that must send the message for this handler to match.
+   The sender restriction, declared as one of the following:
+   - A connected client, as a `WebSocketInterceptorClient<Schema>`. Only messages sent by this client match.
+   - A static restriction of the sender's connection, with the same fields and matching rules as the static restriction of [`handler.with()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlerwith) of connection handlers. The fields are `searchParams`, `protocols`, `exact`, and, in interceptors of a [`SocketIOSchema`](/docs/zimic-interceptor/guides/ws/9-socket-io.mdx#connections-and-clients), `auth`. Messages match if their sender connected with a handshake that meets every declared field.
+
+<Tabs groupId="zimic-websocket-interceptor-type">
+  <TabItem value="local" label="Local interceptor">
+
+```ts
+// Matches only messages from clients connected with ?room=general
+interceptor
+  .message()
+  .from({ searchParams: { room: 'general' } })
+  .respond({ type: 'presence', data: { online: true } });
+```
+
+  </TabItem>
+
+  <TabItem value="remote" label="Remote interceptor">
+
+```ts
+// Matches only messages from clients connected with ?room=general
+await interceptor
+  .message()
+  .from({ searchParams: { room: 'general' } })
+  .respond({ type: 'presence', data: { online: true } });
+```
+
+  </TabItem>
+</Tabs>
 
 **Returns**: `WebSocketMessageHandler<Schema, Path, RestrictedMessage>`
 
-The same handler, now considering only messages sent by the client.
+The same handler, now considering only messages from the restricted sender.
 
 **Related**:
 

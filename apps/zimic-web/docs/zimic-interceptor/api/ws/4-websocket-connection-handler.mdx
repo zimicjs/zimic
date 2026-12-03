@@ -44,14 +44,14 @@ If you are using a remote interceptor, `await` the handler before opening client
 
 ```ts
 // Instead of awaiting each operation separately:
-const handler = interceptor.connection('/');
+const handler = interceptor.connection();
 await handler.with({ searchParams: { token: 'invalid' } });
 await handler.respond({ action: 'reject' });
 await handler.times(1);
 
 // You can await the handler once:
 const handler = await interceptor
-  .connection('/')
+  .connection()
   .with({ searchParams: { token: 'invalid' } })
   .respond({ action: 'reject' })
   .times(1);
@@ -73,9 +73,9 @@ The path declared in [`interceptor.connection(path)`](/docs/zimic-interceptor/ap
 
 ## `handler.with()`
 
-Declares a restriction to intercepted connection matches. `searchParams` and `protocols` are supported to limit which connections will match the handler. If multiple restrictions are declared, either in a single object or with multiple calls to `handler.with()`, all of them must be met, creating an AND condition.
+Declares a restriction to intercepted connection matches. `searchParams`, `protocols`, and, in interceptors of a [`SocketIOSchema`](/docs/zimic-interceptor/guides/ws/9-socket-io.mdx#connections-and-clients), `auth` are supported to limit which connections will match the handler. If multiple restrictions are declared, either in a single object or with multiple calls to `handler.with()`, all of them must be met, creating an AND condition.
 
-By default, restrictions use `exact: false`, meaning that any connection **containing** the declared restrictions will match the handler, regardless of having more search params or subprotocols. If you want to match only connections with the exact values declared, use `exact: true`.
+By default, restrictions use `exact: false`, meaning that any connection **containing** the declared restrictions will match the handler, regardless of having more search params, subprotocols, or `auth` properties. If you want to match only connections with the exact values declared, use `exact: true`.
 
 <Tabs groupId="zimic-websocket-interceptor-type">
   <TabItem value="local" label="Local interceptor">
@@ -110,9 +110,13 @@ await handler.with((request) => matchesRequest);
 
      The subprotocols that the client must request to match the handler. The client must request all of these, in any order. If exact is `true`, the client must request exactly these subprotocols, in the same order, because clients list them in order of preference.
 
+   - **auth**: `Auth | undefined`
+
+     The `auth` payload that the [socket](/docs/zimic-interceptor/guides/ws/9-socket-io.mdx#connections-and-clients) must send to match the handler. `Auth` is the third parameter of `SocketIOSchema`, and its properties may be omitted at any depth. The payload must contain these properties, compared deeply as JSON. If exact is `true`, the payload must be equal to this one. Accepted only in interceptors of a `SocketIOSchema`.
+
    - **exact**: `boolean | undefined` (default: `false`)
 
-     If `true`, the connection must contain **exactly** the search params and subprotocols declared in this restriction. Otherwise, the connection must contain **at least** them.
+     If `true`, the connection must contain **exactly** the search params, subprotocols, and `auth` declared in this restriction. Otherwise, the connection must contain **at least** them.
 
    Restrictions can also be [computed](/docs/zimic-interceptor/guides/ws/5-declarative-assertions.mdx#computed-restrictions), declared as a function to dynamically decide whether the connection matches:
 
@@ -136,6 +140,10 @@ await handler.with((request) => matchesRequest);
 
         The URI-decoded path params of the connection URL, parsed from the path declared in `interceptor.connection(path)`. Empty if the handler declares no path.
 
+      - **auth**: `Auth | undefined`
+
+        The `auth` payload that the [socket](/docs/zimic-interceptor/guides/ws/9-socket-io.mdx#connections-and-clients) sent when connecting to the namespace, or `{}` if the socket sent none. `undefined` in interceptors without the Socket.IO protocol.
+
    **Returns**: `Promise<boolean> | boolean`
 
    A boolean indicating whether the intercepted connection matches the restriction.
@@ -145,16 +153,16 @@ await handler.with((request) => matchesRequest);
 
 ```ts
 // Matches connections requesting the 'chat' subprotocol, such as ['json', 'chat']
-interceptor.connection('/').with({ protocols: ['chat'] });
+interceptor.connection().with({ protocols: ['chat'] });
 
 // Matches only connections requesting exactly ['chat', 'json'], in this order
-interceptor.connection('/').with({
+interceptor.connection().with({
   protocols: ['chat', 'json'],
   exact: true,
 });
 
 // Matches connections requesting more than one subprotocol
-interceptor.connection('/').with((request) => {
+interceptor.connection().with((request) => {
   return request.protocols.length > 1;
 });
 ```
@@ -165,16 +173,16 @@ interceptor.connection('/').with((request) => {
 
 ```ts
 // Matches connections requesting the 'chat' subprotocol, such as ['json', 'chat']
-await interceptor.connection('/').with({ protocols: ['chat'] });
+await interceptor.connection().with({ protocols: ['chat'] });
 
 // Matches only connections requesting exactly ['chat', 'json'], in this order
-await interceptor.connection('/').with({
+await interceptor.connection().with({
   protocols: ['chat', 'json'],
   exact: true,
 });
 
 // Matches connections requesting more than one subprotocol
-await interceptor.connection('/').with((request) => {
+await interceptor.connection().with((request) => {
   return request.protocols.length > 1;
 });
 ```
@@ -268,10 +276,14 @@ await handler.respond((request) => declaration);
 
    The handshake response or a factory to create it.
 
-   If declared as a static object, the declaration has the following property:
+   If declared as a static object, the declaration has the following properties:
    - **action**: `'accept' | 'reject'`
 
      If set to `'accept'`, the connection opens. If set to `'reject'`, the connection is refused before it opens. Both actions are supported by local and remote interceptors.
+
+   - **error**: `{ message: string; data?: unknown } | undefined`
+
+     The error sent to a rejected [socket](/docs/zimic-interceptor/guides/ws/9-socket-io.mdx#connections-and-clients), as with `next(error)` in a Socket.IO server. The socket receives its `message` and `data` in `connect_error`. Accepted only with `action: 'reject'` and in interceptors of a `SocketIOSchema`. If not set, the socket receives the message `'Connection rejected'`.
 
    A declaration can also be a function to dynamically decide how to respond to the connection:
 
@@ -280,7 +292,7 @@ await handler.respond((request) => declaration);
 
       The intercepted [connection request](#handlerwith) to respond to.
 
-   **Returns**: `Promise<WebSocketConnectionHandlerResponseStaticDeclaration> | WebSocketConnectionHandlerResponseStaticDeclaration`
+   **Returns**: `Promise<WebSocketConnectionHandlerResponseStaticDeclaration<Schema, Path>> | WebSocketConnectionHandlerResponseStaticDeclaration<Schema, Path>`
 
 **Returns**: `WebSocketConnectionHandler<Schema, Path>`
 
@@ -293,7 +305,7 @@ If the interceptor is local, the response declaration is immediately applied to 
 
 ```ts
 // Rejects connections without a valid token
-interceptor.connection('/').respond((request) => {
+interceptor.connection().respond((request) => {
   const isValid = request.searchParams.get('token') === 'valid';
   return { action: isValid ? 'accept' : 'reject' };
 });
@@ -305,7 +317,7 @@ interceptor.connection('/').respond((request) => {
 
 ```ts
 // Rejects connections without a valid token
-await interceptor.connection('/').respond((request) => {
+await interceptor.connection().respond((request) => {
   const isValid = request.searchParams.get('token') === 'valid';
   return { action: isValid ? 'accept' : 'reject' };
 });
@@ -499,7 +511,7 @@ The connection attempts that matched this handler, whether accepted or rejected.
 
 **Type**: `readonly WebSocketInterceptorConnectionRequest<Schema, Path>[]`
 
-Each attempt is a [connection request](#handlerwith), with its `url`, `protocols`, `searchParams`, and `pathParams`.
+Each attempt is a [connection request](#handlerwith).
 
 Calling [`handler.clear()`](#handlerclear), [`handler.respond()`](#handlerrespond), or [`handler.effect()`](#handlereffect) empties `handler.connections`.
 

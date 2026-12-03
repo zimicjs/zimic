@@ -3,7 +3,11 @@ import { waitFor } from '@zimic/utils/time';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createInternalWebSocketInterceptor, usingWebSocketInterceptor } from '@tests/utils/interceptors';
-import { usingWebSocketClient, waitForWebSocketClientMessage } from '@tests/utils/webSocket';
+import {
+  sendAndWaitForWebSocketClientMessage,
+  usingWebSocketClient,
+  waitForWebSocketClientMessage,
+} from '@tests/utils/webSocket';
 
 import { WebSocketInterceptorClient } from '../../../interceptor/types/messages';
 import { UnhandledMessageStrategy, WebSocketInterceptorType } from '../../../interceptor/types/options';
@@ -464,6 +468,33 @@ export function declareDefaultWebSocketMessageHandlerTests(
         const clearedResponse = waitForWebSocketClientMessage(client);
         client.send(JSON.stringify({ type: 'create', body: { text: 'hello' } }));
         await expect(clearedResponse).resolves.toBe(JSON.stringify({ type: 'delete', id: '2' }));
+
+        await handler.checkTimes();
+      });
+    });
+  });
+
+  it('should clear sender restrictions after cleared', async () => {
+    await usingWebSocketInterceptor<Schema>({ type, baseURL }, async (interceptor) => {
+      await interceptor.message().respond({ type: 'delete', id: 'fallback' });
+
+      const handler = await interceptor
+        .message()
+        .from({ searchParams: { room: 'general' } })
+        .from({ protocols: ['chat'] })
+        .respond({ type: 'delete', id: '1' })
+        .times(1);
+
+      await usingWebSocketClient<Schema>(baseURL, async (client) => {
+        await expect(
+          sendAndWaitForWebSocketClientMessage(client, JSON.stringify({ type: 'create', body: { text: 'hello' } })),
+        ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'fallback' }));
+
+        await handler.clear().respond({ type: 'delete', id: '2' }).times(1);
+
+        await expect(
+          sendAndWaitForWebSocketClientMessage(client, JSON.stringify({ type: 'create', body: { text: 'hello' } })),
+        ).resolves.toBe(JSON.stringify({ type: 'delete', id: '2' }));
 
         await handler.checkTimes();
       });

@@ -201,7 +201,7 @@ export function declareDefaultWebSocketConnectionHandlerTests(
 
   it.each<{
     response: string;
-    computeResponse: WebSocketConnectionHandlerResponseComputedDeclaration;
+    computeResponse: WebSocketConnectionHandlerResponseComputedDeclaration<Schema>;
     expectedEventTypes: string[];
   }>([
     {
@@ -452,6 +452,9 @@ export function declareDefaultWebSocketConnectionHandlerTests(
       },
     );
   });
+
+  // No WebSocket connection counterpart for "should clear sender restrictions after cleared": a connection attempt has
+  // no sender to restrict.
 
   if (type === 'remote') {
     describe('Promise-like', () => {

@@ -728,7 +728,7 @@ import { WebSocketClient } from '@zimic/ws';
 test('example', async () => {
   // highlight-start
   interceptor
-    .message('/')
+    .message()
     .respond({
       type: 'presence',
       data: { online: true },
@@ -760,7 +760,7 @@ import { WebSocketClient } from '@zimic/ws';
 test('example', async () => {
   // highlight-start
   await interceptor
-    .message('/')
+    .message()
     .respond({
       type: 'presence',
       data: { online: true },

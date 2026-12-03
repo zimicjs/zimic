@@ -8,6 +8,7 @@ import {
   WebSocketInterceptorServer,
 } from '../../interceptor/types/messages';
 import type { LocalWebSocketInterceptor } from '../../interceptor/types/public';
+import type { WebSocketMessageHandlerMessageContext } from '../types/messages';
 import type {
   LocalWebSocketMessageHandler,
   PendingRemoteWebSocketMessageHandler,
@@ -99,6 +100,26 @@ describe('WebSocketMessageHandler > Types', () => {
     function declareHandler(interceptor: LocalWebSocketInterceptor<PathKeyedSchema>) {
       // @ts-expect-error Interceptor server handles cannot restrict client senders.
       interceptor.message().from(interceptor.server);
+    }
+
+    expectTypeOf(declareHandler).toBeFunction();
+  });
+
+  it('should not accept a saved connection request as a sender restriction', () => {
+    function declareHandler(interceptor: LocalWebSocketInterceptor<PathKeyedSchema>) {
+      const connectionRequest = interceptor.connection('/rooms/:roomId').connections[0];
+
+      // @ts-expect-error Connection requests are not clients, so they would match as static restrictions.
+      interceptor.message('/rooms/:roomId').from(connectionRequest);
+    }
+
+    expectTypeOf(declareHandler).toBeFunction();
+  });
+
+  it('should not accept auth sender restrictions on paths that declare none', () => {
+    function declareHandler(interceptor: LocalWebSocketInterceptor<PathKeyedSchema>) {
+      // @ts-expect-error The path declares no auth.
+      interceptor.message('/rooms/:roomId').from({ auth: { token: 'value' } });
     }
 
     expectTypeOf(declareHandler).toBeFunction();
@@ -312,6 +333,28 @@ describe('WebSocketMessageHandler > Types', () => {
     }
 
     expectTypeOf(declareBooleanRestriction).toBeFunction();
+  });
+
+  it('should narrow message schemas through type-guard restrictions that receive the message context', () => {
+    function declareContextTypeGuardRestriction(
+      handler: LocalWebSocketMessageHandler<Schema>,
+      restrictedSender: WebSocketInterceptorClient<Schema>,
+    ) {
+      handler
+        .with((message, context): message is CreateMessage => {
+          expectTypeOf(context).toEqualTypeOf<WebSocketMessageHandlerMessageContext<Schema>>();
+          return context.sender === restrictedSender && message.type === 'create';
+        })
+        .effect((message) => {
+          expectTypeOf(message).toEqualTypeOf<CreateMessage>();
+        })
+        .respond((message) => {
+          expectTypeOf(message).toEqualTypeOf<CreateMessage>();
+          return { type: 'delete', id: message.body.text };
+        });
+    }
+
+    expectTypeOf(declareContextTypeGuardRestriction).toBeFunction();
   });
 
   it('should receive binary schema members as ArrayBuffer', () => {

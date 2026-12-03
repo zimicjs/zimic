@@ -120,6 +120,23 @@ export function declareNamespacesSocketIOProtocolTests(options: SharedSocketIOPr
       );
     });
 
+    it('should expose the auth of each namespace on its own client', async () => {
+      const rootAuth = { token: 'root' };
+      const adminAuth = { token: 'admin' };
+
+      await usingNamespaceInterceptors({}, async (rootInterceptor, adminInterceptor) => {
+        await usingSocketManager(baseURL, { transports }, async (manager) => {
+          await Promise.all([
+            waitForSocketConnection(manager.socket('/', { auth: rootAuth })),
+            waitForSocketConnection(manager.socket('/admin', { auth: adminAuth })),
+          ]);
+
+          expect(rootInterceptor.clients[0].auth).toEqual(rootAuth);
+          expect(adminInterceptor.clients[0].auth).toEqual(adminAuth);
+        });
+      });
+    });
+
     it('should open one Engine.IO connection for the namespaces of a manager', async () => {
       await usingNamespaceInterceptors({}, async () => {
         await usingSocketManager(baseURL, { transports }, async (manager) => {
@@ -356,6 +373,29 @@ export function declareNamespacesSocketIOProtocolTests(options: SharedSocketIOPr
 
           expect(adminInterceptor.clients).toHaveLength(0);
           expect(rootSocket.connected).toBe(true);
+        });
+      });
+    });
+
+    it('should accept new connections to a namespace after a rejection', async () => {
+      await usingNamespaceInterceptors({}, async (_rootInterceptor, adminInterceptor) => {
+        await adminInterceptor.connection().respond({ action: 'reject' }).times(1);
+
+        await usingSocketManager(baseURL, { transports }, async (manager) => {
+          // The connected root socket keeps the Engine.IO session open, so the admin socket reconnects in it.
+          const rootSocket = manager.socket('/');
+          await waitForSocketConnection(rootSocket);
+
+          const adminSocket = manager.socket('/admin');
+          await expect(waitForSocketConnection(adminSocket)).rejects.toThrow('Connection rejected');
+
+          // The handler matches only once, so the new connection falls through and is accepted.
+          adminSocket.disconnect();
+          adminSocket.connect();
+          await waitForSocketConnection(adminSocket);
+
+          expect(adminSocket.connected).toBe(true);
+          expect(adminInterceptor.clients).toHaveLength(1);
         });
       });
     });

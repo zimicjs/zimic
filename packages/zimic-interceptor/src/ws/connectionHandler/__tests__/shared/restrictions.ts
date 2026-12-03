@@ -297,6 +297,27 @@ export function declareRestrictionWebSocketConnectionHandlerTests(
     });
   });
 
+  // No WebSocket connection counterpart for "should match only messages from a restricted sender if contains a static
+  // search params restriction and exact $exact": a connection attempt has no sender, and its own search params are
+  // restricted by `handler.with()`.
+
+  // No WebSocket connection counterpart for "should match only messages from a restricted sender if contains a static
+  // protocol restriction and exact $exact": a connection attempt has no sender, and its own protocols are restricted
+  // by `handler.with()`.
+
+  // No WebSocket connection counterpart for "should match only messages from a restricted sender if contains a client
+  // and a static sender restriction": a connection attempt has no sender to restrict.
+
+  // No WebSocket connection counterpart for "should not match messages from any sender if contains restrictions of
+  // different clients": a connection attempt has no sender to restrict.
+
+  // No WebSocket connection counterpart for "should match only messages from a restricted sender if contains multiple
+  // static sender restrictions and exact $exact": a connection attempt has no sender, and its own search params and
+  // protocols are restricted by `handler.with()`.
+
+  // No WebSocket connection counterpart for "should match only messages from a restricted sender if contains a computed
+  // restriction": a connection attempt has no connected client yet.
+
   it.each([{ exact: true }])(
     'should match only specific connections if contains a declared response, a static restriction of search params and protocols, and exact $exact',
     async ({ exact }) => {

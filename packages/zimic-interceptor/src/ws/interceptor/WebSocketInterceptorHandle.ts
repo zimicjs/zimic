@@ -7,6 +7,7 @@ import type {
   WebSocketInterceptorServer,
   WebSocketInterceptorServerSendOptions,
 } from './types/messages';
+import type { WebSocketInterceptorProtocolClientAuth } from './types/protocol';
 
 export interface InternalWebSocketInterceptorClient<
   Schema extends WebSocketSchema = WebSocketSchema,
@@ -46,7 +47,7 @@ type SendWebSocketInterceptorClientMessage = (
 ) => void;
 
 // Workers create clients for connections of any path and interceptor, so a client is schema-erased when created.
-class WebSocketInterceptorClientImplementation implements InternalWebSocketInterceptorClient {
+export class WebSocketInterceptorClientImplementation implements InternalWebSocketInterceptorClient {
   #sendMessage: SendWebSocketInterceptorClientMessage;
   #closeConnection: WebSocketInterceptorClientCloser;
 
@@ -56,6 +57,9 @@ class WebSocketInterceptorClientImplementation implements InternalWebSocketInter
   constructor(
     public url: string,
     public protocols: readonly string[],
+    // Only protocols such as Socket.IO authenticate clients, so clients of plain WebSocket connections have an undefined
+    // `auth`, as their public type declares.
+    public auth: WebSocketInterceptorProtocolClientAuth | undefined,
     sendMessage: SendWebSocketInterceptorClientMessage,
     closeConnection: WebSocketInterceptorClientCloser,
   ) {
@@ -92,10 +96,17 @@ class WebSocketInterceptorClientImplementation implements InternalWebSocketInter
 export function createWebSocketInterceptorClient(options: {
   url: string;
   protocols: readonly string[];
+  auth?: WebSocketInterceptorProtocolClientAuth;
   send: SendWebSocketInterceptorClientMessage;
   close: WebSocketInterceptorClientCloser;
 }): InternalWebSocketInterceptorClient {
-  return new WebSocketInterceptorClientImplementation(options.url, options.protocols, options.send, options.close);
+  return new WebSocketInterceptorClientImplementation(
+    options.url,
+    options.protocols,
+    options.auth,
+    options.send,
+    options.close,
+  );
 }
 
 export interface InternalWebSocketInterceptorServer<

@@ -1,12 +1,14 @@
 import { HttpSearchParams, HttpSearchParamsSchema } from '@zimic/utils/http';
-import { IfNever, PossiblePromise } from '@zimic/utils/types';
+import { DeepPartial, IfNever, PossiblePromise } from '@zimic/utils/types';
 import { WebSocketSchema } from '@zimic/ws';
 
 import {
+  WebSocketInterceptorConnectionAuth,
   WebSocketInterceptorConnectionProtocol,
   WebSocketInterceptorConnectionRequest,
   WebSocketInterceptorConnectionSearchParamsSchema,
 } from '@/ws/interceptor/types/messages';
+import { WebSocketInterceptorProtocolClientAuth } from '@/ws/interceptor/types/protocol';
 
 type PartialHttpSearchParamsOrSchema<Schema extends HttpSearchParamsSchema.Loose> = IfNever<
   Schema,
@@ -26,7 +28,24 @@ export interface WebSocketConnectionHandlerStaticRestriction<
   protocols?: readonly WebSocketInterceptorConnectionProtocol<Schema, Path>[];
 
   /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerwith `handler.with()` API reference} */
+  auth?: DeepPartial<WebSocketInterceptorConnectionAuth<Schema, Path>>;
+
+  /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerwith `handler.with()` API reference} */
   exact?: boolean;
+
+  /**
+   * Not a restriction field. Present so that connection requests and clients are not accepted as static restrictions.
+   *
+   * @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerwith `handler.with()` API reference}
+   */
+  url?: never;
+
+  /**
+   * Not a restriction field. Present so that connection requests are not accepted as static restrictions.
+   *
+   * @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerwith `handler.with()` API reference}
+   */
+  pathParams?: never;
 }
 
 /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerwith `handler.with()` API reference} */
@@ -43,15 +62,26 @@ export type WebSocketConnectionHandlerRestriction<
   | WebSocketConnectionHandlerStaticRestriction<Schema, Path>
   | WebSocketConnectionHandlerComputedRestriction<Schema, Path>;
 
+/** The handshake of a connection. */
+export interface WebSocketConnectionHandshake {
+  searchParams: HttpSearchParams;
+  protocols: readonly string[];
+  auth?: WebSocketInterceptorProtocolClientAuth;
+}
+
 export interface WebSocketConnectionHandlerRestrictionDiff<Value> {
   expected: Value;
   received: Value;
 }
 
-export interface WebSocketConnectionHandlerRestrictionDiffs {
-  computed?: WebSocketConnectionHandlerRestrictionDiff<boolean>;
+export interface WebSocketConnectionHandlerStaticRestrictionDiffs {
   searchParams?: WebSocketConnectionHandlerRestrictionDiff<HttpSearchParams>;
   protocols?: WebSocketConnectionHandlerRestrictionDiff<readonly string[]>;
+  auth?: WebSocketConnectionHandlerRestrictionDiff<WebSocketInterceptorProtocolClientAuth | undefined>;
+}
+
+export interface WebSocketConnectionHandlerRestrictionDiffs extends WebSocketConnectionHandlerStaticRestrictionDiffs {
+  computed?: WebSocketConnectionHandlerRestrictionDiff<boolean>;
 }
 
 export type WebSocketConnectionHandlerRestrictionMatch =

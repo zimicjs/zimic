@@ -573,6 +573,9 @@ export function declareDefaultHttpRequestHandlerTests(
     expect(await handler.matchesRequest(parsedRequest)).toEqual<HttpRequestHandlerRequestMatch>({ success: true });
   });
 
+  // No HTTP counterpart for "should clear sender restrictions after cleared": an HTTP request is not sent through a
+  // connected client.
+
   if (Handler === RemoteHttpRequestHandler) {
     describe('Promise-like', () => {
       it('should be then-able', async () => {

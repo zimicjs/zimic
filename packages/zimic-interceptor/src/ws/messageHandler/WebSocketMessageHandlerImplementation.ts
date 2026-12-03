@@ -5,6 +5,7 @@ import { WebSocketMessageSchema, WebSocketSchema } from '@zimic/ws';
 
 import { random } from '@/utils/numbers';
 
+import { matchesWebSocketConnectionHandlerStaticRestriction } from '../connectionHandler/staticRestrictions';
 import WebSocketTimesCheckError from '../errors/WebSocketTimesCheckError';
 import WebSocketTimesDeclarationPointer from '../errors/WebSocketTimesDeclarationPointer';
 import { WebSocketInterceptorMessageData, WebSocketInterceptorClient } from '../interceptor/types/messages';
@@ -12,6 +13,7 @@ import { WebSocketInterceptorPathMessage } from '../interceptor/types/schema';
 import {
   InternalWebSocketInterceptorClient,
   InternalWebSocketInterceptorServer,
+  WebSocketInterceptorClientImplementation,
 } from '../interceptor/WebSocketInterceptorHandle';
 import { AnyWebSocketInterceptorImplementation } from '../interceptor/WebSocketInterceptorImplementation';
 import {
@@ -33,6 +35,7 @@ import {
   WebSocketMessageHandlerRestriction,
   WebSocketMessageHandlerRestrictionDiffs,
   WebSocketMessageHandlerRestrictionMatch,
+  WebSocketMessageHandlerSenderRestriction,
   WebSocketMessageHandlerStaticRestriction,
   WebSocketMessageHandlerStaticRestrictionOptions,
 } from './types/restrictions';
@@ -68,11 +71,11 @@ class WebSocketMessageHandlerImplementation<
   >,
 > {
   private restrictions: {
-    restriction: WebSocketMessageHandlerRestriction<RestrictedMessage>;
+    restriction: WebSocketMessageHandlerRestriction<Schema, Path, RestrictedMessage>;
     options: WebSocketMessageHandlerStaticRestrictionOptions;
   }[] = [];
 
-  private restrictedSender?: WebSocketInterceptorClient<Schema>;
+  private senderRestrictions: WebSocketMessageHandlerSenderRestriction<Schema, Path>[] = [];
 
   private limits = {
     numberOfMessages: DEFAULT_NUMBER_OF_MESSAGE_LIMITS,
@@ -110,14 +113,14 @@ class WebSocketMessageHandlerImplementation<
     this.savedMessageIndex = createWebSocketInterceptorMessageHandlerIndex<Schema, Path, RestrictedMessage>();
   }
 
-  from(sender: WebSocketInterceptorClient<Schema>) {
-    this.restrictedSender = sender;
+  from(sender: WebSocketMessageHandlerSenderRestriction<Schema, Path>) {
+    this.senderRestrictions.push(sender);
     this.isCleared = false;
     return this;
   }
 
   with(
-    restriction: WebSocketMessageHandlerRestriction<RestrictedMessage>,
+    restriction: WebSocketMessageHandlerRestriction<Schema, Path, RestrictedMessage>,
     options: WebSocketMessageHandlerStaticRestrictionOptions = {},
   ) {
     this.restrictions.push({ restriction, options });
@@ -195,7 +198,7 @@ class WebSocketMessageHandlerImplementation<
         numberOfMatches: this.numberOfMatchedMessages,
         declarationPointer: this.timesPointer,
         unmatchedGroups: this.unmatchedMessageGroups,
-        hasRestrictions: this.restrictions.length > 0 || this.restrictedSender !== undefined,
+        hasRestrictions: this.hasRestrictions(),
         messageSaving: this.interceptor.messageSaving,
       });
     }
@@ -210,7 +213,7 @@ class WebSocketMessageHandlerImplementation<
     this.isCleared = true;
 
     this.restrictions.length = 0;
-    this.restrictedSender = undefined;
+    this.senderRestrictions.length = 0;
 
     this.limits = {
       numberOfMessages: DEFAULT_NUMBER_OF_MESSAGE_LIMITS,
@@ -225,6 +228,10 @@ class WebSocketMessageHandlerImplementation<
     this.applyEffect = undefined;
 
     return this;
+  }
+
+  private hasRestrictions() {
+    return this.restrictions.length > 0 || this.senderRestrictions.length > 0;
   }
 
   private resetMatchedMessages() {
@@ -277,16 +284,17 @@ class WebSocketMessageHandlerImplementation<
     message: WebSocketInterceptorMessageData<WebSocketInterceptorPathMessage<Schema, Path>>,
     context: WebSocketMessageHandlerApplyContext<Schema, Path>,
   ): Promise<WebSocketMessageHandlerRestrictionMatch<WebSocketInterceptorPathMessage<Schema, Path>>> {
-    if (this.restrictedSender && context.sender !== this.restrictedSender) {
-      return {
-        success: false,
-        diff: { sender: { expected: true, received: false } },
-      };
+    for (const senderRestriction of this.senderRestrictions) {
+      const senderMatch = this.matchesSenderRestriction(context.sender, senderRestriction);
+
+      if (!senderMatch.success) {
+        return senderMatch;
+      }
     }
 
     for (const { restriction, options } of this.restrictions) {
       if (this.isComputedMessageRestriction(restriction)) {
-        const matchesComputedRestriction = await restriction(this.assumeMessageMatchesRestrictions(message));
+        const matchesComputedRestriction = await restriction(this.assumeMessageMatchesRestrictions(message), context);
 
         if (!matchesComputedRestriction) {
           return {
@@ -310,9 +318,31 @@ class WebSocketMessageHandlerImplementation<
     return { success: true };
   }
 
+  private matchesSenderRestriction(
+    sender: InternalWebSocketInterceptorClient<Schema, Path>,
+    restriction: WebSocketMessageHandlerSenderRestriction<Schema, Path>,
+  ): WebSocketMessageHandlerRestrictionMatch<WebSocketInterceptorPathMessage<Schema, Path>> {
+    if (this.isClientSenderRestriction(restriction)) {
+      return sender === restriction ? { success: true } : { success: false, diff: { sender: { type: 'client' } } };
+    }
+
+    const staticRestrictionMatch = matchesWebSocketConnectionHandlerStaticRestriction(sender, restriction);
+
+    return staticRestrictionMatch.success
+      ? { success: true }
+      : { success: false, diff: { sender: { type: 'static', diff: staticRestrictionMatch.diff } } };
+  }
+
+  // User code may bypass the types, so only the class reliably tells clients apart from static restrictions.
+  private isClientSenderRestriction(
+    restriction: WebSocketMessageHandlerSenderRestriction<Schema, Path>,
+  ): restriction is WebSocketInterceptorClient<Schema> {
+    return restriction instanceof WebSocketInterceptorClientImplementation;
+  }
+
   private isComputedMessageRestriction(
-    restriction: WebSocketMessageHandlerRestriction<RestrictedMessage>,
-  ): restriction is WebSocketMessageHandlerComputedRestriction<RestrictedMessage> {
+    restriction: WebSocketMessageHandlerRestriction<Schema, Path, RestrictedMessage>,
+  ): restriction is WebSocketMessageHandlerComputedRestriction<Schema, Path, RestrictedMessage> {
     return typeof restriction === 'function';
   }
 
@@ -367,9 +397,7 @@ class WebSocketMessageHandlerImplementation<
     options: { diff: WebSocketMessageHandlerRestrictionDiffs<WebSocketInterceptorPathMessage<Schema, Path>> },
   ) {
     const shouldSaveUnmatchedMessages =
-      this.interceptor.messageSaving.enabled &&
-      (this.restrictions.length > 0 || this.restrictedSender !== undefined) &&
-      this.timesPointer !== undefined;
+      this.interceptor.messageSaving.enabled && this.hasRestrictions() && this.timesPointer !== undefined;
 
     if (shouldSaveUnmatchedMessages) {
       this.unmatchedMessageGroups.push({ message, diff: options.diff });

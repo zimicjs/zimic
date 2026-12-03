@@ -155,7 +155,7 @@ Use [`interceptor.message()`](/docs/zimic-interceptor/api/ws/2-websocket-interce
 test('example', async () => {
   // highlight-start
   await interceptor
-    .message('/')
+    .message()
     .with({ type: 'message' })
     .respond((message) => ({
       type: 'presence',
