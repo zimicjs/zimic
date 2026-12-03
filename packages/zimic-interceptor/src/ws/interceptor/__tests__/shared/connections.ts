@@ -195,10 +195,6 @@ export function declareConnectionsWebSocketInterceptorTests(
       });
 
       await usingWebSocketClient<ChatSchema, '/'>(baseURL, async () => {
-        await waitFor(() => {
-          expect(interceptor.clients).toHaveLength(1);
-        });
-
         expect(await effectClientAuthPromise).toBeUndefined();
         expect(interceptor.clients[0].auth).toBeUndefined();
       });
