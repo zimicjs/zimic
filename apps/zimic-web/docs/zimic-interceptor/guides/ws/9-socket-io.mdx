@@ -313,13 +313,33 @@ As `socket.handshake.auth` in a Socket.IO server, the `auth` option of the socke
 
 ```ts
 type Schema = SocketIOSchema<ServerToClientEvents, ClientToServerEvents, { token: string }>;
+```
 
+<Tabs groupId="zimic-websocket-interceptor-type">
+  <TabItem value="local" label="Local interceptor">
+
+```ts
 // Connected with io(url, { auth: { token: 'abc' } })
 interceptor.connection().effect((client, request) => {
   console.log(client.auth.token); // 'abc'
   console.log(request.auth.token); // 'abc'
 });
 ```
+
+  </TabItem>
+
+  <TabItem value="remote" label="Remote interceptor">
+
+```ts
+// Connected with io(url, { auth: { token: 'abc' } })
+await interceptor.connection().effect((client, request) => {
+  console.log(client.auth.token); // 'abc'
+  console.log(request.auth.token); // 'abc'
+});
+```
+
+  </TabItem>
+</Tabs>
 
 To match sockets by their `auth`, declare it in a static [`handler.with()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlerwith) restriction. As with request bodies in HTTP handlers, a socket matches if its `auth` contains the declared values, or only if it is equal to them with `exact: true`.
 
