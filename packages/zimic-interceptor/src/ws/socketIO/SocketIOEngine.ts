@@ -308,8 +308,9 @@ class SocketIOEngine {
     }
 
     if (packet.type === PacketType.CONNECT) {
-      // Parsers reject `CONNECT` packets whose data is neither an object nor absent. As `socket.handshake.auth` in
-      // Socket.IO servers, the auth of clients that send none is an empty object.
+      // The default parser rejects `CONNECT` data that is neither an object nor absent. Data from custom parsers passes
+      // through unchecked, as `socket.handshake.auth` does in a Socket.IO server, and clients that send none get an
+      // empty object.
       const auth = (packet.data as WebSocketInterceptorProtocolClientAuth | undefined) ?? {};
       this.receiveNamespaceConnect(protocol, session, auth);
       return;
