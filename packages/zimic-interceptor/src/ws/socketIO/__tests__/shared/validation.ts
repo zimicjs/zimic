@@ -417,7 +417,7 @@ export function declareValidationSocketIOProtocolTests(options: SharedSocketIOPr
         { errorDescription: 'message that is not a string', error: { message: 1 } },
         { errorDescription: 'data that cannot be encoded', error: { message: 'Token has expired', data: 1n } },
       ])(
-        'should fail with connect_error of the default error the sockets whose connection handler rejects them with an error with $errorDescription',
+        "should fail with connect_error 'Connection rejected' the sockets whose connection handler rejects them with an error with $errorDescription",
         async ({ error }) => {
           await usingIgnoredConsole(['error'], async () => {
             await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
@@ -433,7 +433,7 @@ export function declareValidationSocketIOProtocolTests(options: SharedSocketIOPr
         },
       );
 
-      it('should keep other namespaces connecting after a rejection with an invalid error', async () => {
+      it('should fail with connect_error only the namespace whose connection handler rejects it with an invalid error', async () => {
         await usingIgnoredConsole(['error'], async (console) => {
           await usingSocketIONamespaceInterceptors(
             { type, baseURL, polling },
@@ -445,6 +445,8 @@ export function declareValidationSocketIOProtocolTests(options: SharedSocketIOPr
               await usingSocketManager(baseURL, { transports }, async (manager) => {
                 const adminSocket = manager.socket('/admin');
 
+                // The root socket opens only after the invalid rejection is handled, so its connection proves the
+                // rejection left the shared Engine.IO connection usable by other namespaces.
                 await waitFor(() => {
                   expect(console.error).toHaveBeenCalledWith(
                     color.cyan('[@zimic/interceptor]'),
