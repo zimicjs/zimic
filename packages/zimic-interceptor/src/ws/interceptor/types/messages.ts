@@ -82,7 +82,7 @@ export type WebSocketInterceptorConnectionProtocol<
   Path extends string,
 > = WebSocketConnectionProtocolSchema<Schema[DeclaredWebSocketInterceptorPath<Schema, Path>]>;
 
-type DeclaredWebSocketPathConnectionMember<
+type WebSocketPathSchemaConnectionMember<
   PathSchema extends WebSocketPathSchema,
   Key extends 'auth' | 'error',
 > = PathSchema extends { connection: Record<Key, infer Member> } ? Member : undefined;
@@ -92,23 +92,27 @@ type IsErasedWebSocketSchema<Schema extends WebSocketSchema> =
   string extends WebSocketSchemaPath.Literal<Schema> ? true : false;
 
 /** A connection member declared for a handler path. `undefined` if the path declares none. */
-type WebSocketPathConnectionMember<Schema extends WebSocketSchema, Path extends string, Key extends 'auth' | 'error'> =
+type WebSocketInterceptorConnectionMember<
+  Schema extends WebSocketSchema,
+  Path extends string,
+  Key extends 'auth' | 'error',
+> =
   // Erased schemas resolve to `unknown`, so that they accept the members of any schema.
   IsErasedWebSocketSchema<Schema> extends true
     ? unknown
-    : DeclaredWebSocketPathConnectionMember<Schema[DeclaredWebSocketInterceptorPath<Schema, Path>], Key>;
+    : WebSocketPathSchemaConnectionMember<Schema[DeclaredWebSocketInterceptorPath<Schema, Path>], Key>;
 
 /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor-client#clientauth `client.auth` API reference} */
 export type WebSocketInterceptorConnectionAuth<
   Schema extends WebSocketSchema,
   Path extends string,
-> = WebSocketPathConnectionMember<Schema, Path, 'auth'>;
+> = WebSocketInterceptorConnectionMember<Schema, Path, 'auth'>;
 
 /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerrespond `handler.respond()` API reference} */
 export type WebSocketInterceptorConnectionError<
   Schema extends WebSocketSchema,
   Path extends string,
-> = WebSocketPathConnectionMember<Schema, Path, 'error'>;
+> = WebSocketInterceptorConnectionMember<Schema, Path, 'error'>;
 
 /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-connection-handler#handlerwith `handler.with()` API reference} */
 export interface WebSocketInterceptorConnectionRequest<
