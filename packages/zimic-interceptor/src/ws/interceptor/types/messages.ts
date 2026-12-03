@@ -87,9 +87,9 @@ type WebSocketPathSchemaConnectionMember<
   Key extends 'auth' | 'error',
 > = PathSchema extends { connection: Record<Key, infer Member> } ? Member : undefined;
 
-/** Whether a schema is erased, such as `any` or the default `WebSocketSchema`, so its paths are any string. */
-type IsErasedWebSocketSchema<Schema extends WebSocketSchema> =
-  string extends WebSocketSchemaPath.Literal<Schema> ? true : false;
+/** Whether a schema declares its paths as literals, unlike `any` or the default `WebSocketSchema`. */
+type HasDeclaredWebSocketPaths<Schema extends WebSocketSchema> =
+  string extends WebSocketSchemaPath.Literal<Schema> ? false : true;
 
 /** A connection member declared for a handler path. `undefined` if the path declares none. */
 type WebSocketInterceptorConnectionMember<
@@ -97,10 +97,10 @@ type WebSocketInterceptorConnectionMember<
   Path extends string,
   Key extends 'auth' | 'error',
 > =
-  // Erased schemas resolve to `unknown`, so that they accept the members of any schema.
-  IsErasedWebSocketSchema<Schema> extends true
-    ? unknown
-    : WebSocketPathSchemaConnectionMember<Schema[DeclaredWebSocketInterceptorPath<Schema, Path>], Key>;
+  // Schemas without declared paths resolve to `unknown`, so that they accept the members of any schema.
+  HasDeclaredWebSocketPaths<Schema> extends true
+    ? WebSocketPathSchemaConnectionMember<Schema[DeclaredWebSocketInterceptorPath<Schema, Path>], Key>
+    : unknown;
 
 /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor-client#clientauth `client.auth` API reference} */
 export type WebSocketInterceptorConnectionAuth<
