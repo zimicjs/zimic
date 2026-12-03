@@ -63,7 +63,9 @@ function createTimesCheckErrorHeader({
     .join('');
 }
 
-function createStaticConnectionRestrictionDiffParts(diff: WebSocketConnectionHandlerStaticRestrictionDiffs) {
+function createWebSocketConnectionHandlerStaticRestrictionDiffParts(
+  diff: WebSocketConnectionHandlerStaticRestrictionDiffs,
+) {
   const diffParts: string[] = [];
 
   if (diff.searchParams) {
@@ -112,7 +114,7 @@ function createUnmatchedMessageDiffs(unmatchedMessageGroups: UnmatchedWebSocketI
         messageParts.push(`  ${color.green('- client from handler.from()')}`);
         messageParts.push(`  ${color.red('+ another client')}`);
       } else {
-        const staticRestrictionParts = createStaticConnectionRestrictionDiffParts(diff.sender.fields);
+        const staticRestrictionParts = createWebSocketConnectionHandlerStaticRestrictionDiffParts(diff.sender.fields);
         messageParts.push(...staticRestrictionParts.map((part) => `  ${part}`));
       }
     }
@@ -151,7 +153,7 @@ function createUnmatchedConnectionDiffs(unmatchedConnectionGroups: UnmatchedWebS
       connectionParts.push(`  ${color.red(`+ return ${diff.computed.received}`)}`);
     }
 
-    connectionParts.push(...createStaticConnectionRestrictionDiffParts(diff));
+    connectionParts.push(...createWebSocketConnectionHandlerStaticRestrictionDiffParts(diff));
 
     return connectionParts.join('\n     ');
   });
