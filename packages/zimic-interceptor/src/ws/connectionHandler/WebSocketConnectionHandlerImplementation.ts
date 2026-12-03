@@ -293,7 +293,7 @@ class WebSocketConnectionHandlerImplementation<Schema extends WebSocketSchema, P
 
     return {
       action: 'reject',
-      error: 'error' in responseDeclaration ? responseDeclaration.error : undefined,
+      error: responseDeclaration.error,
     };
   }
 
