@@ -795,7 +795,7 @@ describe('Web socket server', () => {
       });
     });
 
-    it('should refuse handshakes as internal errors if upgrade verification throws', async () => {
+    it('should refuse handshakes if upgrade verification throws', async () => {
       server = new WebSocketServer({
         httpServer,
         verifyUpgrade: () => Promise.reject(new Error('Upgrade verification failed.')),
@@ -813,7 +813,7 @@ describe('Web socket server', () => {
         expect(closeEvent.code).toBe(WEB_SOCKET_CLOSE_CODES.ABNORMAL_CLOSURE);
 
         const clientError = await clientErrorPromise;
-        expect(clientError.message).toBe('Unexpected server response: 500');
+        expect(clientError.message).toBe('Unexpected server response: 403');
       });
     });
 
