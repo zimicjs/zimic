@@ -499,46 +499,52 @@ export function declareRestrictionWebSocketMessageHandlerTests(
     },
   );
 
-  it('should match only messages from a restricted sender if contains a client and a static sender restriction', async () => {
-    await usingWebSocketInterceptor<Schema>({ type, baseURL }, async (interceptor) => {
-      await interceptor.message().respond({ type: 'delete', id: 'fallback' });
+  it.each([
+    { restrictedClientRoom: 'general', restrictedClientResponseId: 'restricted' },
+    { restrictedClientRoom: 'random', restrictedClientResponseId: 'fallback' },
+  ])(
+    'should match only messages from a restricted sender if contains a client and a static sender restriction (restricted client room: $restrictedClientRoom)',
+    async ({ restrictedClientRoom, restrictedClientResponseId }) => {
+      await usingWebSocketInterceptor<Schema>({ type, baseURL }, async (interceptor) => {
+        await interceptor.message().respond({ type: 'delete', id: 'fallback' });
 
-      await usingWebSocketClient<Schema>(`${baseURL}?room=general`, async (restrictedClient) => {
-        await waitFor(() => {
-          expect(interceptor.clients).toHaveLength(1);
-        });
-
-        // The other client also meets the static restriction, so only the client restriction excludes it.
-        await usingWebSocketClient<Schema>(`${baseURL}?room=general`, async (otherClient) => {
+        await usingWebSocketClient<Schema>(`${baseURL}?room=${restrictedClientRoom}`, async (restrictedClient) => {
           await waitFor(() => {
-            expect(interceptor.clients).toHaveLength(2);
+            expect(interceptor.clients).toHaveLength(1);
           });
 
-          const [restrictedSender] = interceptor.clients;
+          // The other client also meets the static restriction, so only the client restriction excludes it.
+          await usingWebSocketClient<Schema>(`${baseURL}?room=general`, async (otherClient) => {
+            await waitFor(() => {
+              expect(interceptor.clients).toHaveLength(2);
+            });
 
-          await interceptor
-            .message()
-            .from(restrictedSender)
-            .from({ searchParams: { room: 'general' } })
-            .respond({ type: 'delete', id: 'restricted' });
+            const [restrictedSender] = interceptor.clients;
 
-          await expect(
-            sendAndWaitForWebSocketClientMessage(
-              otherClient,
-              JSON.stringify({ type: 'create', body: { text: 'other' } }),
-            ),
-          ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'fallback' }));
+            await interceptor
+              .message()
+              .from(restrictedSender)
+              .from({ searchParams: { room: 'general' } })
+              .respond({ type: 'delete', id: 'restricted' });
 
-          await expect(
-            sendAndWaitForWebSocketClientMessage(
-              restrictedClient,
-              JSON.stringify({ type: 'create', body: { text: 'restricted' } }),
-            ),
-          ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'restricted' }));
+            await expect(
+              sendAndWaitForWebSocketClientMessage(
+                otherClient,
+                JSON.stringify({ type: 'create', body: { text: 'other' } }),
+              ),
+            ).resolves.toBe(JSON.stringify({ type: 'delete', id: 'fallback' }));
+
+            await expect(
+              sendAndWaitForWebSocketClientMessage(
+                restrictedClient,
+                JSON.stringify({ type: 'create', body: { text: 'restricted' } }),
+              ),
+            ).resolves.toBe(JSON.stringify({ type: 'delete', id: restrictedClientResponseId }));
+          });
         });
       });
-    });
-  });
+    },
+  );
 
   it('should not match messages from any sender if contains restrictions of different clients', async () => {
     await usingWebSocketInterceptor<Schema>({ type, baseURL }, async (interceptor) => {
