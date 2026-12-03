@@ -23,15 +23,15 @@ export interface WebSocketInterceptorProtocolConnectionClaim {
 }
 
 /** A client opened by a protocol and accepted by the interceptor. */
-export interface WebSocketInterceptorProtocolOpenedClient<Message> {
+export interface WebSocketInterceptorProtocolOpenedClient<ClientMessage> {
   /** Delivers a message decoded by the protocol to the message handlers of the interceptor, as sent by this client. */
-  receive: (message: Message) => void;
+  receive: (message: ClientMessage) => void;
 }
 
 /** The payload a client authenticates with. */
 export type WebSocketInterceptorProtocolClientAuth = Record<string, unknown>;
 
-export interface WebSocketInterceptorProtocolClientOptions<Message> {
+export interface WebSocketInterceptorProtocolClientOptions<ServerMessage, ClientMessage> {
   /** Matched by connection handlers and exposed as `client.url`. */
   url: string;
 
@@ -45,7 +45,7 @@ export interface WebSocketInterceptorProtocolClientOptions<Message> {
    * also accept the JSON text of a message, and user code may bypass their types, so the protocol validates each
    * message before sending it.
    */
-  send: (message: Message) => void;
+  send: (message: ServerMessage) => void;
 
   /** Called by `client.close()`. Unlike aborting the signal, it keeps the client in `interceptor.clients`. */
   close: (code?: number, reason?: string) => void;
@@ -54,13 +54,13 @@ export interface WebSocketInterceptorProtocolClientOptions<Message> {
    * Called once the interceptor accepts and lists the client, before connection effects run. The protocol sends
    * handshake replies here, because the promise returned by `openClient` settles only after the effects.
    */
-  onOpen: (client: WebSocketInterceptorProtocolOpenedClient<Message>) => void;
+  onOpen: (client: WebSocketInterceptorProtocolOpenedClient<ClientMessage>) => void;
 }
 
 export type WebSocketInterceptorProtocolOpenClientResult =
   { result: 'accepted' } | { result: 'rejected'; error?: unknown } | { result: 'aborted' };
 
-export interface WebSocketInterceptorProtocolContext<Message> {
+export interface WebSocketInterceptorProtocolContext<ServerMessage, ClientMessage> {
   interceptor: {
     type: WebSocketInterceptorType;
     baseURL: string;
@@ -71,17 +71,17 @@ export interface WebSocketInterceptorProtocolContext<Message> {
    * settles after the connection effects of an accepted client run.
    */
   openClient: (
-    options: WebSocketInterceptorProtocolClientOptions<Message>,
+    options: WebSocketInterceptorProtocolClientOptions<ServerMessage, ClientMessage>,
   ) => Promise<WebSocketInterceptorProtocolOpenClientResult>;
 }
 
 /** @see {@link https://zimic.dev/docs/interceptor/guides/ws/socket-io#enabling-socketio-in-a-websocket-interceptor Enabling Socket.IO in a WebSocket interceptor} */
-export interface WebSocketInterceptorProtocol<Message> {
+export interface WebSocketInterceptorProtocol<ServerMessage, ClientMessage> {
   /**
    * Called when the interceptor starts, before connections reach it. On an error, the protocol undoes the work it
    * started, because the interceptor does not call `stop` after it, and `interceptor.start()` rejects with the error.
    */
-  start: (context: WebSocketInterceptorProtocolContext<Message>) => PossiblePromise<void>;
+  start: (context: WebSocketInterceptorProtocolContext<ServerMessage, ClientMessage>) => PossiblePromise<void>;
 
   /**
    * Called when the interceptor stops, or when a later step of `interceptor.start()` fails after `start` resolved. The
