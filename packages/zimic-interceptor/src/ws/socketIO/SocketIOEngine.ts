@@ -531,10 +531,10 @@ class SocketIOEngine {
     try {
       const packet = createConnectErrorPacket(protocol.namespace, createConnectErrorData(error));
       frames = encodeSocketIOPacket(this.encoder, packet);
-    } catch (connectErrorDataError) {
+    } catch (rejectionPacketError) {
       logger.error(
         'Failed to send the connection rejection error. Sending the default error instead:',
-        connectErrorDataError,
+        rejectionPacketError,
       );
 
       const defaultPacket = createConnectErrorPacket(protocol.namespace, DEFAULT_CONNECT_ERROR_DATA);
