@@ -345,8 +345,6 @@ class WebSocketInterceptorServerRuntime {
       socket.resume();
       this.deliverQueuedUserWebSocketDeliveries(socket, connection);
       socket.close(WEB_SOCKET_CLOSE_CODES.DEFAULT);
-
-      // Some holders may have accepted the connection, so the worker is told to forget the client.
       this.notifyUserWebSocketClose(connection);
       return;
     }
