@@ -1,5 +1,6 @@
 import { createPromiseWithResolvers } from '@zimic/utils/data';
 import { waitFor } from '@zimic/utils/time';
+import type { WebSocketSchema } from '@zimic/ws';
 import color from 'picocolors';
 import { beforeEach, describe, expect, it } from 'vitest';
 
@@ -271,6 +272,61 @@ export function declareConnectionsSocketIOProtocolTests(options: SharedSocketIOP
         );
       },
     );
+
+    it('should match only messages from a restricted sender if contains multiple static sender restrictions', async () => {
+      // `SocketIOSchema` declares no search params, so this schema adds the one the restriction checks.
+      type SearchParamsSchema = WebSocketSchema<{
+        '/': {
+          connection: AnySchema['/']['connection'] & { searchParams: { room?: string } };
+          message: AnySchema['/']['message'];
+        };
+      }>;
+
+      await usingWebSocketInterceptor<SearchParamsSchema>(
+        getSocketIOInterceptorOptions({}, { messageSaving: { enabled: true } }),
+        async (interceptor) => {
+          const fallbackHandler = await interceptor.message();
+          const handler = await interceptor
+            .message()
+            .from({ searchParams: { room: 'general' } })
+            .from({ auth: { token: 'abc' } });
+
+          const socketHandshakes = [
+            { query: { room: 'general' }, auth: { token: 'abc' } },
+            { query: { room: 'general' }, auth: { token: 'xyz' } },
+            { query: { room: 'random' }, auth: { token: 'abc' } },
+          ];
+
+          for (const [index, { query, auth }] of socketHandshakes.entries()) {
+            await usingSocket(baseURL, { transports, query, auth }, async (socket) => {
+              await waitForSocketConnection(socket);
+
+              socket.emit('event', 'data');
+
+              await waitFor(() => {
+                expect(handler.messages.length + fallbackHandler.messages.length).toBe(index + 1);
+              });
+            });
+          }
+
+          expect(
+            handler.messages.map((message) => ({
+              room: message.sender.searchParams.get('room'),
+              auth: message.sender.auth,
+            })),
+          ).toEqual([{ room: 'general', auth: { token: 'abc' } }]);
+          expect(
+            fallbackHandler.messages.map((message) => ({
+              room: message.sender.searchParams.get('room'),
+              auth: message.sender.auth,
+            })),
+          ).toEqual([
+            { room: 'general', auth: { token: 'xyz' } },
+            { room: 'random', auth: { token: 'abc' } },
+          ]);
+        },
+      );
+    });
 
     it('should consider messages unmatched due to static sender auth restrictions in times check errors', async () => {
       await usingWebSocketInterceptor<AnySchema>(
