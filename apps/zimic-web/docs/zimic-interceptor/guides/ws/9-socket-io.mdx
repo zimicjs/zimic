@@ -323,6 +323,9 @@ interceptor.connection().effect((client, request) => {
 
 To match sockets by their `auth`, declare it in a static [`handler.with()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlerwith) restriction. As with request bodies in HTTP handlers, a socket matches if its `auth` contains the declared values, or only if it is equal to them with `exact: true`.
 
+<Tabs groupId="zimic-websocket-interceptor-type">
+  <TabItem value="local" label="Local interceptor">
+
 ```ts
 // Rejects sockets connected with an auth containing { token: 'expired' }
 interceptor
@@ -331,7 +334,25 @@ interceptor
   .respond({ action: 'reject' });
 ```
 
+  </TabItem>
+
+  <TabItem value="remote" label="Remote interceptor">
+
+```ts
+// Rejects sockets connected with an auth containing { token: 'expired' }
+await interceptor
+  .connection()
+  .with({ auth: { token: 'expired' } })
+  .respond({ action: 'reject' });
+```
+
+  </TabItem>
+</Tabs>
+
 To match events by the `auth` of the socket that sent them, declare it in [`handler.from()`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlerfrom) of a message handler, with the same matching rules.
+
+<Tabs groupId="zimic-websocket-interceptor-type">
+  <TabItem value="local" label="Local interceptor">
 
 ```ts
 // Matches only events from sockets connected with an auth containing { token: 'abc' }
@@ -342,7 +363,26 @@ interceptor
   .respond({ type: 'user:created', data: { id: '1' } });
 ```
 
+  </TabItem>
+
+  <TabItem value="remote" label="Remote interceptor">
+
+```ts
+// Matches only events from sockets connected with an auth containing { token: 'abc' }
+await interceptor
+  .message()
+  .from({ auth: { token: 'abc' } })
+  .with({ type: 'user:create' })
+  .respond({ type: 'user:created', data: { id: '1' } });
+```
+
+  </TabItem>
+</Tabs>
+
 A connection handler rejecting a socket fails it with a `connect_error` of message `'Connection rejected'`. To send another error, as `next(error)` does in a Socket.IO server, declare an `error` in [`handler.respond()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlerrespond). The socket receives its `message` and `data` in `connect_error`. Other namespaces on the same connection stay connected.
+
+<Tabs groupId="zimic-websocket-interceptor-type">
+  <TabItem value="local" label="Local interceptor">
 
 ```ts
 interceptor.connection().respond({
@@ -356,6 +396,26 @@ socket.on('connect_error', (error) => {
   console.log(error.data); // { code: 'EXPIRED' }
 });
 ```
+
+  </TabItem>
+
+  <TabItem value="remote" label="Remote interceptor">
+
+```ts
+await interceptor.connection().respond({
+  action: 'reject',
+  error: { message: 'Token has expired', data: { code: 'EXPIRED' } },
+});
+
+// In the client
+socket.on('connect_error', (error) => {
+  console.log(error.message); // 'Token has expired'
+  console.log(error.data); // { code: 'EXPIRED' }
+});
+```
+
+  </TabItem>
+</Tabs>
 
 If the `error` is not an object with a string `message`, or its `data` cannot be encoded by the parser, the interceptor logs the failure and the socket receives the message `'Connection rejected'`.
 
