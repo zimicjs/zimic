@@ -93,11 +93,9 @@ export function declareRoutingSocketIOProtocolTests(options: SharedSocketIOProto
       });
     });
 
-    describe('Without running interceptors', () => {
-      it('should fail with connect_error the WebSocket clients', async () => {
-        await usingSocket(baseURL, { transports: [WebSocketTransport] }, async (socket) => {
-          await expect(waitForSocketConnection(socket)).rejects.toThrow('websocket error');
-        });
+    it('should fail the WebSocket client with connect_error if no interceptors are running', async () => {
+      await usingSocket(baseURL, { transports: [WebSocketTransport] }, async (socket) => {
+        await expect(waitForSocketConnection(socket)).rejects.toThrow('websocket error');
       });
     });
   }
