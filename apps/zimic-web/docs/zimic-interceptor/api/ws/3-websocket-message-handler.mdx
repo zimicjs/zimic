@@ -216,7 +216,7 @@ await handler.from({ searchParams, protocols, exact });
 
    The sender restriction, declared as one of the following:
    - A connected client, as a `WebSocketInterceptorClient<Schema>`. Only messages sent by this client match.
-   - A static restriction of the sender's connection, with the same fields and matching rules as the static restriction of [`connectionHandler.with()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlerwith): `searchParams`, `protocols`, `exact`, and, in [Socket.IO](/docs/zimic-interceptor/guides/ws/9-socket-io.mdx#connections-and-clients) schemas, `auth`. Messages match if their sender connected with a handshake that meets every declared field.
+   - A static restriction of the sender's connection, with the same fields and matching rules as the static restriction of [`handler.with()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlerwith) of connection handlers. The fields are `searchParams`, `protocols`, `exact`, and, in interceptors of a [`SocketIOSchema`](/docs/zimic-interceptor/guides/ws/9-socket-io.mdx#connections-and-clients), `auth`. Messages match if their sender connected with a handshake that meets every declared field.
 
 <Tabs groupId="zimic-websocket-interceptor-type">
   <TabItem value="local" label="Local interceptor">

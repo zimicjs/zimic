@@ -73,7 +73,7 @@ The path declared in [`interceptor.connection(path)`](/docs/zimic-interceptor/ap
 
 ## `handler.with()`
 
-Declares a restriction to intercepted connection matches. `searchParams`, `protocols`, and, in [Socket.IO](/docs/zimic-interceptor/guides/ws/9-socket-io.mdx#connections-and-clients) interceptors, `auth` are supported to limit which connections will match the handler. If multiple restrictions are declared, either in a single object or with multiple calls to `handler.with()`, all of them must be met, creating an AND condition.
+Declares a restriction to intercepted connection matches. `searchParams`, `protocols`, and, in interceptors of a [`SocketIOSchema`](/docs/zimic-interceptor/guides/ws/9-socket-io.mdx#connections-and-clients), `auth` are supported to limit which connections will match the handler. If multiple restrictions are declared, either in a single object or with multiple calls to `handler.with()`, all of them must be met, creating an AND condition.
 
 By default, restrictions use `exact: false`, meaning that any connection **containing** the declared restrictions will match the handler, regardless of having more search params, subprotocols, or `auth` properties. If you want to match only connections with the exact values declared, use `exact: true`.
 
@@ -110,9 +110,9 @@ await handler.with((request) => matchesRequest);
 
      The subprotocols that the client must request to match the handler. The client must request all of these, in any order. If exact is `true`, the client must request exactly these subprotocols, in the same order, because clients list them in order of preference.
 
-   - **auth**: `DeepPartial<Auth> | undefined`
+   - **auth**: `Auth | undefined`
 
-     The `auth` payload that the [Socket.IO](/docs/zimic-interceptor/guides/ws/9-socket-io.mdx#connections-and-clients) client must send to match the handler. The payload must contain these properties, compared deeply as JSON. If exact is `true`, the payload must be equal to this one. Accepted only in interceptors of a `SocketIOSchema`.
+     The `auth` payload that the [socket](/docs/zimic-interceptor/guides/ws/9-socket-io.mdx#connections-and-clients) must send to match the handler. `Auth` is the third parameter of `SocketIOSchema`, and its properties may be omitted at any depth. The payload must contain these properties, compared deeply as JSON. If exact is `true`, the payload must be equal to this one. Accepted only in interceptors of a `SocketIOSchema`.
 
    - **exact**: `boolean | undefined` (default: `false`)
 
@@ -142,7 +142,7 @@ await handler.with((request) => matchesRequest);
 
       - **auth**: `Auth`
 
-        The `auth` payload that the [Socket.IO](/docs/zimic-interceptor/guides/ws/9-socket-io.mdx#connections-and-clients) client sent when connecting to the namespace, or `{}` if it sent none. `undefined` in interceptors without the Socket.IO protocol.
+        The `auth` payload that the [socket](/docs/zimic-interceptor/guides/ws/9-socket-io.mdx#connections-and-clients) sent when connecting to the namespace, or `{}` if the socket sent none. `undefined` in interceptors without the Socket.IO protocol.
 
    **Returns**: `Promise<boolean> | boolean`
 
@@ -283,7 +283,7 @@ await handler.respond((request) => declaration);
 
    - **error**: `{ message: string; data?: unknown } | undefined`
 
-     The error sent to a rejected [Socket.IO](/docs/zimic-interceptor/guides/ws/9-socket-io.mdx#connections-and-clients) socket, which receives it as the `message` and `data` of its `connect_error`, as with `next(error)` in a Socket.IO server. Accepted only with `action: 'reject'` and in schemas that declare it, such as `SocketIOSchema`. If not set, the socket receives the message `'Connection rejected'`.
+     The error sent to a rejected [socket](/docs/zimic-interceptor/guides/ws/9-socket-io.mdx#connections-and-clients), as with `next(error)` in a Socket.IO server. The socket receives its `message` and `data` in `connect_error`. Accepted only with `action: 'reject'` and in interceptors of a `SocketIOSchema`. If not set, the socket receives the message `'Connection rejected'`.
 
    A declaration can also be a function to dynamically decide how to respond to the connection:
 
