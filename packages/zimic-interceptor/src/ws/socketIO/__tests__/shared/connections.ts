@@ -65,40 +65,28 @@ export function declareConnectionsSocketIOProtocolTests(options: SharedSocketIOP
       });
     });
 
-    it('should expose the auth of a socket on its client', async () => {
-      const auth = { token: 'abc' };
-      const effectClientAuthPromise = createPromiseWithResolvers<unknown>();
+    it.each([
+      { sentAuthDescription: 'an auth', sentAuth: { token: 'abc' }, exposedAuth: { token: 'abc' } },
+      { sentAuthDescription: 'no auth', sentAuth: undefined, exposedAuth: {} },
+    ])(
+      'should expose the auth of a socket that sends $sentAuthDescription on its client and connection request',
+      async ({ sentAuth, exposedAuth }) => {
+        const effectAuthsPromise = createPromiseWithResolvers<{ clientAuth: unknown; requestAuth: unknown }>();
 
-      await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
-        await interceptor.connection().effect((client) => {
-          effectClientAuthPromise.resolve(client.auth);
+        await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
+          await interceptor.connection().effect((client, request) => {
+            effectAuthsPromise.resolve({ clientAuth: client.auth, requestAuth: request.auth });
+          });
+
+          await usingSocket(baseURL, { transports, auth: sentAuth }, async (socket) => {
+            await waitForSocketConnection(socket);
+
+            expect(await effectAuthsPromise).toEqual({ clientAuth: exposedAuth, requestAuth: exposedAuth });
+            expect(interceptor.clients[0].auth).toEqual(exposedAuth);
+          });
         });
-
-        await usingSocket(baseURL, { transports, auth }, async (socket) => {
-          await waitForSocketConnection(socket);
-
-          expect(await effectClientAuthPromise).toEqual(auth);
-          expect(interceptor.clients[0].auth).toEqual(auth);
-        });
-      });
-    });
-
-    it('should expose an empty auth for a socket that sends none', async () => {
-      const requestAuthPromise = createPromiseWithResolvers<unknown>();
-
-      await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
-        await interceptor.connection().effect((_client, request) => {
-          requestAuthPromise.resolve(request.auth);
-        });
-
-        await usingSocket(baseURL, { transports }, async (socket) => {
-          await waitForSocketConnection(socket);
-
-          expect(await requestAuthPromise).toEqual({});
-          expect(interceptor.clients[0].auth).toEqual({});
-        });
-      });
-    });
+      },
+    );
 
     it('should save the auth of a socket in the connections of its handler', async () => {
       const auth = { token: 'abc' };
@@ -106,7 +94,7 @@ export function declareConnectionsSocketIOProtocolTests(options: SharedSocketIOP
       await usingWebSocketInterceptor<AnySchema>(
         getSocketIOInterceptorOptions({}, { connectionSaving: { enabled: true } }),
         async (interceptor) => {
-          const handler = await interceptor.connection().times(1);
+          const handler = await interceptor.connection();
 
           await usingSocket(baseURL, { transports, auth }, async (socket) => {
             await waitForSocketConnection(socket);
@@ -117,6 +105,36 @@ export function declareConnectionsSocketIOProtocolTests(options: SharedSocketIOP
         },
       );
     });
+
+    it.each([{ exact: true }])(
+      'should match only specific connections if contains a declared response, a static auth restriction, and exact $exact',
+      async ({ exact }) => {
+        await usingWebSocketInterceptor<AnySchema>(
+          getSocketIOInterceptorOptions({}, { connectionSaving: { enabled: true } }),
+          async (interceptor) => {
+            const handler = await interceptor
+              .connection()
+              .with({ auth: { token: 'abc' }, exact })
+              .respond({ action: 'reject' });
+
+            await usingSocket(baseURL, { transports, auth: { token: 'abc' } }, async (socket) => {
+              await expect(waitForSocketConnection(socket)).rejects.toThrow('Connection rejected');
+            });
+
+            expect(handler.connections).toHaveLength(1);
+            expect(handler.connections[0].auth).toEqual({ token: 'abc' });
+
+            for (const mismatchingAuth of [{ token: 'abc', user: 'u' }, { token: 'xyz' }, {}]) {
+              await usingSocket(baseURL, { transports, auth: mismatchingAuth }, async (socket) => {
+                await waitForSocketConnection(socket);
+              });
+            }
+
+            expect(handler.connections).toHaveLength(1);
+          },
+        );
+      },
+    );
 
     it.each([{ exact: false }, { exact: undefined }])(
       'should match only specific connections if contains a declared response, a static auth restriction, and exact $exact',
@@ -147,36 +165,6 @@ export function declareConnectionsSocketIOProtocolTests(options: SharedSocketIOP
             }
 
             expect(handler.connections).toHaveLength(2);
-          },
-        );
-      },
-    );
-
-    it.each([{ exact: true }])(
-      'should match only specific connections if contains a declared response, a static auth restriction, and exact $exact',
-      async ({ exact }) => {
-        await usingWebSocketInterceptor<AnySchema>(
-          getSocketIOInterceptorOptions({}, { connectionSaving: { enabled: true } }),
-          async (interceptor) => {
-            const handler = await interceptor
-              .connection()
-              .with({ auth: { token: 'abc' }, exact })
-              .respond({ action: 'reject' });
-
-            await usingSocket(baseURL, { transports, auth: { token: 'abc' } }, async (socket) => {
-              await expect(waitForSocketConnection(socket)).rejects.toThrow('Connection rejected');
-            });
-
-            expect(handler.connections).toHaveLength(1);
-            expect(handler.connections[0].auth).toEqual({ token: 'abc' });
-
-            for (const mismatchingAuth of [{ token: 'abc', user: 'u' }, { token: 'xyz' }, {}]) {
-              await usingSocket(baseURL, { transports, auth: mismatchingAuth }, async (socket) => {
-                await waitForSocketConnection(socket);
-              });
-            }
-
-            expect(handler.connections).toHaveLength(1);
           },
         );
       },
@@ -217,38 +205,72 @@ export function declareConnectionsSocketIOProtocolTests(options: SharedSocketIOP
       );
     });
 
-    it('should match only messages from a restricted sender if contains a static auth restriction', async () => {
-      await usingWebSocketInterceptor<AnySchema>(
-        getSocketIOInterceptorOptions({}, { messageSaving: { enabled: true } }),
-        async (interceptor) => {
-          const fallbackHandler = await interceptor.message().with({ type: 'event' });
-          const handler = await interceptor
-            .message()
-            .from({ auth: { token: 'abc' } })
-            .with({ type: 'event' });
+    it.each([{ exact: true }])(
+      'should match only messages from a restricted sender if contains a static auth restriction and exact $exact',
+      async ({ exact }) => {
+        await usingWebSocketInterceptor<AnySchema>(
+          getSocketIOInterceptorOptions({}, { messageSaving: { enabled: true } }),
+          async (interceptor) => {
+            const fallbackHandler = await interceptor.message();
+            const handler = await interceptor.message().from({ auth: { token: 'abc' }, exact });
 
-          const socketAuths = [{ token: 'abc' }, { token: 'abc', user: 'u' }, { token: 'xyz' }, {}];
+            const socketAuths = [{ token: 'abc' }, { token: 'abc', user: 'u' }, { token: 'xyz' }, {}];
 
-          for (const [index, auth] of socketAuths.entries()) {
-            await usingSocket(baseURL, { transports, auth }, async (socket) => {
-              await waitForSocketConnection(socket);
+            for (const [index, auth] of socketAuths.entries()) {
+              await usingSocket(baseURL, { transports, auth }, async (socket) => {
+                await waitForSocketConnection(socket);
 
-              socket.emit('event', 'data');
+                socket.emit('event', 'data');
 
-              await waitFor(() => {
-                expect(handler.messages.length + fallbackHandler.messages.length).toBe(index + 1);
+                await waitFor(() => {
+                  expect(handler.messages.length + fallbackHandler.messages.length).toBe(index + 1);
+                });
               });
-            });
-          }
+            }
 
-          expect(handler.messages.map((message) => message.sender.auth)).toEqual([
-            { token: 'abc' },
-            { token: 'abc', user: 'u' },
-          ]);
-          expect(fallbackHandler.messages.map((message) => message.sender.auth)).toEqual([{ token: 'xyz' }, {}]);
-        },
-      );
-    });
+            expect(handler.messages.map((message) => message.sender.auth)).toEqual([{ token: 'abc' }]);
+            expect(fallbackHandler.messages.map((message) => message.sender.auth)).toEqual([
+              { token: 'abc', user: 'u' },
+              { token: 'xyz' },
+              {},
+            ]);
+          },
+        );
+      },
+    );
+
+    it.each([{ exact: false }, { exact: undefined }])(
+      'should match only messages from a restricted sender if contains a static auth restriction and exact $exact',
+      async ({ exact }) => {
+        await usingWebSocketInterceptor<AnySchema>(
+          getSocketIOInterceptorOptions({}, { messageSaving: { enabled: true } }),
+          async (interceptor) => {
+            const fallbackHandler = await interceptor.message();
+            const handler = await interceptor.message().from({ auth: { token: 'abc' }, exact });
+
+            const socketAuths = [{ token: 'abc' }, { token: 'abc', user: 'u' }, { token: 'xyz' }, {}];
+
+            for (const [index, auth] of socketAuths.entries()) {
+              await usingSocket(baseURL, { transports, auth }, async (socket) => {
+                await waitForSocketConnection(socket);
+
+                socket.emit('event', 'data');
+
+                await waitFor(() => {
+                  expect(handler.messages.length + fallbackHandler.messages.length).toBe(index + 1);
+                });
+              });
+            }
+
+            expect(handler.messages.map((message) => message.sender.auth)).toEqual([
+              { token: 'abc' },
+              { token: 'abc', user: 'u' },
+            ]);
+            expect(fallbackHandler.messages.map((message) => message.sender.auth)).toEqual([{ token: 'xyz' }, {}]);
+          },
+        );
+      },
+    );
 
     it('should consider messages unmatched due to static sender auth restrictions in times check errors', async () => {
       await usingWebSocketInterceptor<AnySchema>(
@@ -289,38 +311,44 @@ export function declareConnectionsSocketIOProtocolTests(options: SharedSocketIOP
       );
     });
 
-    const rejectionError = { message: 'Token has expired', data: { code: 'EXPIRED' } };
+    const rejectionMessage = 'Token has expired';
+    const rejectionData = { code: 'EXPIRED' };
 
     it.each([
-      { declarationKind: 'static', declaration: { action: 'reject' as const, error: rejectionError } },
-      { declarationKind: 'computed', declaration: () => ({ action: 'reject' as const, error: rejectionError }) },
+      {
+        errorDescription: 'with data, static',
+        declaration: { action: 'reject' as const, error: { message: rejectionMessage, data: rejectionData } },
+        expectedData: rejectionData,
+      },
+      {
+        errorDescription: 'with data, computed',
+        declaration: () => ({ action: 'reject' as const, error: { message: rejectionMessage, data: rejectionData } }),
+        expectedData: rejectionData,
+      },
+      {
+        errorDescription: 'without data, static',
+        declaration: { action: 'reject' as const, error: { message: rejectionMessage } },
+        expectedData: undefined,
+      },
+      {
+        errorDescription: 'without data, computed',
+        declaration: () => ({ action: 'reject' as const, error: { message: rejectionMessage } }),
+        expectedData: undefined,
+      },
     ])(
-      'should fail with connect_error of the declared error the sockets whose connection handler rejects them ($declarationKind)',
-      async ({ declaration }) => {
+      'should fail with connect_error of the rejection error message and data the sockets whose connection handler rejects them with an error ($errorDescription)',
+      async ({ declaration, expectedData }) => {
         await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
           await interceptor.connection().respond(declaration);
 
           await usingSocket(baseURL, { transports }, async (socket) => {
             // As in `socket.io-client`, the error of `connect_error` carries the data of the rejection.
-            const expectedConnectError = Object.assign(new Error(rejectionError.message), {
-              data: rejectionError.data,
-            });
+            const expectedConnectError = Object.assign(new Error(rejectionMessage), { data: expectedData });
 
             await expect(waitForSocketConnection(socket)).rejects.toThrow(expectedConnectError);
           });
         });
       },
     );
-
-    it('should fail with connect_error without data the sockets whose connection handler rejects them with an error without data', async () => {
-      await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
-        await interceptor.connection().respond({ action: 'reject', error: { message: 'Token has expired' } });
-
-        await usingSocket(baseURL, { transports }, async (socket) => {
-          const expectedConnectError = Object.assign(new Error('Token has expired'), { data: undefined });
-          await expect(waitForSocketConnection(socket)).rejects.toThrow(expectedConnectError);
-        });
-      });
-    });
   });
 }
