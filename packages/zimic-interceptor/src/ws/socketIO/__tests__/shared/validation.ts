@@ -413,6 +413,7 @@ export function declareValidationSocketIOProtocolTests(options: SharedSocketIOPr
       });
 
       it.each([
+        { errorDescription: 'value that is not an object', error: 'Rejected' },
         { errorDescription: 'message that is not a string', error: { message: 1 } },
         { errorDescription: 'data that cannot be encoded', error: { message: 'Token has expired', data: 1n } },
       ])(
