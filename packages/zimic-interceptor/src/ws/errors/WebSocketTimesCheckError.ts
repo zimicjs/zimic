@@ -114,7 +114,7 @@ function createUnmatchedMessageDiffs(unmatchedMessageGroups: UnmatchedWebSocketI
         messageParts.push(`  ${color.green('- client from handler.from()')}`);
         messageParts.push(`  ${color.red('+ another client')}`);
       } else {
-        const staticRestrictionParts = createWebSocketConnectionHandlerStaticRestrictionDiffParts(diff.sender.fields);
+        const staticRestrictionParts = createWebSocketConnectionHandlerStaticRestrictionDiffParts(diff.sender.diff);
         messageParts.push(...staticRestrictionParts.map((part) => `  ${part}`));
       }
     }

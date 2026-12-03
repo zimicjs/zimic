@@ -330,7 +330,7 @@ class WebSocketMessageHandlerImplementation<
 
     return staticRestrictionMatch.success
       ? { success: true }
-      : { success: false, diff: { sender: { type: 'static', fields: staticRestrictionMatch.diff } } };
+      : { success: false, diff: { sender: { type: 'static', diff: staticRestrictionMatch.diff } } };
   }
 
   // User code may bypass the types, so only the class reliably tells clients apart from static restrictions.

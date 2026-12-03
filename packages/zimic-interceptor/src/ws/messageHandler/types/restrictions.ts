@@ -92,7 +92,7 @@ export interface WebSocketMessageHandlerRestrictionDiff<Value> {
 }
 
 export type WebSocketMessageHandlerSenderRestrictionDiff =
-  { type: 'client' } | { type: 'static'; fields: WebSocketConnectionHandlerStaticRestrictionDiffs };
+  { type: 'client' } | { type: 'static'; diff: WebSocketConnectionHandlerStaticRestrictionDiffs };
 
 export interface WebSocketMessageHandlerRestrictionDiffs<
   Message extends WebSocketMessageSchema = WebSocketMessageSchema,
