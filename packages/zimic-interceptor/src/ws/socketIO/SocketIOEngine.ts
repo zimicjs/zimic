@@ -617,6 +617,9 @@ class SocketIOEngine {
         }
 
         if (frame === UPGRADE_PROBE_PACKET) {
+          // `engine.io-client` pauses polling after a probe reply and does not resume it if the probe then closes, so a
+          // session closed from now on closes the connection on the upgrade packet, once the client switched to it.
+          session.upgradingConnection = undefined;
           connection.send(UPGRADE_PROBE_REPLY_PACKET);
           // Completes the pending poll so the client can pause polling and finish the upgrade.
           pollingTransport.send(NOOP_PACKET);

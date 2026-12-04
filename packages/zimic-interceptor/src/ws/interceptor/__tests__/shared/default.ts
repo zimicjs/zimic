@@ -8,7 +8,11 @@ import InterceptorWebSocketClient from '@/utils/webSocket/WebSocketClient';
 import LocalWebSocketInterceptorWorker from '@/ws/interceptorWorker/LocalWebSocketInterceptorWorker';
 import { createInternalWebSocketInterceptor, usingWebSocketInterceptor } from '@tests/utils/interceptors';
 import { promiseIfRemote } from '@tests/utils/promises';
-import { usingWebSocketClient, waitForWebSocketClientMessage } from '@tests/utils/webSocket';
+import {
+  expectWebSocketConnectionToBeRefused,
+  usingWebSocketClient,
+  waitForWebSocketClientMessage,
+} from '@tests/utils/webSocket';
 
 import NotRunningWebSocketInterceptorError from '../../errors/NotRunningWebSocketInterceptorError';
 import RunningWebSocketInterceptorError from '../../errors/RunningWebSocketInterceptorError';
@@ -41,21 +45,6 @@ export function declareDefaultWebSocketInterceptorTests(options: RuntimeSharedWe
   let baseURL: string;
   let serverURL: URL;
   let interceptorOptions: WebSocketInterceptorOptionsWithoutProtocol;
-
-  async function expectClientToBeRejected() {
-    const client = new WebSocketClient<MessageSchema>(baseURL);
-
-    try {
-      // Depending on the platform, a rejected connection either fails to open or closes right after.
-      await client.open().catch(() => undefined);
-
-      await waitFor(() => {
-        expect(client.readyState).toBe(WebSocketClient.CLOSED);
-      });
-    } finally {
-      await client.close();
-    }
-  }
 
   beforeAll(() => {
     serverURL = new URL(getBaseURL());
@@ -191,7 +180,7 @@ export function declareDefaultWebSocketInterceptorTests(options: RuntimeSharedWe
 
         await interceptor.stop();
 
-        await expectClientToBeRejected();
+        await expectWebSocketConnectionToBeRefused(baseURL);
       }
     });
   });
@@ -627,7 +616,7 @@ export function declareDefaultWebSocketInterceptorTests(options: RuntimeSharedWe
           });
 
           await interceptor.stop();
-          await expectClientToBeRejected();
+          await expectWebSocketConnectionToBeRefused(baseURL);
         });
       });
 
@@ -649,7 +638,7 @@ export function declareDefaultWebSocketInterceptorTests(options: RuntimeSharedWe
           }
 
           expect(interceptor.isRunning).toBe(false);
-          await expectClientToBeRejected();
+          await expectWebSocketConnectionToBeRefused(baseURL);
 
           await interceptor.start();
           expect(interceptor.isRunning).toBe(true);

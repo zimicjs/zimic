@@ -29,7 +29,6 @@ export type WebSocketServerUpgradeVerifier = (request: IncomingMessage) => Promi
 // Browsers and `ws` clients fail connections with any status other than 101, so the status only informs clients
 // that read it.
 const REFUSED_UPGRADE_STATUS_CODE = 403;
-const FAILED_UPGRADE_STATUS_CODE = 500;
 
 interface WebSocketServerOptions {
   httpServer: HttpServer;
@@ -82,7 +81,9 @@ class WebSocketServer<Schema extends WebSocketSchema> extends WebSocketHandler<S
               completeVerification(isAccepted, REFUSED_UPGRADE_STATUS_CODE);
             },
             (error: unknown) => {
-              completeVerification(false, FAILED_UPGRADE_STATUS_CODE);
+              // HTTP requests that fail in the server are rejected as unhandled, so clients receive the same refusal as
+              // when verification rejects them.
+              completeVerification(false, REFUSED_UPGRADE_STATUS_CODE);
               webSocketServer.emit('error', error);
             },
           );
