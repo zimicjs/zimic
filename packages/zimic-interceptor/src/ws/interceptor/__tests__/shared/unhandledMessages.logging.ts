@@ -9,6 +9,7 @@ import { usingWebSocketInterceptor } from '@tests/utils/interceptors';
 import { promiseIfRemote } from '@tests/utils/promises';
 import {
   createBinaryMessage,
+  expectWebSocketConnectionToBeRefused,
   usingWebSocketClient,
   waitForWebSocketClientClose,
   waitForWebSocketClientMessage,
@@ -34,7 +35,7 @@ type MessageSchema = WebSocketSchema<{
 export function declareUnhandledMessageLoggingWebSocketInterceptorTests(
   options: RuntimeSharedWebSocketInterceptorTestsOptions,
 ) {
-  const { platform, getBaseURL, getInterceptorOptions } = options;
+  const { platform, type, getBaseURL, getInterceptorOptions } = options;
 
   let baseURL: string;
   let interceptorOptions: WebSocketInterceptorOptionsWithoutProtocol;
@@ -274,28 +275,10 @@ export function declareUnhandledMessageLoggingWebSocketInterceptorTests(
     },
   );
 
-  it('should not log unhandled messages when no interceptors exist', async () => {
-    await usingIgnoredConsole(['warn', 'error'], async (console) => {
-      // Depending on the mode, the interceptor server closes the connection, or the connection reaches the network,
-      // where no WebSocket server accepts it. MSW does not reliably close bypassed connections, so wait for no log
-      // instead of the close.
-      await Promise.allSettled([
-        usingWebSocketClient<MessageSchema>(baseURL, async (client) => {
-          const message: Message = { type: 'client', index: 1 };
-          client.send(JSON.stringify(message));
+  // No WebSocket counterpart for "should not log unhandled requests when no interceptors exist": without interceptors, no
+  // connection opens, so clients cannot send messages.
 
-          await waitForNot(() => {
-            expect(console.warn).toHaveBeenCalled();
-          });
-        }),
-      ]);
-
-      expect(console.warn).toHaveBeenCalledTimes(0);
-      expect(console.error).toHaveBeenCalledTimes(0);
-    });
-  });
-
-  it('should not log unhandled messages when no interceptor matching the base URL of the message was found', async () => {
+  it('should not log unhandled messages when no interceptor matching the base URL of the connection was found', async () => {
     const otherBaseURL = joinURL(baseURL, 'other');
 
     await usingWebSocketInterceptor<MessageSchema>(
@@ -304,19 +287,22 @@ export function declareUnhandledMessageLoggingWebSocketInterceptorTests(
         await usingIgnoredConsole(['warn', 'error'], async (console) => {
           expect(baseURL.startsWith(otherBaseURL)).toBe(false);
 
-          // Depending on the mode, the interceptor server closes the connection, or the connection reaches the
-          // network, where no WebSocket server accepts it. MSW does not reliably close bypassed connections, so wait
-          // for no log instead of the close.
-          await Promise.allSettled([
-            usingWebSocketClient<MessageSchema>(baseURL, async (client) => {
+          if (type === 'local') {
+            await usingWebSocketClient<MessageSchema>(baseURL, async (client) => {
               const message: Message = { type: 'client', index: 1 };
               client.send(JSON.stringify(message));
 
+              // The connection reaches the network, where no WebSocket server accepts it. MSW does not reliably close
+              // bypassed connections, so wait for no log instead of the close.
               await waitForNot(() => {
                 expect(console.warn).toHaveBeenCalled();
               });
-            }),
-          ]);
+            });
+          } else {
+            // The interceptor server of these tests does not log unhandled connections, so a refused connection logs no
+            // error.
+            await expectWebSocketConnectionToBeRefused(baseURL);
+          }
 
           expect(interceptor.clients).toHaveLength(0);
 
