@@ -20,9 +20,10 @@ import {
 import { DEFAULT_SERVER_LIFE_CYCLE_TIMEOUT } from '@/server/constants';
 import WebSocketClient from '@/utils/webSocket/WebSocketClient';
 import { verifyUnhandledConnectionError } from '@/ws/interceptor/__tests__/shared/utils';
+import { RemoteWebSocketInterceptor } from '@/ws/interceptor/types/public';
 import { usingIgnoredConsole } from '@tests/utils/console';
 import { usingHttpInterceptor, usingWebSocketInterceptor } from '@tests/utils/interceptors';
-import { expectWebSocketConnectionToBeRefused } from '@tests/utils/webSocket';
+import { expectWebSocketConnectionToBeRefused, expectWebSocketConnectionToOpen } from '@tests/utils/webSocket';
 
 import runCLI from '../../cli';
 import { serverSingleton as server } from '../start';
@@ -866,7 +867,8 @@ describe('CLI > Server start', () => {
     });
   });
 
-  it('should log and close connections if the interceptor stops before accepting them', async () => {
+  // No HTTP counterpart: a request that matches no handler is unhandled, but interceptors accept connections by default.
+  it('should not log connections accepted by a remote interceptor without connection handlers', async () => {
     processArgvSpy.mockReturnValue(['node', './dist/cli.js', 'server', 'start', '--log-unhandled-connections']);
 
     await usingIgnoredConsole(['log', 'error'], async (console) => {
@@ -877,43 +879,71 @@ describe('CLI > Server start', () => {
 
       const baseURL = `ws://localhost:${server!.port}/chat`;
 
-      await usingWebSocketInterceptor<ChatSchema>({ type: 'remote', baseURL }, async (interceptor) => {
-        const responseFactoryPromise = createPromiseWithResolvers<{ action: 'accept' }>();
-        const responseFactory = vi.fn(() => responseFactoryPromise);
+      await usingWebSocketInterceptor<ChatSchema>({ type: 'remote', baseURL }, async () => {
+        await expectWebSocketConnectionToOpen(baseURL);
 
-        await interceptor.connection().respond(responseFactory);
-
-        const socket = new WebSocket(baseURL);
-
-        try {
-          const closeEventPromise = new Promise<CloseEvent>((resolve) => {
-            socket.addEventListener('close', resolve, { once: true });
-          });
-
-          await waitFor(() => {
-            expect(responseFactory).toHaveBeenCalledTimes(1);
-          });
-
-          await interceptor.stop();
-          expect(interceptor.isRunning).toBe(false);
-
-          const closeEvent = await closeEventPromise;
-          expect(closeEvent.code).toBe(WEB_SOCKET_CLOSE_CODES.DEFAULT);
-          expect(closeEvent.reason).toBe('');
-
-          expect(console.error).toHaveBeenCalledTimes(1);
-
-          await verifyUnhandledConnectionError(console.error.mock.calls[0], {
-            url: baseURL,
-            searchParams: {},
-            protocols: [],
-            type: 'close',
-          });
-        } finally {
-          socket.close();
-          responseFactoryPromise.resolve({ action: 'accept' });
-        }
+        expect(console.error).toHaveBeenCalledTimes(0);
       });
     });
   });
+
+  it.each<{
+    event: string;
+    releaseConnections: (interceptor: RemoteWebSocketInterceptor<ChatSchema>) => Promise<void>;
+  }>([
+    { event: 'stops', releaseConnections: (interceptor) => interceptor.stop() },
+    // No HTTP counterpart: clearing an HTTP interceptor does not drop its pending requests.
+    { event: 'is cleared', releaseConnections: (interceptor) => interceptor.clear() },
+  ])(
+    'should log and close connections if the interceptor $event before accepting them',
+    async ({ releaseConnections }) => {
+      processArgvSpy.mockReturnValue(['node', './dist/cli.js', 'server', 'start', '--log-unhandled-connections']);
+
+      await usingIgnoredConsole(['log', 'error'], async (console) => {
+        await runCLI();
+
+        expect(server).toBeDefined();
+        expect(server!.isRunning).toBe(true);
+
+        const baseURL = `ws://localhost:${server!.port}/chat`;
+
+        await usingWebSocketInterceptor<ChatSchema>({ type: 'remote', baseURL }, async (interceptor) => {
+          const responseFactoryPromise = createPromiseWithResolvers<{ action: 'accept' }>();
+          const responseFactory = vi.fn(() => responseFactoryPromise);
+
+          await interceptor.connection().respond(responseFactory);
+
+          const socket = new WebSocket(baseURL);
+
+          try {
+            const closeEventPromise = new Promise<CloseEvent>((resolve) => {
+              socket.addEventListener('close', resolve, { once: true });
+            });
+
+            await waitFor(() => {
+              expect(responseFactory).toHaveBeenCalledTimes(1);
+            });
+
+            await releaseConnections(interceptor);
+
+            const closeEvent = await closeEventPromise;
+            expect(closeEvent.code).toBe(WEB_SOCKET_CLOSE_CODES.DEFAULT);
+            expect(closeEvent.reason).toBe('');
+
+            expect(console.error).toHaveBeenCalledTimes(1);
+
+            await verifyUnhandledConnectionError(console.error.mock.calls[0], {
+              url: baseURL,
+              searchParams: {},
+              protocols: [],
+              type: 'close',
+            });
+          } finally {
+            socket.close();
+            responseFactoryPromise.resolve({ action: 'accept' });
+          }
+        });
+      });
+    },
+  );
 });
