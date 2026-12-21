@@ -679,7 +679,6 @@ export function declareTimesWebSocketInterceptorTests(options: RuntimeSharedWebS
       });
     });
 
-    // Unlike HTTP requests, a message needs no reply, so a handler without actions still matches.
     it('should not consider messages unmatched due to missing response declarations in times checks', async () => {
       await usingWebSocketInterceptor<MessageSchema>(interceptorOptions, async (interceptor) => {
         const handler = await promiseIfRemote(interceptor.message().times(1), interceptor);

@@ -70,8 +70,8 @@ export function declareDefaultWebSocketConnectionHandlerTests(
     );
   });
 
-  // Diverges from "should not match any request if contains no declared response": unlike HTTP requests, a connection
-  // needs no declared response, so any declaration enables matching, and the connection is accepted.
+  // No WebSocket connection counterpart for "should not match any request if contains no declared response": a
+  // connection needs no declared response, so any declaration enables matching, and the connection is accepted.
   it('should match any connection if contains no declared response', async () => {
     await usingWebSocketInterceptor<Schema>(
       { type, baseURL, connectionSaving: { enabled: true } },
@@ -213,7 +213,7 @@ export function declareDefaultWebSocketConnectionHandlerTests(
   // only an action to accept or reject the handshake, without a status or body.
 
   // No WebSocket counterpart for "should not throw an error if trying to create a response without a declared response":
-  // a connection handler without a response matches and accepts the connection.
+  // a connection needs no response.
 
   it.each<{
     response: string;

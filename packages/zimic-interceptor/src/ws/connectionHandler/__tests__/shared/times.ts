@@ -682,7 +682,7 @@ export function declareTimesWebSocketConnectionHandlerTests(
 
     describe('Response declarations', () => {
       // No WebSocket counterpart for "should consider requests unmatched due to missing a response declaration in times check errors":
-      // a connection handler without a response matches and accepts the connection.
+      // a connection needs no response.
 
       it('should consider connections with restrictions unmatched only due to restrictions if missing a response declaration in times checks', async () => {
         await usingWebSocketInterceptor<Schema>(
@@ -736,7 +736,7 @@ export function declareTimesWebSocketConnectionHandlerTests(
     });
 
     // No WebSocket counterpart for "should consider requests unmatched due to missing a response declaration when no requests are expected in times checks":
-    // a connection handler without a response matches and accepts the connection.
+    // a connection needs no response.
 
     it('should not consider connections unmatched due to being cleared in times checks', async () => {
       await usingWebSocketInterceptor<Schema>(
