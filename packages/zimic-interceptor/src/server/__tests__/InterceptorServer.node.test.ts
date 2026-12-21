@@ -889,7 +889,7 @@ describe('Interceptor server', () => {
     type ChatMessage = WebSocketSchemaMessage<ChatSchema>;
 
     it('should not register WebSocket interceptors reset by HTTP interceptor workers', async () => {
-      server = createInternalInterceptorServer();
+      server = createInternalInterceptorServer({ logUnhandledConnections: false });
       await server.start();
 
       const baseURL = `ws://${server.hostname}:${server.port}/chat`;
@@ -1333,7 +1333,7 @@ describe('Interceptor server', () => {
       });
 
       it('should not route client connections to an interceptor registered at the root of another port starting with the server port', async () => {
-        server = createInternalInterceptorServer();
+        server = createInternalInterceptorServer({ logUnhandledConnections: false });
         await server.start();
 
         const otherPortBaseURL = `ws://${server.hostname}:${String(server.port).slice(0, -1)}`;
@@ -1444,7 +1444,7 @@ describe('Interceptor server', () => {
       });
 
       it('should reject resets with an invalid interceptor id', async () => {
-        server = createInternalInterceptorServer();
+        server = createInternalInterceptorServer({ logUnhandledConnections: false });
         await server.start();
 
         const baseURL = `ws://${server.hostname}:${server.port}/chat`;
@@ -2164,7 +2164,7 @@ describe('Interceptor server', () => {
         }
       });
 
-      it('should log and refuse pending client connections when the worker does not confirm them in time', async () => {
+      it('should log a timeout error and refuse pending client connections when the worker does not confirm them in time', async () => {
         server = createInternalInterceptorServer({ logUnhandledConnections: false });
         await server.start();
 
@@ -2224,7 +2224,7 @@ describe('Interceptor server', () => {
         });
       });
 
-      it('should log and refuse client connections that the worker accepts with none of their interceptors', async () => {
+      it('should log and refuse client connections that the worker accepts but no interceptor holds', async () => {
         server = createInternalInterceptorServer();
         await server.start();
 
@@ -2329,7 +2329,7 @@ describe('Interceptor server', () => {
       });
 
       it('should close only the pending client connections whose interceptors are removed by a worker reset', async () => {
-        server = createInternalInterceptorServer();
+        server = createInternalInterceptorServer({ logUnhandledConnections: false });
         await server.start();
 
         const baseURL = `ws://${server.hostname}:${server.port}/removed`;
