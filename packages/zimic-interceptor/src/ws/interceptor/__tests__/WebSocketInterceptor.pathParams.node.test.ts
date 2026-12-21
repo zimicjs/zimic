@@ -7,7 +7,10 @@ import testMatrix from './shared/matrix';
 import { declarePathParamsWebSocketInterceptorTests } from './shared/pathParams';
 
 describe.each(testMatrix)('WebSocketInterceptor (node, $type) > Path params', ({ type }) => {
-  const server = createInternalInterceptorServer({ logUnhandledRequests: false, logUnhandledConnections: false });
+  const server = createInternalInterceptorServer({
+    logUnhandledRequests: false,
+    logUnhandledConnections: false,
+  });
 
   let baseURL: string;
 
