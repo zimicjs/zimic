@@ -297,9 +297,8 @@ class WebSocketInterceptorServerRuntime {
       if (reply.action === 'claim') {
         connection.isClaimedByProtocol = true;
       } else {
-        // Unlike unhandled HTTP requests, connections accepted by an interceptor without a matching connection handler
-        // are handled and not logged. Connections are accepted by default, so logging them would warn on every
-        // connection to interceptors that declare no connection handlers.
+        // Unlike unhandled HTTP requests, accepted connections are not logged even without a matching connection
+        // handler, because interceptors accept connections by default.
         connection.holders = connection.holders.filter((holder) => reply.acceptedInterceptorIds.includes(holder.id));
 
         // Local interceptors let connections that no holder accepts pass through to the network, but the interceptor
