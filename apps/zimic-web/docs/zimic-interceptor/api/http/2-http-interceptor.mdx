@@ -131,6 +131,8 @@ The handlers are checked from the **last** one created to the first one, so new 
 
 This order spans all running interceptors whose [base URL matches](/docs/zimic-interceptor/api/http/1-create-http-interceptor.mdx) the request URL, regardless of the order in which they started or the paths of the handlers. A handler created after [`interceptor.clear()`](#interceptorclear) is the newest one.
 
+A handler matches no requests until it declares a response with [`handler.respond()`](/docs/zimic-interceptor/api/http/3-http-request-handler.mdx#handlerrespond). Handlers without a response, whose restrictions are not met, or whose [`handler.times()`](/docs/zimic-interceptor/api/http/3-http-request-handler.mdx#handlertimes) limit is exhausted are skipped in favor of older handlers. If no handler matches, the request is [unhandled](/docs/zimic-interceptor/guides/http/10-unhandled-requests.md).
+
 **Related**:
 
 - [Using local interceptors](/docs/zimic-interceptor/guides/http/1-local-http-interceptors.md)

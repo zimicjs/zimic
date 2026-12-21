@@ -51,7 +51,26 @@ export function declareDefaultWebSocketMessageHandlerTests(
     });
   });
 
-  // Unlike HTTP requests, a message needs no reply, so a handler without a declared response still matches.
+  it('should not match any message if contains no declarations', async () => {
+    await usingWebSocketInterceptor<Schema>(
+      { type, baseURL, messageSaving: { enabled: true } },
+      async (interceptor) => {
+        await interceptor.message().respond({ type: 'delete', id: 'older' });
+        const handler = await interceptor.message();
+
+        await usingWebSocketClient<Schema>(baseURL, async (client) => {
+          const response = waitForWebSocketClientMessage(client);
+          client.send(JSON.stringify({ type: 'create', body: { text: 'hello' } }));
+          await expect(response).resolves.toBe(JSON.stringify({ type: 'delete', id: 'older' }));
+
+          expect(handler.messages).toHaveLength(0);
+        });
+      },
+    );
+  });
+
+  // No WebSocket message counterpart for "should not match any request if contains no declared response": a message
+  // needs no reply, so any declaration enables matching.
   it('should match any message if contains no declared response', async () => {
     await usingWebSocketInterceptor<Schema>(
       { type, baseURL, messageSaving: { enabled: true } },
@@ -210,7 +229,7 @@ export function declareDefaultWebSocketMessageHandlerTests(
   // response is data sent through the socket, without a status or a response object to create.
 
   // No WebSocket message counterpart for "should not throw an error if trying to create a response without a declared
-  // response": a message needs no reply, so a handler without a declared response matches and sends nothing.
+  // response": a message needs no reply.
 
   // No WebSocket message counterpart for "should decide connections with a $response computed response": a message has
   // no handshake to accept or reject.
