@@ -64,13 +64,14 @@ export async function verifyUnhandledConnectionError(
     url: string;
     searchParams: Record<string, string>;
     protocols: string[];
+    type: 'reject' | 'close';
   },
 ) {
-  const { url, searchParams, protocols } = options;
+  const { url, searchParams, protocols, type } = options;
 
   expect(errorArguments).toEqual([
     color.cyan('[@zimic/interceptor]'),
-    `Error: Connection was not handled and was ${color.red('rejected')}.\n\n `,
+    `Error: Connection was not handled and was ${color.red(type === 'close' ? 'closed' : 'rejected')}.\n\n `,
     url,
     '\n    Search params:',
     await formatValueToLog(searchParams),

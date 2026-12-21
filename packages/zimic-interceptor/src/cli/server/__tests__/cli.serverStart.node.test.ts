@@ -935,6 +935,7 @@ describe('CLI > Server start', () => {
           url,
           searchParams: { room: 'general' },
           protocols: ['chat'],
+          type: 'reject',
         });
       });
     },
@@ -994,6 +995,7 @@ describe('CLI > Server start', () => {
             url: baseURL,
             searchParams: {},
             protocols: [],
+            type: 'reject',
           });
         } finally {
           webSocketServerRequestSpy.mockRestore();
@@ -1075,6 +1077,7 @@ describe('CLI > Server start', () => {
             url: baseURL,
             searchParams: {},
             protocols: [],
+            type: 'close',
           });
         } finally {
           socket.close();
@@ -1120,6 +1123,7 @@ describe('CLI > Server start', () => {
             url: baseURL,
             searchParams: {},
             protocols: [],
+            type: 'reject',
           });
         } finally {
           responseFactoryPromise.resolve({ action: 'accept' });

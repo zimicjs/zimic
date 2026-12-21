@@ -115,7 +115,7 @@ export async function logUnhandledMessageWarning(data: unknown, url: string) {
   );
 }
 
-export async function logUnhandledConnectionError(url: string, protocols: string[]) {
+export async function logUnhandledConnectionError(url: string, protocols: string[], action: 'reject' | 'close') {
   const searchParams = new HttpSearchParams(new URL(url).searchParams);
 
   const [formattedSearchParams, formattedProtocols] = await Promise.all([
@@ -124,7 +124,7 @@ export async function logUnhandledConnectionError(url: string, protocols: string
   ]);
 
   logger.error(
-    `Error: Connection was not handled and was ${color.red('rejected')}.\n\n `,
+    `Error: Connection was not handled and was ${color.red(action === 'close' ? 'closed' : 'rejected')}.\n\n `,
     url,
     '\n    Search params:',
     formattedSearchParams,

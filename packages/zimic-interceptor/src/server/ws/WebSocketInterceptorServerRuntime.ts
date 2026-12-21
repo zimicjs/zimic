@@ -86,10 +86,10 @@ interface UserWebSocketConnection {
   isClaimedByProtocol: boolean;
 }
 
-// A connection that cannot be set up is refused, as HTTP requests with no interceptor to handle them fail. A
+// A connection that cannot be set up is rejected, as HTTP requests with no interceptor to handle them fail. A
 // connection whose last holder lets it go during setup completes its handshake and closes right after, so the client
 // receives the messages and closes its connection effects sent.
-type PendingUserWebSocketConnectionTermination = 'refuse' | 'close';
+type PendingUserWebSocketConnectionTermination = 'reject' | 'close';
 
 // A connection is pending from its upgrade request until its handshake completes, so it has no socket yet.
 interface PendingUserWebSocketConnection extends UserWebSocketConnection {
@@ -185,7 +185,7 @@ class WebSocketInterceptorServerRuntime {
 
   removeWorkerBySocket(socket: Socket) {
     for (const interceptor of this.webSocketWorkersBySocket.get(socket)?.interceptors ?? []) {
-      this.detachWebSocketInterceptorConnections(interceptor, { pendingTermination: 'refuse' });
+      this.detachWebSocketInterceptorConnections(interceptor, { pendingTermination: 'reject' });
     }
 
     this.closeClaimedConnections(socket);
@@ -239,13 +239,13 @@ class WebSocketInterceptorServerRuntime {
   }
 
   // Resolves with whether to complete the handshake of a user connection. The worker decides it first, so a connection
-  // its handlers reject is refused without opening. Connections with no running interceptor to hold them are refused as
-  // well, as HTTP requests in the same case fail.
+  // its handlers reject never opens. Connections with no running interceptor to hold them are rejected as well, as HTTP
+  // requests in the same case fail.
   verifyUpgrade = async (request: IncomingMessage) => {
     const connectionTarget = this.findConnectionTargetByRequest(request);
 
     if (!connectionTarget) {
-      await this.logUnhandledConnectionIfNecessary(request);
+      await this.logUnhandledConnectionIfNecessary(request, 'reject');
       return false;
     }
 
@@ -302,9 +302,9 @@ class WebSocketInterceptorServerRuntime {
         connection.holders = connection.holders.filter((holder) => reply.acceptedInterceptorIds.includes(holder.id));
 
         // Local interceptors let connections that no holder accepts pass through to the network, but the interceptor
-        // server is the endpoint of remote connections, so it refuses them as if no interceptor were running.
+        // server is the endpoint of remote connections, so it rejects them as if no interceptor were running.
         if (connection.holders.length === 0) {
-          connection.termination ??= 'refuse';
+          connection.termination ??= 'reject';
         }
       }
     } catch (error) {
@@ -314,14 +314,14 @@ class WebSocketInterceptorServerRuntime {
       }
 
       // The reply was not received or cannot be trusted, so the connection is treated as if no interceptor held it.
-      connection.termination ??= 'refuse';
+      connection.termination ??= 'reject';
     }
 
     // A client that goes away has already removed the pending connection and told the worker to forget it.
     const isClientStillWaiting = () => this.pendingUserWebSocketConnections.get(request) === connection;
 
     if (connection.termination && isClientStillWaiting()) {
-      await this.logUnhandledConnectionIfNecessary(request);
+      await this.logUnhandledConnectionIfNecessary(request, connection.termination);
     }
 
     // The client may also leave while the log is being formatted.
@@ -329,7 +329,7 @@ class WebSocketInterceptorServerRuntime {
       return false;
     }
 
-    if (connection.termination === 'refuse') {
+    if (connection.termination === 'reject') {
       this.removePendingUserWebSocketConnection(request, connection);
 
       // Some holders may have accepted the connection, so the worker is told to forget the client.
@@ -352,7 +352,7 @@ class WebSocketInterceptorServerRuntime {
 
     this.removePendingUserWebSocketConnection(request, connection);
 
-    // Refused connections never complete their handshake, so a termination here comes from the last holder letting the
+    // Rejected connections never complete their handshake, so a termination here comes from the last holder letting the
     // connection go during setup.
     if (connection.termination) {
       socket.resume();
@@ -502,7 +502,10 @@ class WebSocketInterceptorServerRuntime {
     return workers.findLast((target) => target.holders.length > 0);
   }
 
-  private async logUnhandledConnectionIfNecessary(request: IncomingMessage) {
+  private async logUnhandledConnectionIfNecessary(
+    request: IncomingMessage,
+    termination: PendingUserWebSocketConnectionTermination,
+  ) {
     if (!this.shouldLogUnhandledConnections()) {
       return;
     }
@@ -510,6 +513,7 @@ class WebSocketInterceptorServerRuntime {
     await logUnhandledConnectionError(
       this.getWebSocketRequestURL(request).href,
       this.getWebSocketRequestProtocols(request),
+      termination,
     );
   }
 

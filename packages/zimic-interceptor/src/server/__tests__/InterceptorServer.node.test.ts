@@ -2247,6 +2247,7 @@ describe('Interceptor server', () => {
               url: baseURL,
               searchParams: {},
               protocols: [],
+              type: 'reject',
             });
           } finally {
             await worker.stop();
