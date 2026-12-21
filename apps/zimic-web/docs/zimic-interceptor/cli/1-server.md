@@ -68,6 +68,12 @@ Options:
                                    shared over a network.               [string]
 ```
 
+:::info NOTE: <span>Logging unhandled WebSocket messages</span>
+
+The server has no option to log unhandled WebSocket messages, because messages only arrive through connections that an interceptor accepted. Remote interceptors log their own unhandled messages, in the process where they run. Configure these logs with [`onUnhandledMessage`](/docs/zimic-interceptor/guides/ws/8-unhandled-messages.md).
+
+:::
+
 :::info NOTE: <span>Interceptor servers in development and testing</span>
 
 Interceptor servers are development and test tools. Do not use them as production application servers.
