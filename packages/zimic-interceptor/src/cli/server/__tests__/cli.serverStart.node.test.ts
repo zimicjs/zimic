@@ -858,18 +858,8 @@ describe('CLI > Server start', () => {
       await usingWebSocketInterceptor<ChatSchema>({ type: 'remote', baseURL }, async (interceptor) => {
         await interceptor.connection().respond({ action: 'reject' });
 
-        const socket = new WebSocket(baseURL);
-
-        try {
-          await new Promise<Event>((resolve) => {
-            socket.addEventListener('error', resolve, { once: true });
-          });
-
-          expect(socket.readyState).not.toBe(WebSocket.OPEN);
-          expect(interceptor.clients).toHaveLength(0);
-        } finally {
-          socket.close();
-        }
+        await expectWebSocketConnectionToBeRefused(baseURL);
+        expect(interceptor.clients).toHaveLength(0);
 
         expect(console.error).toHaveBeenCalledTimes(0);
       });
