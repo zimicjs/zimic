@@ -728,7 +728,7 @@ describe('CLI > Server start', () => {
     });
   });
 
-  it('should log and reject requests if the worker stops before responding', async () => {
+  it('should log and reject requests if the interceptor stops before responding', async () => {
     processArgvSpy.mockReturnValue(['node', './dist/cli.js', 'server', 'start', '--log-unhandled-requests']);
 
     await usingIgnoredConsole(['log', 'error'], async (console) => {
@@ -876,7 +876,7 @@ describe('CLI > Server start', () => {
     });
   });
 
-  it('should log and close connections if the worker stops before accepting them', async () => {
+  it('should log and close connections if the interceptor stops before accepting them', async () => {
     processArgvSpy.mockReturnValue(['node', './dist/cli.js', 'server', 'start', '--log-unhandled-connections']);
 
     await usingIgnoredConsole(['log', 'error'], async (console) => {
