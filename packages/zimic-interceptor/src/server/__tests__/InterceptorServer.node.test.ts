@@ -1727,8 +1727,8 @@ describe('Interceptor server', () => {
         }
       });
 
-      it('should refuse client connections when the connection reply is malformed and accept later connections', async () => {
-        server = createInternalInterceptorServer({ logUnhandledConnections: false });
+      it('should log and refuse client connections when the connection reply is malformed and accept later connections', async () => {
+        server = createInternalInterceptorServer({ logUnhandledConnections: true });
         await server.start();
 
         const baseURL = `ws://${server.hostname}:${server.port}/chat`;
@@ -1773,8 +1773,15 @@ describe('Interceptor server', () => {
 
             await expectWebSocketConnectionToBeRefused(baseURL);
 
-            expect(console.error).toHaveBeenCalledTimes(1);
-            expect(console.error).toHaveBeenCalledWith(expect.any(InvalidWebSocketMessageError));
+            expect(console.error).toHaveBeenCalledTimes(2);
+            expect(console.error).toHaveBeenNthCalledWith(1, expect.any(InvalidWebSocketMessageError));
+
+            await verifyUnhandledConnectionError(console.error.mock.calls[1], {
+              url: baseURL,
+              searchParams: {},
+              protocols: [],
+              type: 'reject',
+            });
 
             await worker.request('interceptors/ws/workers/reset', {
               interceptors: [{ id: crypto.randomUUID(), baseURL }],
@@ -2063,8 +2070,8 @@ describe('Interceptor server', () => {
         }
       });
 
-      it('should refuse pending client connections when the worker disconnects before confirming them', async () => {
-        server = createInternalInterceptorServer({ logUnhandledConnections: false });
+      it('should log and refuse pending client connections when the worker disconnects before confirming them', async () => {
+        server = createInternalInterceptorServer({ logUnhandledConnections: true });
         await server.start();
 
         const baseURL = `ws://${server.hostname}:${server.port}/chat`;
@@ -2103,7 +2110,15 @@ describe('Interceptor server', () => {
             await worker.stop();
 
             expectWebSocketAttemptToBeRefused(await attemptPromise);
-            expect(console.error).not.toHaveBeenCalled();
+
+            expect(console.error).toHaveBeenCalledTimes(1);
+
+            await verifyUnhandledConnectionError(console.error.mock.calls[0], {
+              url: baseURL,
+              searchParams: {},
+              protocols: [],
+              type: 'reject',
+            });
           } finally {
             await worker.stop();
           }

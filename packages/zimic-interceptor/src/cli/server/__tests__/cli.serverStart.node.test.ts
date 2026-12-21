@@ -19,15 +19,10 @@ import {
 } from '@/interceptor/constants';
 import { DEFAULT_SERVER_LIFE_CYCLE_TIMEOUT } from '@/server/constants';
 import WebSocketClient from '@/utils/webSocket/WebSocketClient';
-import WebSocketServer from '@/utils/webSocket/WebSocketServer';
 import { verifyUnhandledConnectionError } from '@/ws/interceptor/__tests__/shared/utils';
 import { usingIgnoredConsole } from '@tests/utils/console';
 import { usingHttpInterceptor, usingWebSocketInterceptor } from '@tests/utils/interceptors';
-import {
-  expectWebSocketAttemptToBeRefused,
-  expectWebSocketConnectionToBeRefused,
-  openWebSocketUntilSettled,
-} from '@tests/utils/webSocket';
+import { expectWebSocketConnectionToBeRefused } from '@tests/utils/webSocket';
 
 import runCLI from '../../cli';
 import { serverSingleton as server } from '../start';
@@ -849,42 +844,6 @@ describe('CLI > Server start', () => {
     },
   );
 
-  it('should log an error and refuse the connection if it could not be handled due to an error', async () => {
-    processArgvSpy.mockReturnValue(['node', './dist/cli.js', 'server', 'start', '--log-unhandled-connections']);
-
-    await usingIgnoredConsole(['log', 'error'], async (console) => {
-      await runCLI();
-
-      expect(server).toBeDefined();
-      expect(server!.isRunning).toBe(true);
-
-      const baseURL = `ws://localhost:${server!.port}/chat`;
-
-      await usingWebSocketInterceptor<ChatSchema>({ type: 'remote', baseURL }, async () => {
-        const webSocketServerRequestSpy = vi.spyOn(WebSocketServer.prototype, 'request');
-
-        const error = new Error('An error ocurred.');
-        webSocketServerRequestSpy.mockRejectedValueOnce(error);
-
-        try {
-          await expectWebSocketConnectionToBeRefused(baseURL);
-
-          expect(console.error).toHaveBeenCalledTimes(2);
-          expect(console.error).toHaveBeenNthCalledWith(1, error);
-
-          await verifyUnhandledConnectionError(console.error.mock.calls[1], {
-            url: baseURL,
-            searchParams: {},
-            protocols: [],
-            type: 'reject',
-          });
-        } finally {
-          webSocketServerRequestSpy.mockRestore();
-        }
-      });
-    });
-  });
-
   it('should not log connections rejected by the remote interceptor', async () => {
     processArgvSpy.mockReturnValue(['node', './dist/cli.js', 'server', 'start', '--log-unhandled-connections']);
 
@@ -962,51 +921,6 @@ describe('CLI > Server start', () => {
           });
         } finally {
           socket.close();
-          responseFactoryPromise.resolve({ action: 'accept' });
-        }
-      });
-    });
-  });
-
-  it('should log and refuse connections if the internal web socket client of the worker closes before accepting them', async () => {
-    processArgvSpy.mockReturnValue(['node', './dist/cli.js', 'server', 'start', '--log-unhandled-connections']);
-
-    await usingIgnoredConsole(['log', 'error'], async (console) => {
-      await runCLI();
-
-      expect(server).toBeDefined();
-      expect(server!.isRunning).toBe(true);
-
-      const baseURL = `ws://localhost:${server!.port}/chat`;
-
-      await usingWebSocketInterceptor<ChatSchema>({ type: 'remote', baseURL }, async (interceptor) => {
-        const responseFactoryPromise = createPromiseWithResolvers<{ action: 'accept' }>();
-        const responseFactory = vi.fn(() => responseFactoryPromise);
-
-        await interceptor.connection().respond(responseFactory);
-
-        const attemptPromise = openWebSocketUntilSettled(baseURL);
-
-        try {
-          await waitFor(() => {
-            expect(responseFactory).toHaveBeenCalledTimes(1);
-          });
-
-          // @ts-expect-error Force the internal web socket client to stop.
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
-          await interceptor.implementation.worker.webSocketClient.stop();
-
-          expectWebSocketAttemptToBeRefused(await attemptPromise);
-
-          expect(console.error).toHaveBeenCalledTimes(1);
-
-          await verifyUnhandledConnectionError(console.error.mock.calls[0], {
-            url: baseURL,
-            searchParams: {},
-            protocols: [],
-            type: 'reject',
-          });
-        } finally {
           responseFactoryPromise.resolve({ action: 'accept' });
         }
       });
