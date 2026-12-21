@@ -1177,6 +1177,52 @@ describe('Interceptor server', () => {
         }
       });
 
+      it('should not log pending client connections as unhandled when stopped', async () => {
+        server = createInternalInterceptorServer({ logUnhandledConnections: true });
+        await server.start();
+
+        const baseURL = `ws://${server.hostname}:${server.port}/chat`;
+
+        const worker = new InterceptorServerWebSocketClient<InterceptorServerWebSocketSchema>({
+          url: `ws://${server.hostname}:${server.port}`,
+        });
+
+        const connectionReceivedPromise = createPromiseWithResolvers<void>();
+
+        worker.onChannel('event', 'interceptors/ws/clients/connect', () => {
+          connectionReceivedPromise.resolve();
+          return new Promise<never>(() => {
+            // Never replies, keeping the connection pending until the server stops.
+          });
+        });
+
+        await usingIgnoredConsole(['error'], async (console) => {
+          try {
+            await worker.start({
+              parameters: {
+                [INTERCEPTOR_SERVER_RPC_PROTOCOL_PARAMETER]: 'ws',
+                [INTERCEPTOR_SERVER_RPC_VERSION_PARAMETER]: String(INTERCEPTOR_SERVER_RPC_VERSION),
+              },
+              waitForAuthentication: true,
+            });
+
+            await worker.request('interceptors/ws/workers/reset', {
+              interceptors: [{ id: crypto.randomUUID(), baseURL }],
+            });
+
+            const attemptPromise = openWebSocketUntilSettled(baseURL);
+            await connectionReceivedPromise;
+
+            await server!.stop();
+
+            expectWebSocketAttemptToBeRefused(await attemptPromise);
+            expect(console.error).not.toHaveBeenCalled();
+          } finally {
+            await worker.stop();
+          }
+        });
+      });
+
       it('should deliver messages only to the targeted client', async () => {
         server = createInternalInterceptorServer();
         await server.start();

@@ -306,7 +306,6 @@ class WebSocketInterceptorServerRuntime {
         // server is the endpoint of remote connections, so it refuses them as if no interceptor were running.
         if (connection.holders.length === 0) {
           connection.termination ??= 'refuse';
-          await this.logUnhandledConnectionIfNecessary(request);
         }
       }
     } catch (error) {
@@ -315,16 +314,19 @@ class WebSocketInterceptorServerRuntime {
         console.error(error);
       }
 
+      // The reply was not received or cannot be trusted, so the connection is treated as if no interceptor held it.
       connection.termination ??= 'refuse';
-
-      // The reply was not received or cannot be trusted, so the connection is logged as if no interceptor held it.
-      await this.logUnhandledConnectionIfNecessary(request);
     }
 
     // A client that goes away has already removed the pending connection and told the worker to forget it.
-    const isClientStillWaiting = this.pendingUserWebSocketConnections.get(request) === connection;
+    const isClientStillWaiting = () => this.pendingUserWebSocketConnections.get(request) === connection;
 
-    if (!isClientStillWaiting) {
+    if (connection.termination && isClientStillWaiting()) {
+      await this.logUnhandledConnectionIfNecessary(request);
+    }
+
+    // The client may also leave while the log is being formatted.
+    if (!isClientStillWaiting()) {
       return false;
     }
 
