@@ -4,6 +4,7 @@ import color from 'picocolors';
 import type { PacketType } from 'socket.io-parser';
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { formatValueToLog } from '@/utils/logging';
 import { usingIgnoredConsole } from '@tests/utils/console';
 import { usingWebSocketInterceptor } from '@tests/utils/interceptors';
 import {
@@ -54,7 +55,7 @@ export function declareNamespacesSocketIOProtocolTests(options: SharedSocketIOPr
     await usingSocketIONamespaceInterceptors({ type, baseURL, polling }, savingOptions, callback);
   }
 
-  describe.each(getSocketIOTransportCases(options))('Transport: $transportName', ({ transports }) => {
+  describe.each(getSocketIOTransportCases(options))('Transport: $transportName', ({ transportName, transports }) => {
     it('should handle each namespace with its own interceptor', async () => {
       await usingNamespaceInterceptors(
         { messageSaving: { enabled: true } },
@@ -403,23 +404,53 @@ export function declareNamespacesSocketIOProtocolTests(options: SharedSocketIOPr
     });
 
     it('should fail with connect_error the connections to a namespace without an interceptor', async () => {
-      await usingIgnoredConsole(['error'], async (console) => {
+      await usingIgnoredConsole(['error'], async () => {
         await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
           await usingSocket(baseURL, { transports, nsp: '/unknown' }, async (socket) => {
             await expect(waitForSocketConnection(socket)).rejects.toThrow('Invalid namespace');
             expect(interceptor.clients).toHaveLength(0);
           });
         });
+      });
+    });
 
-        expect(console.error).toHaveBeenCalledTimes(1);
-        expect(console.error).toHaveBeenCalledWith(
+    it('should log an error for connections to a namespace without an interceptor', async () => {
+      const namespace = '/unknown';
+      const openingTransport = transportName === 'websocket' ? 'websocket' : 'polling';
+
+      await usingIgnoredConsole(['error'], async (console) => {
+        await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async () => {
+          await usingSocket(baseURL, { transports, nsp: namespace }, async (socket) => {
+            await expect(waitForSocketConnection(socket)).rejects.toThrow('Invalid namespace');
+
+            await waitFor(() => {
+              expect(console.error).toHaveBeenCalledTimes(1);
+            });
+          });
+        });
+
+        const loggedURL = new URL(console.error.mock.calls[0][2] as string);
+        expect(`${loggedURL.origin}${loggedURL.pathname}`).toBe(`${baseURL}/`);
+
+        // Polling clients add a random cache-busting parameter to the URL.
+        const cacheBustingParameter = loggedURL.searchParams.get('t');
+        const searchParams = {
+          EIO: '4',
+          transport: openingTransport,
+          ...(openingTransport === 'polling' && { t: cacheBustingParameter }),
+        };
+        expect(Object.fromEntries(loggedURL.searchParams)).toEqual(searchParams);
+
+        expect(console.error.mock.calls[0]).toEqual([
           color.cyan('[@zimic/interceptor]'),
           `Error: Socket.IO namespace connection was not handled and was ${color.red('rejected')}.\n\n `,
-          // Polling clients add a random cache-busting parameter to the URL.
-          expect.stringMatching(/^ws:\/\/.+\/socket\.io\/\?EIO=4&transport=(websocket|polling&t=[\w-]+)$/),
-          '\n    Namespace: /unknown',
+          loggedURL.href,
+          '\n    Search params:',
+          await formatValueToLog(searchParams),
+          '\n    Namespace:',
+          await formatValueToLog(namespace),
           '\n\nLearn more: https://zimic.dev/docs/interceptor/guides/ws/unhandled-messages#unhandled-connections',
-        );
+        ]);
       });
     });
   });

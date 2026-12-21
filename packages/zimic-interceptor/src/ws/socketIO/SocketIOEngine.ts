@@ -300,7 +300,7 @@ class SocketIOEngine {
       if (packet.type === PacketType.CONNECT) {
         // No interceptor owns an unregistered namespace, so no unhandled message strategy applies and the error is
         // always logged.
-        logUnhandledSocketIONamespaceConnectionError(session.url, packet.nsp);
+        void logUnhandledSocketIONamespaceConnectionError(session.url, packet.nsp);
 
         this.sendSocketPacket(session, {
           type: PacketType.CONNECT_ERROR,

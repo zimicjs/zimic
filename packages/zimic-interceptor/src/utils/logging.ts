@@ -134,11 +134,21 @@ export async function logUnhandledConnectionError(url: string, protocols: string
   );
 }
 
-export function logUnhandledSocketIONamespaceConnectionError(url: string, namespace: string) {
+export async function logUnhandledSocketIONamespaceConnectionError(url: string, namespace: string) {
+  const searchParams = new HttpSearchParams(new URL(url).searchParams);
+
+  const [formattedSearchParams, formattedNamespace] = await Promise.all([
+    formatValueToLog(searchParams.toObject()),
+    formatValueToLog(namespace),
+  ]);
+
   logger.error(
     `Error: Socket.IO namespace connection was not handled and was ${color.red('rejected')}.\n\n `,
     url,
-    `\n    Namespace: ${namespace}`,
+    '\n    Search params:',
+    formattedSearchParams,
+    '\n    Namespace:',
+    formattedNamespace,
     '\n\nLearn more: https://zimic.dev/docs/interceptor/guides/ws/unhandled-messages#unhandled-connections',
   );
 }
