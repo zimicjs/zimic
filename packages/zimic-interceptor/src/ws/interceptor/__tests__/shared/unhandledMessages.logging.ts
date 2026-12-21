@@ -1,4 +1,5 @@
-import { waitFor } from '@zimic/utils/time';
+import { waitFor, waitForNot } from '@zimic/utils/time';
+import { joinURL } from '@zimic/utils/url';
 import { createInvalidTypeOfCases, ValidationError } from '@zimic/utils/validation';
 import { WebSocketClient, WebSocketSchema } from '@zimic/ws';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -8,6 +9,7 @@ import { usingWebSocketInterceptor } from '@tests/utils/interceptors';
 import { promiseIfRemote } from '@tests/utils/promises';
 import {
   createBinaryMessage,
+  expectWebSocketConnectionToBeRefused,
   usingWebSocketClient,
   waitForWebSocketClientClose,
   waitForWebSocketClientMessage,
@@ -33,7 +35,7 @@ type MessageSchema = WebSocketSchema<{
 export function declareUnhandledMessageLoggingWebSocketInterceptorTests(
   options: RuntimeSharedWebSocketInterceptorTestsOptions,
 ) {
-  const { platform, getBaseURL, getInterceptorOptions } = options;
+  const { platform, type, getBaseURL, getInterceptorOptions } = options;
 
   let baseURL: string;
   let interceptorOptions: WebSocketInterceptorOptionsWithoutProtocol;
@@ -273,8 +275,43 @@ export function declareUnhandledMessageLoggingWebSocketInterceptorTests(
     },
   );
 
-  // No WebSocket counterparts for the cases without interceptors or without an interceptor matching the base URL:
-  // connections only open through a running interceptor with a matching base URL, so no message reaches one otherwise.
+  // No WebSocket counterpart for "should not log unhandled requests when no interceptors exist": without interceptors, no
+  // connection opens, so clients cannot send messages.
+
+  it('should not log unhandled messages when no interceptor matching the base URL of the connection was found', async () => {
+    const otherBaseURL = joinURL(baseURL, 'other');
+
+    await usingWebSocketInterceptor<MessageSchema>(
+      { ...interceptorOptions, baseURL: otherBaseURL, onUnhandledMessage: { log: true } },
+      async (interceptor) => {
+        await usingIgnoredConsole(['warn', 'error'], async (console) => {
+          expect(baseURL.startsWith(otherBaseURL)).toBe(false);
+
+          if (type === 'local') {
+            await usingWebSocketClient<MessageSchema>(baseURL, async (client) => {
+              const message: Message = { type: 'client', index: 1 };
+              client.send(JSON.stringify(message));
+
+              // The connection reaches the network, where no WebSocket server accepts it. MSW does not reliably close
+              // bypassed connections, so wait for no log instead of the close.
+              await waitForNot(() => {
+                expect(console.warn).toHaveBeenCalled();
+              });
+            });
+          } else {
+            // The interceptor server of these tests does not log unhandled connections, so a refused connection logs no
+            // error.
+            await expectWebSocketConnectionToBeRefused(baseURL);
+          }
+
+          expect(interceptor.clients).toHaveLength(0);
+
+          expect(console.warn).toHaveBeenCalledTimes(0);
+          expect(console.error).toHaveBeenCalledTimes(0);
+        });
+      },
+    );
+  });
 
   it('should not log unhandled messages when the matched interceptor is not running', async () => {
     await usingWebSocketInterceptor<MessageSchema>(

@@ -115,6 +115,44 @@ export async function logUnhandledMessageWarning(data: unknown, url: string) {
   );
 }
 
+export async function logUnhandledConnectionError(url: string, protocols: string[], action: 'reject' | 'close') {
+  const searchParams = new HttpSearchParams(new URL(url).searchParams);
+
+  const [formattedSearchParams, formattedProtocols] = await Promise.all([
+    formatValueToLog(searchParams.toObject()),
+    formatValueToLog(protocols),
+  ]);
+
+  logger.error(
+    `Error: Connection was not handled and was ${color.red(action === 'close' ? 'closed' : 'rejected')}.\n\n `,
+    url,
+    '\n    Search params:',
+    formattedSearchParams,
+    '\n    Protocols:',
+    formattedProtocols,
+    '\n\nLearn more: https://zimic.dev/docs/interceptor/guides/ws/unhandled-connections',
+  );
+}
+
+export async function logUnhandledSocketIONamespaceConnectionError(url: string, namespace: string) {
+  const searchParams = new HttpSearchParams(new URL(url).searchParams);
+
+  const [formattedSearchParams, formattedNamespace] = await Promise.all([
+    formatValueToLog(searchParams.toObject()),
+    formatValueToLog(namespace),
+  ]);
+
+  logger.error(
+    `Error: Socket.IO namespace connection was not handled and was ${color.red('rejected')}.\n\n `,
+    url,
+    '\n    Search params:',
+    formattedSearchParams,
+    '\n    Namespace:',
+    formattedNamespace,
+    '\n\nLearn more: https://zimic.dev/docs/interceptor/guides/ws/unhandled-connections',
+  );
+}
+
 export function logUnexpectedServerDisconnection(serverURL: URL) {
   logger.warn(
     `Warning: The connection to the interceptor server ${serverURL.origin} was closed. ` +

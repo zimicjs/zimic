@@ -2,15 +2,16 @@ import { createPromiseWithResolvers } from '@zimic/utils/data';
 import { expectFetchError } from '@zimic/utils/fetch';
 import { PROCESS_EXIT_EVENTS, PROCESS_EXIT_CODE_BY_EXIT_EVENT, CommandError } from '@zimic/utils/process';
 import { HttpServerStartTimeoutError, HttpServerStopTimeoutError } from '@zimic/utils/server';
-import { waitFor, waitForDelay } from '@zimic/utils/time';
+import { waitFor } from '@zimic/utils/time';
 import { PossiblePromise } from '@zimic/utils/types';
+import { WEB_SOCKET_CLOSE_CODES } from '@zimic/utils/ws';
+import { WebSocketSchema } from '@zimic/ws';
 import fs from 'fs';
 import path from 'path';
 import color from 'picocolors';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { verifyUnhandledRequestMessage } from '@/http/interceptor/__tests__/shared/utils';
-import { createHttpInterceptor } from '@/http/interceptor/factory';
 import {
   INTERCEPTOR_SERVER_RPC_PROTOCOL_PARAMETER,
   INTERCEPTOR_SERVER_RPC_VERSION,
@@ -18,9 +19,11 @@ import {
 } from '@/interceptor/constants';
 import { DEFAULT_SERVER_LIFE_CYCLE_TIMEOUT } from '@/server/constants';
 import WebSocketClient from '@/utils/webSocket/WebSocketClient';
-import WebSocketServer from '@/utils/webSocket/WebSocketServer';
+import { verifyUnhandledConnectionError } from '@/ws/interceptor/__tests__/shared/utils';
+import { RemoteWebSocketInterceptor } from '@/ws/interceptor/types/public';
 import { usingIgnoredConsole } from '@tests/utils/console';
-import { usingHttpInterceptor } from '@tests/utils/interceptors';
+import { usingHttpInterceptor, usingWebSocketInterceptor } from '@tests/utils/interceptors';
+import { expectWebSocketConnectionToBeRefused, expectWebSocketConnectionToOpen } from '@tests/utils/webSocket';
 
 import runCLI from '../../cli';
 import { serverSingleton as server } from '../start';
@@ -30,6 +33,10 @@ describe('CLI > Server start', () => {
   const processArgvSpy = vi.spyOn(process, 'argv', 'get');
   const processOffSpy = vi.spyOn(process, 'off');
   const processExitSpy = vi.spyOn(process, 'exit').mockReturnValue(undefined as never);
+
+  type ChatSchema = WebSocketSchema<{
+    '/': { message: string };
+  }>;
 
   const temporarySaveDirectory = path.resolve('tmp');
   const temporarySaveFile = path.join(temporarySaveDirectory, 'tmp.txt');
@@ -44,30 +51,39 @@ describe('CLI > Server start', () => {
     '                                                                        [string]',
     '',
     'Options:',
-    '      --help                    Show help                              [boolean]',
-    '      --version                 Show version number                    [boolean]',
-    '  -h, --hostname                The hostname to start the server on.',
+    '      --help                       Show help                           [boolean]',
+    '      --version                    Show version number                 [boolean]',
+    '  -h, --hostname                   The hostname to start the server on.',
     '                                                 [string] [default: "localhost"]',
-    '  -p, --port                    The port to start the server on.        [number]',
-    '  -e, --ephemeral               Whether the server should stop automatically',
-    '                                after the on-ready command finishes. If no',
-    '                                on-ready command is provided and ephemeral is',
-    '                                true, the server will stop immediately after',
-    '                                starting.             [boolean] [default: false]',
-    '  -l, --log-unhandled-requests  Whether to log a warning when no interceptors',
-    '                                were found for the base URL of a request. If an',
-    '                                interceptor was matched, the logging behavior',
-    '                                for that base URL is configured in the',
-    '                                interceptor itself, unless the interceptor',
-    '                                disconnects or fails before responding.[boolean]',
-    '  -t, --tokens-dir              The directory where the authorized interceptor',
-    '                                authentication tokens are saved. If provided,',
-    '                                only remote interceptors bearing a valid token',
-    '                                will be accepted. While authentication is',
-    '                                optional for private development servers, it is',
-    '                                strongly recommended when the server is not',
-    '                                bound to localhost, 127.0.0.1, or ::1, or when',
-    '                                it is shared over a network.            [string]',
+    '  -p, --port                       The port to start the server on.     [number]',
+    '  -e, --ephemeral                  Whether the server should stop automatically',
+    '                                   after the on-ready command finishes. If no',
+    '                                   on-ready command is provided and ephemeral is',
+    '                                   true, the server will stop immediately after',
+    '                                   starting.          [boolean] [default: false]',
+    '  -l, --log-unhandled-requests     Whether to log a warning when no interceptors',
+    '                                   were found for the base URL of a request. If',
+    '                                   an interceptor was matched, the logging',
+    '                                   behavior for that base URL is configured in',
+    '                                   the interceptor itself, unless the',
+    '                                   interceptor disconnects or fails before',
+    '                                   responding.                         [boolean]',
+    '      --log-unhandled-connections  Whether to log an error when no interceptors',
+    '                                   were found for the URL of a WebSocket',
+    '                                   connection. If an interceptor was matched,',
+    '                                   the connection is handled by the interceptor',
+    '                                   itself, unless the interceptor stops, is',
+    '                                   cleared, disconnects, or fails before',
+    '                                   accepting it.                       [boolean]',
+    '  -t, --tokens-dir                 The directory where the authorized',
+    '                                   interceptor authentication tokens are saved.',
+    '                                   If provided, only remote interceptors bearing',
+    '                                   a valid token will be accepted. While',
+    '                                   authentication is optional for private',
+    '                                   development servers, it is strongly',
+    '                                   recommended when the server is not bound to',
+    '                                   localhost, 127.0.0.1, or ::1, or when it is',
+    '                                   shared over a network.               [string]',
   ].join('\n');
 
   function watchExitEventListeners(exitEvent: (typeof PROCESS_EXIT_EVENTS)[number]) {
@@ -674,57 +690,6 @@ describe('CLI > Server start', () => {
     },
   );
 
-  it('should log an error and reject the request if it could not be handled due to an error', async () => {
-    processArgvSpy.mockReturnValue(['node', './dist/cli.js', 'server', 'start', '--log-unhandled-requests']);
-
-    await usingIgnoredConsole(['log', 'error'], async (console) => {
-      await runCLI();
-
-      expect(server).toBeDefined();
-      expect(server!.isRunning).toBe(true);
-      expect(server!.hostname).toBe('localhost');
-      expect(server!.port).toEqual(expect.any(Number));
-
-      const interceptor = createHttpInterceptor<{
-        '/users': {
-          GET: { response: { 204: {} } };
-        };
-      }>({
-        type: 'remote',
-        baseURL: `http://localhost:${server!.port}`,
-      });
-
-      const webSocketServerRequestSpy = vi.spyOn(WebSocketServer.prototype, 'request');
-
-      try {
-        await interceptor.start();
-        await interceptor.get('/users').respond({ status: 204 });
-
-        const error = new Error('An error ocurred.');
-        webSocketServerRequestSpy.mockRejectedValueOnce(error);
-
-        const request = new Request(`http://localhost:${server!.port}/users`);
-        const responsePromise = fetch(request);
-        await expectFetchError(responsePromise);
-
-        expect(server!.isRunning).toBe(true);
-
-        expect(console.error).toHaveBeenCalledTimes(2);
-        expect(console.error).toHaveBeenNthCalledWith(1, error);
-
-        const errorMessage = console.error.mock.calls[1].join(' ');
-        await verifyUnhandledRequestMessage(errorMessage, {
-          request,
-          platform: 'node',
-          type: 'reject',
-        });
-      } finally {
-        webSocketServerRequestSpy.mockRestore();
-        await interceptor.stop();
-      }
-    });
-  });
-
   it('should not log unhandled requests again if the remote interceptor already logged them', async () => {
     processArgvSpy.mockReturnValue(['node', './dist/cli.js', 'server', 'start', '--log-unhandled-requests']);
 
@@ -764,7 +729,7 @@ describe('CLI > Server start', () => {
     });
   });
 
-  it('should log and reject requests if the worker stops before responding', async () => {
+  it('should log and reject requests if the interceptor stops before responding', async () => {
     processArgvSpy.mockReturnValue(['node', './dist/cli.js', 'server', 'start', '--log-unhandled-requests']);
 
     await usingIgnoredConsole(['log', 'error'], async (console) => {
@@ -816,70 +781,169 @@ describe('CLI > Server start', () => {
     });
   });
 
-  it('should log and reject requests if the internal web socket client of the worker closes before responding', async () => {
-    processArgvSpy.mockReturnValue(['node', './dist/cli.js', 'server', 'start', '--log-unhandled-requests']);
+  it.each([undefined, 'true'])(
+    'should show an error if logging is enabled when a connection is received and does not match any interceptors (flag %s)',
+    async (flagValue) => {
+      processArgvSpy.mockReturnValue([
+        'node',
+        './dist/cli.js',
+        'server',
+        'start',
+        ...(flagValue === undefined ? [] : ['--log-unhandled-connections', flagValue]),
+      ]);
+
+      await usingIgnoredConsole(['log', 'warn', 'error'], async (console) => {
+        await runCLI();
+
+        expect(server).toBeDefined();
+        expect(server!.isRunning).toBe(true);
+        expect(server!.logUnhandledConnections).toBe(true);
+
+        expect(console.warn).toHaveBeenCalledTimes(0);
+        expect(console.error).toHaveBeenCalledTimes(0);
+
+        const url = `ws://localhost:${server!.port}/chat?room=general`;
+        await expectWebSocketConnectionToBeRefused(url, ['chat']);
+
+        expect(console.warn).toHaveBeenCalledTimes(0);
+        expect(console.error).toHaveBeenCalledTimes(1);
+
+        await verifyUnhandledConnectionError(console.error.mock.calls[0], {
+          url,
+          searchParams: { room: 'general' },
+          protocols: ['chat'],
+          type: 'reject',
+        });
+      });
+    },
+  );
+
+  it.each(['false'])(
+    'should not show an error if logging is disabled when a connection is received and does not match any interceptors (flag %s)',
+    async (flagValue) => {
+      processArgvSpy.mockReturnValue([
+        'node',
+        './dist/cli.js',
+        'server',
+        'start',
+        '--log-unhandled-connections',
+        flagValue,
+      ]);
+
+      await usingIgnoredConsole(['log', 'warn', 'error'], async (console) => {
+        await runCLI();
+
+        expect(server).toBeDefined();
+        expect(server!.isRunning).toBe(true);
+        expect(server!.logUnhandledConnections).toBe(false);
+
+        await expectWebSocketConnectionToBeRefused(`ws://localhost:${server!.port}/chat`);
+
+        expect(console.warn).toHaveBeenCalledTimes(0);
+        expect(console.error).toHaveBeenCalledTimes(0);
+      });
+    },
+  );
+
+  it('should not log connections rejected by the remote interceptor', async () => {
+    processArgvSpy.mockReturnValue(['node', './dist/cli.js', 'server', 'start', '--log-unhandled-connections']);
 
     await usingIgnoredConsole(['log', 'error'], async (console) => {
       await runCLI();
 
       expect(server).toBeDefined();
       expect(server!.isRunning).toBe(true);
-      expect(server!.hostname).toBe('localhost');
-      expect(server!.port).toEqual(expect.any(Number));
 
-      const interceptor = createHttpInterceptor<{
-        '/users': {
-          GET: { response: { 204: {} } };
-        };
-      }>({
-        type: 'remote',
-        baseURL: `http://localhost:${server!.port}`,
+      const baseURL = `ws://localhost:${server!.port}/chat`;
+
+      await usingWebSocketInterceptor<ChatSchema>({ type: 'remote', baseURL }, async (interceptor) => {
+        await interceptor.connection().respond({ action: 'reject' });
+
+        await expectWebSocketConnectionToBeRefused(baseURL);
+        expect(interceptor.clients).toHaveLength(0);
+
+        expect(console.error).toHaveBeenCalledTimes(0);
       });
-
-      try {
-        await interceptor.start();
-        expect(interceptor.isRunning).toBe(true);
-
-        let wasResponseFactoryCalled = false;
-
-        const responseFactory = vi.fn(async () => {
-          wasResponseFactoryCalled = true;
-
-          await waitForDelay(5000);
-
-          /* istanbul ignore next -- @preserve
-           * This code is unreachable because the request is aborted before the response is sent. */
-          return { status: 204 } as const;
-        });
-
-        await interceptor.get('/users').respond(responseFactory);
-
-        const request = new Request(`http://localhost:${server!.port}/users`);
-
-        const onFetchError = vi.fn<(error: unknown) => void>();
-        const responsePromise = fetch(request).catch(onFetchError);
-
-        await waitFor(() => {
-          expect(wasResponseFactoryCalled).toBe(true);
-        });
-
-        // @ts-expect-error Force the internal web socket client to stop.
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-member-access
-        await interceptor.implementation.worker.webSocketClient.stop();
-
-        await responsePromise;
-
-        await waitFor(() => {
-          expect(onFetchError).toHaveBeenCalled();
-        });
-
-        expect(console.error).toHaveBeenCalledTimes(1);
-
-        const errorMessage = console.error.mock.calls[0].join(' ');
-        await verifyUnhandledRequestMessage(errorMessage, { request, platform: 'node', type: 'reject' });
-      } finally {
-        await interceptor.stop();
-      }
     });
   });
+
+  // No HTTP counterpart: a request that matches no handler is unhandled, but interceptors accept connections by default.
+  it('should not log connections accepted by a remote interceptor without connection handlers', async () => {
+    processArgvSpy.mockReturnValue(['node', './dist/cli.js', 'server', 'start', '--log-unhandled-connections']);
+
+    await usingIgnoredConsole(['log', 'error'], async (console) => {
+      await runCLI();
+
+      expect(server).toBeDefined();
+      expect(server!.isRunning).toBe(true);
+
+      const baseURL = `ws://localhost:${server!.port}/chat`;
+
+      await usingWebSocketInterceptor<ChatSchema>({ type: 'remote', baseURL }, async () => {
+        await expectWebSocketConnectionToOpen(baseURL);
+
+        expect(console.error).toHaveBeenCalledTimes(0);
+      });
+    });
+  });
+
+  it.each<{
+    event: string;
+    releaseConnections: (interceptor: RemoteWebSocketInterceptor<ChatSchema>) => Promise<void>;
+  }>([
+    { event: 'stops', releaseConnections: (interceptor) => interceptor.stop() },
+    // No HTTP counterpart: clearing an HTTP interceptor does not drop its pending requests.
+    { event: 'is cleared', releaseConnections: (interceptor) => interceptor.clear() },
+  ])(
+    'should log and close connections if the interceptor $event before accepting them',
+    async ({ releaseConnections }) => {
+      processArgvSpy.mockReturnValue(['node', './dist/cli.js', 'server', 'start', '--log-unhandled-connections']);
+
+      await usingIgnoredConsole(['log', 'error'], async (console) => {
+        await runCLI();
+
+        expect(server).toBeDefined();
+        expect(server!.isRunning).toBe(true);
+
+        const baseURL = `ws://localhost:${server!.port}/chat`;
+
+        await usingWebSocketInterceptor<ChatSchema>({ type: 'remote', baseURL }, async (interceptor) => {
+          const responseFactoryPromise = createPromiseWithResolvers<{ action: 'accept' }>();
+          const responseFactory = vi.fn(() => responseFactoryPromise);
+
+          await interceptor.connection().respond(responseFactory);
+
+          const socket = new WebSocket(baseURL);
+
+          try {
+            const closeEventPromise = new Promise<CloseEvent>((resolve) => {
+              socket.addEventListener('close', resolve, { once: true });
+            });
+
+            await waitFor(() => {
+              expect(responseFactory).toHaveBeenCalledTimes(1);
+            });
+
+            await releaseConnections(interceptor);
+
+            const closeEvent = await closeEventPromise;
+            expect(closeEvent.code).toBe(WEB_SOCKET_CLOSE_CODES.DEFAULT);
+            expect(closeEvent.reason).toBe('');
+
+            expect(console.error).toHaveBeenCalledTimes(1);
+
+            await verifyUnhandledConnectionError(console.error.mock.calls[0], {
+              url: baseURL,
+              searchParams: {},
+              protocols: [],
+              type: 'close',
+            });
+          } finally {
+            socket.close();
+            responseFactoryPromise.resolve({ action: 'accept' });
+          }
+        });
+      });
+    },
+  );
 });

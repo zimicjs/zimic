@@ -18,6 +18,8 @@ Unlike [unhandled HTTP requests](/docs/zimic-interceptor/guides/http/10-unhandle
 
 You can override the logging behavior per interceptor with `onUnhandledMessage` in [`createWebSocketInterceptor()`](/docs/zimic-interceptor/api/ws/1-create-websocket-interceptor.mdx), or by setting [`interceptor.onUnhandledMessage`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptoronunhandledmessage). `onUnhandledMessage` also accepts a function to dynamically determine which strategy to use for each unhandled message.
 
+`onUnhandledMessage` applies only to messages. If a connection does not reach any interceptor, see [unhandled connections](/docs/zimic-interceptor/guides/ws/9-unhandled-connections.md).
+
 ## Ignoring unhandled messages
 
 Use `log: false` to stop logging unhandled messages. This is useful for messages that you don't need to handle in your tests, such as heartbeats.
@@ -68,8 +70,6 @@ If the function throws an error, the error is logged and the default strategy is
 A client message is tried against the handlers of every running interceptor [sharing its connection](/docs/zimic-interceptor/guides/ws/4-connections.mdx#sharing-connections), from the last handler created to the first. If a restriction, delay, effect, or response of a handler throws an error, the error is logged, the message is unhandled, and older handlers are not tried. An unhandled message uses the strategy of the last started interceptor sharing the connection, or the default strategy if that interceptor defines none.
 
 [Remote interceptors](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md) follow the same rules. Interceptors in separate processes or with different authentication tokens can share an interceptor server, which gives each connection to the interceptors of only one process and token. Among the groups with a running interceptor whose [base URL matches](/docs/zimic-interceptor/api/ws/1-create-websocket-interceptor.mdx) the connection URL, the server picks the group that connected most recently. Starting an interceptor in an older process or with an older token does not move new connections to it. Handlers of other processes and tokens are not tried.
-
-If no running interceptor matches the connection URL, the connection is not intercepted and its messages are not logged. In local interceptors, the connection reaches the real network. If the connection was targeted to an interceptor server, the server refuses its handshake, so the client receives the same events as for a [rejected connection](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlerrespond).
 
 :::tip FAQ: <span>Why was my message unhandled?</span>
 
