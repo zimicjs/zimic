@@ -89,13 +89,13 @@ If you expected a message to be handled, but it was not, make sure that:
 
 When a connection does not reach a running interceptor, usually because no interceptor [base URL](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorbaseurl) matches its URL, the connection is considered **unhandled**. Connections that an interceptor accepts are handled even if they match no [connection handler](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx), because interceptors accept connections by default. Connections rejected by a connection handler are also handled. Learn more about [handling connections](/docs/zimic-interceptor/guides/ws/4-connections.mdx#handling-connections).
 
-In [local interceptors](/docs/zimic-interceptor/guides/ws/1-local-websocket-interceptors.md), unhandled connections reach the real network and are not logged. In [remote interceptors](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md), the [interceptor server](/docs/zimic-interceptor/cli/1-server.md) rejects them and logs an error to the console by default.
+In [local interceptors](/docs/zimic-interceptor/guides/ws/1-local-websocket-interceptors.md), connections that match no interceptor reach the real network and are not logged. In [remote interceptors](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md), the [interceptor server](/docs/zimic-interceptor/cli/1-server.md) rejects them and logs an error to the console by default.
 
 You can configure these logs in the interceptor server with [`--log-unhandled-connections`](/docs/zimic-interceptor/cli/1-server.md#zimic-interceptor-server-start) in the CLI, or with `logUnhandledConnections` in [`createInterceptorServer()`](/docs/zimic-interceptor/api/server/1-create-interceptor-server.md). Unlike `onUnhandledMessage`, these options apply to the whole server, not to each interceptor.
 
 ### Ignoring unhandled connections
 
-Use `--log-unhandled-connections false` to stop logging unhandled connections. The server still rejects them.
+Use `--log-unhandled-connections false` to stop logging unhandled connections. This changes only the logs, not how the server rejects or closes the connections.
 
 ```bash
 zimic-interceptor server start --log-unhandled-connections false
