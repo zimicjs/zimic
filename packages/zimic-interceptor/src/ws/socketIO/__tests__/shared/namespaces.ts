@@ -449,7 +449,7 @@ export function declareNamespacesSocketIOProtocolTests(options: SharedSocketIOPr
           await formatValueToLog(searchParams),
           '\n    Namespace:',
           await formatValueToLog(namespace),
-          '\n\nLearn more: https://zimic.dev/docs/interceptor/guides/ws/unhandled-messages#unhandled-connections',
+          '\n\nLearn more: https://zimic.dev/docs/interceptor/guides/ws/unhandled-connections',
         ]);
       });
     });

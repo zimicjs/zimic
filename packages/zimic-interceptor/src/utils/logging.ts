@@ -130,7 +130,7 @@ export async function logUnhandledConnectionError(url: string, protocols: string
     formattedSearchParams,
     '\n    Protocols:',
     formattedProtocols,
-    '\n\nLearn more: https://zimic.dev/docs/interceptor/guides/ws/unhandled-messages#unhandled-connections',
+    '\n\nLearn more: https://zimic.dev/docs/interceptor/guides/ws/unhandled-connections',
   );
 }
 
@@ -149,7 +149,7 @@ export async function logUnhandledSocketIONamespaceConnectionError(url: string, 
     formattedSearchParams,
     '\n    Namespace:',
     formattedNamespace,
-    '\n\nLearn more: https://zimic.dev/docs/interceptor/guides/ws/unhandled-messages#unhandled-connections',
+    '\n\nLearn more: https://zimic.dev/docs/interceptor/guides/ws/unhandled-connections',
   );
 }
 

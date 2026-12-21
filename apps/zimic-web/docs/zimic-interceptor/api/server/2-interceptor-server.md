@@ -42,7 +42,7 @@ Whether to log warnings about unhandled requests to the console. It can be reass
 
 ## `server.logUnhandledConnections`
 
-Whether to log errors about [unhandled WebSocket connections](/docs/zimic-interceptor/guides/ws/8-unhandled-messages.md#unhandled-connections) to the console. It can be reassigned to a new value.
+Whether to log errors about [unhandled WebSocket connections](/docs/zimic-interceptor/guides/ws/9-unhandled-connections.md) to the console. It can be reassigned to a new value.
 
 **Type**: `boolean` (default: `true`)
 

@@ -31,7 +31,7 @@ createInterceptorServer(options);
 
    - **logUnhandledConnections**: `boolean | undefined` (default: `true`)
 
-     Whether to log errors about [unhandled WebSocket connections](/docs/zimic-interceptor/guides/ws/8-unhandled-messages.md#unhandled-connections) to the console.
+     Whether to log errors about [unhandled WebSocket connections](/docs/zimic-interceptor/guides/ws/9-unhandled-connections.md) to the console.
 
    - **tokensDirectory**: `string | undefined` (default: `undefined`)
 
