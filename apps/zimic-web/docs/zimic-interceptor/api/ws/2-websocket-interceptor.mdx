@@ -176,7 +176,9 @@ After a client message is intercepted, Zimic tries to find a handler that matche
 
 The handlers are checked from the **last** one created to the first one, so new handlers have preference over older ones. This allows you to declare generic and specific handlers based on their order of creation. For example, a generic handler for `/` can respond to every message, while a specific handler in a test case can respond only to messages of type `message`. In this case, the specific handler will be considered first as long as it is created **after** the generic one.
 
-This order spans the handlers of all interceptors holding the connection, regardless of the order in which they started or the paths of the handlers. A handler whose restrictions are not met or whose [`handler.times()`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlertimes) limit is exhausted is skipped in favor of older handlers. If no handler matches, the message is [unhandled](/docs/zimic-interceptor/guides/ws/8-unhandled-messages.md). A handler created after [`interceptor.clear()`](#interceptorclear) is the newest one.
+This order spans the handlers of all interceptors holding the connection, regardless of the order in which they started or the paths of the handlers. A handler created after [`interceptor.clear()`](#interceptorclear) is the newest one.
+
+A handler matches no messages until it is declared with [`handler.with()`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlerwith), [`handler.from()`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlerfrom), [`handler.respond()`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlerrespond), [`handler.effect()`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlereffect), [`handler.delay()`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlerdelay), or [`handler.times()`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlertimes). Handlers without declarations, whose restrictions are not met, or whose [`handler.times()`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlertimes) limit is exhausted are skipped in favor of older handlers. If no handler matches, the message is [unhandled](/docs/zimic-interceptor/guides/ws/8-unhandled-messages.md). To match every message without restricting or responding to it, declare `handler.times(0, Infinity)`.
 
 **Related**:
 
@@ -186,8 +188,6 @@ This order spans the handlers of all interceptors holding the connection, regard
 ### `interceptor.message()`
 
 Creates a [`WebSocketMessageHandler`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx) for client-to-server messages.
-
-A new handler matches no messages until it is declared with [`handler.with()`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlerwith), [`handler.from()`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlerfrom), [`handler.respond()`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlerrespond), [`handler.effect()`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlereffect), [`handler.delay()`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlerdelay), or [`handler.times()`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlertimes), so older handlers keep matching until then. To match every message without restricting or responding to it, declare `handler.times(0, Infinity)`.
 
 <Tabs groupId="zimic-websocket-interceptor-type">
   <TabItem value="local" label="Local interceptor">
@@ -229,7 +229,9 @@ interceptor.message(path);
 
 After a connection attempt is intercepted, Zimic tries to find a handler that matches it, considering the path, [restrictions](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlerwith), and [limits on the number of connections](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlertimes) of the handler. The first handler that matches decides whether the connection is [accepted or rejected](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlerrespond).
 
-The handlers are checked in the same [order as message handlers](#declaring-message-handlers). If no handler matches, the connection is accepted.
+The handlers are checked in the same [order as message handlers](#declaring-message-handlers).
+
+A handler matches no connections until it is declared with [`handler.with()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlerwith), [`handler.respond()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlerrespond), [`handler.effect()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlereffect), [`handler.delay()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlerdelay), or [`handler.times()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlertimes). Handlers without declarations, whose restrictions are not met, or whose [`handler.times()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlertimes) limit is exhausted are skipped in favor of older handlers. A handler without declarations saves no connections. If no handler matches, the connection is accepted. To match every connection without restricting or rejecting it, declare `handler.times(0, Infinity)`.
 
 **Related**:
 
@@ -239,8 +241,6 @@ The handlers are checked in the same [order as message handlers](#declaring-mess
 ### `interceptor.connection()`
 
 Creates a [`WebSocketConnectionHandler`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx) for connection attempts to the interceptor.
-
-A new handler matches no connections until it is declared with [`handler.with()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlerwith), [`handler.respond()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlerrespond), [`handler.effect()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlereffect), [`handler.delay()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlerdelay), or [`handler.times()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlertimes), so older handlers keep matching until then. An undeclared handler saves no connections. Connections that no other handler matches are still accepted. To match every connection without restricting or rejecting it, declare `handler.times(0, Infinity)`.
 
 <Tabs groupId="zimic-websocket-interceptor-type">
   <TabItem value="local" label="Local interceptor">
