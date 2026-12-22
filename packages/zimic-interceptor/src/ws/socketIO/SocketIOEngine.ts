@@ -471,16 +471,12 @@ class SocketIOEngine {
     }
   }
 
-  // As `socket.disconnect()` in a Socket.IO server, which leaves the connection open for other namespaces.
+  // As `socket.disconnect()` in a Socket.IO server, which leaves the connection open for other namespaces. Sockets still
+  // joining the namespace are told too, because they wait for their connection until they receive a reply.
   private disconnectNamespace(protocol: AnySocketIOProtocol, session: SocketIOEngineSession) {
-    const isOpen = session.connections.get(protocol.namespace)?.state === 'open';
-
     // Released first, so an encoder error does not keep the client listed.
     this.releaseNamespace(protocol, session);
-
-    if (isOpen) {
-      this.sendSocketPacket(session, { type: PacketType.DISCONNECT, nsp: protocol.namespace });
-    }
+    this.sendSocketPacket(session, { type: PacketType.DISCONNECT, nsp: protocol.namespace });
   }
 
   private releaseNamespace(protocol: AnySocketIOProtocol, session: SocketIOEngineSession) {
@@ -501,8 +497,9 @@ class SocketIOEngine {
 
     const wasClearedBeforeJoining = session.namespacesClearedBeforeJoining.delete(protocol.namespace);
 
+    // The session stays open because other namespaces may still be joining it. Clients close it when no namespace uses it.
     if (wasClearedBeforeJoining) {
-      this.refuseClearedNamespace(protocol, session);
+      this.disconnectNamespace(protocol, session);
       return;
     }
 
@@ -547,14 +544,8 @@ class SocketIOEngine {
     const wasClearedBeforeDeciding = openClientResult.result === 'aborted' && !releaseController.signal.aborted;
 
     if (wasClearedBeforeDeciding) {
-      this.refuseClearedNamespace(protocol, session);
+      this.disconnectNamespace(protocol, session);
     }
-  }
-
-  // A socket waits for its namespace connection until it receives a reply. The session stays open because other
-  // namespaces may still be joining it. Clients close it themselves when no namespace uses it.
-  private refuseClearedNamespace(protocol: AnySocketIOProtocol, session: SocketIOEngineSession) {
-    this.sendSocketPacket(session, { type: PacketType.DISCONNECT, nsp: protocol.namespace });
   }
 
   // A rejected socket waits for its namespace connection until it receives a reply, so an error that cannot be sent is

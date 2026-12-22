@@ -195,7 +195,9 @@ export function declareClientsSocketIOProtocolTests(options: SharedSocketIOProto
             decisionReleasedPromise.resolve();
 
             await closePromise;
-            expect(socket.io.engine.readyState).toBe('closed');
+
+            // A disconnected client closes its connection only after its pending packets are sent.
+            await waitFor(() => expect(socket.io.engine.readyState).toBe('closed'));
           });
         });
       },

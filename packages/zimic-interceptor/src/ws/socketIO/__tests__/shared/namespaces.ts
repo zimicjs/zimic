@@ -1,7 +1,7 @@
 import { createPromiseWithResolvers } from '@zimic/utils/data';
 import { waitFor } from '@zimic/utils/time';
 import color from 'picocolors';
-import type { PacketType } from 'socket.io-parser';
+import { PacketType } from 'socket.io-parser';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { formatValueToLog } from '@/utils/logging';
@@ -213,7 +213,7 @@ export function declareNamespacesSocketIOProtocolTests(options: SharedSocketIOPr
       );
     });
 
-    it('should not disconnect a namespace whose interceptor is cleared while its connection is decided', async () => {
+    it('should disconnect only the namespace whose interceptor is cleared while its connection is decided', async () => {
       const decisionStartedPromise = createPromiseWithResolvers<void>();
       const decisionReleasedPromise = createPromiseWithResolvers<void>();
 
@@ -246,8 +246,11 @@ export function declareNamespacesSocketIOProtocolTests(options: SharedSocketIOPr
 
           await markerPromise;
 
-          // Packets arrive in order, so receiving the marker first proves the admin namespace received nothing.
-          expect(receivedPackets.filter((packet) => packet.nsp === '/admin')).toEqual([]);
+          // Packets arrive in order, so receiving the marker proves the admin namespace received nothing else before it.
+          expect(receivedPackets.filter((packet) => packet.nsp === '/admin')).toEqual([
+            { nsp: '/admin', type: PacketType.DISCONNECT },
+          ]);
+          expect(adminInterceptor.clients).toHaveLength(0);
           expect(rootSocket.connected).toBe(true);
         });
       });
