@@ -213,10 +213,12 @@ class LocalWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
     // MSW does not wait for connection listeners, but it awaits `run` before opening a mocked socket, so a connection
     // decided here does not open before its decision.
     mswHandler.run = async (connection) => {
-      const { client, info } = connection;
       const matchedConnection = { ...connection, params: {} };
 
-      const routing = this.routeLocalConnectionToHolders(client, this.findConnectionHolders(client.url));
+      const routing = this.routeLocalConnectionToHolders(
+        connection.client,
+        this.findConnectionHolders(connection.client.url),
+      );
 
       if (routing.claim) {
         return matchedConnection;
@@ -228,8 +230,8 @@ class LocalWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
       }
 
       const pendingConnection: PendingLocalWebSocketConnection = {
-        connection: client,
-        protocols: normalizeRequestedProtocols(info.protocols),
+        connection: connection.client,
+        protocols: normalizeRequestedProtocols(connection.info.protocols),
         holders: routing.holders,
       };
 
