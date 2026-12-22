@@ -351,20 +351,22 @@ export function declareConnectionsWebSocketInterceptorTests(
     },
   );
 
-  it('should list one client per connection after restarted if an HTTP interceptor stopped earlier', async () => {
+  it('should list one client per connection if started while the last running interceptor stops', async () => {
     const baseURL = getBaseURL();
 
-    await usingWebSocketInterceptor<ChatSchema>({ type, baseURL }, async (interceptor) => {
+    await usingWebSocketInterceptor<ChatSchema>({ type, baseURL }, async (stoppingInterceptor) => {
+      // Local interceptors share their MSW worker, which restores its earlier handlers once no other interceptor uses it.
       await usingHttpInterceptor({ type, baseURL: baseURL.replace(/^ws/, 'http') }, async (httpInterceptor) => {
         await httpInterceptor.stop();
       });
 
-      await interceptor.stop();
-      await interceptor.start();
+      await usingWebSocketInterceptor<ChatSchema>({ type, baseURL }, { start: false }, async (startingInterceptor) => {
+        await Promise.all([stoppingInterceptor.stop(), startingInterceptor.start()]);
 
-      await usingWebSocketClient<ChatSchema, '/'>(baseURL, async () => {
-        await waitFor(() => {
-          expect(interceptor.clients).toHaveLength(1);
+        await usingWebSocketClient<ChatSchema, '/'>(baseURL, async () => {
+          await waitFor(() => {
+            expect(startingInterceptor.clients).toHaveLength(1);
+          });
         });
       });
     });
