@@ -1,5 +1,6 @@
 import path from 'path';
 import { playwright } from '@vitest/browser-playwright';
+import { countTestFilesInCoverage } from '@zimic/vitest-config';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
@@ -74,5 +75,5 @@ export default defineConfig({
   optimizeDeps: {
     include: ['@vitest/coverage-istanbul'],
   },
-  plugins: [],
+  plugins: [countTestFilesInCoverage],
 });

@@ -1,0 +1,22 @@
+{
+  "name": "@zimic/vitest-config",
+  "version": "0.0.0",
+  "type": "module",
+  "private": false,
+  "files": [
+    "*.js",
+    "*.d.ts"
+  ],
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    }
+  },
+  "devDependencies": {
+    "typescript": "npm:@typescript/typescript6@^6.0.2"
+  },
+  "peerDependencies": {
+    "vitest": "^5.0.0"
+  }
+}

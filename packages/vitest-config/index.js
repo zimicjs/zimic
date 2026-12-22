@@ -1,0 +1,24 @@
+const TYPE_TEST_PATTERN = '**/*.types.test.ts';
+
+/** @type {import('vitest/config').Plugin} */
+export const countTestFilesInCoverage = {
+  name: 'count-test-files-in-coverage',
+
+  configureVitest({ vitest, project }) {
+    const { coverage } = vitest.config;
+
+    // Vitest always excludes the test files of each project from the coverage and has no option to count them.
+    const testPatterns = [...vitest.config.include, ...project.config.include];
+    const countedExclude = coverage.exclude.filter((pattern) => !testPatterns.includes(pattern));
+
+    if (countedExclude.length === coverage.exclude.length) {
+      throw new Error(
+        `Could not count the test files of project '${project.name}' in the coverage: ` +
+          'Vitest did not add their patterns to `coverage.exclude`.',
+      );
+    }
+
+    // Changed in place because the coverage provider may already hold this array.
+    coverage.exclude.splice(0, coverage.exclude.length, ...countedExclude, TYPE_TEST_PATTERN);
+  },
+};
