@@ -551,6 +551,46 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
       },
     );
 
+    // `socket.io-client` handles a close packet before the other packets of the same payload.
+    it('should send the disconnect and close packets in separate polls to clients cleared between two polls', async () => {
+      await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
+        const session = await openPollingSession(baseURL);
+
+        await fetch(session.url, { method: 'POST', body: NAMESPACE_CONNECT_PACKET });
+
+        const connectReply = await (await fetch(session.url)).text();
+        expect(connectReply).toMatch(/^40\{"sid":/);
+
+        await interceptor.clear();
+
+        const disconnectPoll = await fetch(session.url);
+        expect(await disconnectPoll.text()).toBe(NAMESPACE_DISCONNECT_PACKET);
+
+        const closePoll = await fetch(session.url);
+        expect(await closePoll.text()).toBe(CLOSE_PACKET);
+      });
+    });
+
+    it('should accept packets that cleared clients send before receiving their disconnect packet', async () => {
+      await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
+        const session = await openPollingSession(baseURL);
+
+        await fetch(session.url, { method: 'POST', body: NAMESPACE_CONNECT_PACKET });
+
+        const connectReply = await (await fetch(session.url)).text();
+        expect(connectReply).toMatch(/^40\{"sid":/);
+
+        await interceptor.clear();
+
+        const eventResponse = await fetch(session.url, { method: 'POST', body: '42["event","after clear"]' });
+        expect(eventResponse.status).toBe(200);
+        expect(await eventResponse.text()).toBe('ok');
+
+        const poll = await fetch(session.url);
+        expect(await poll.text()).toBe(NAMESPACE_DISCONNECT_PACKET);
+      });
+    });
+
     it('should stop even if a connected client never polls again', async () => {
       await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
         const session = await openPollingSession(baseURL);

@@ -201,7 +201,6 @@ export function declareClientsSocketIOProtocolTests(options: SharedSocketIOProto
 
           const disconnectionPromise = waitForSocketDisconnection(socket);
 
-          // Polling clients just connected are usually between two polls, so the disconnect packet waits for the next one.
           await letGo(interceptor);
 
           expect(await disconnectionPromise).toBe('io server disconnect');

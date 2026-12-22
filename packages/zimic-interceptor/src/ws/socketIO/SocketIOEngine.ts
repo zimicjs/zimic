@@ -279,6 +279,11 @@ class SocketIOEngine {
       return { status: 400, body: ENGINE_IO_ERRORS.BAD_HANDSHAKE_METHOD } as const;
     }
 
+    // An error would close the client before the poll that receives its queued packets.
+    if (this.undeliveredTransports.has(sessionId)) {
+      return { status: 200, body: 'ok' } as const;
+    }
+
     const session = this.sessions.get(sessionId);
 
     if (!session) {
@@ -290,6 +295,8 @@ class SocketIOEngine {
     for (const packet of packets) {
       if (packet.type === 'close') {
         this.closeSession(session);
+        // A client that closes its session does not poll again.
+        this.undeliveredTransports.delete(session.id);
       } else {
         this.receivePacket(session, packet);
       }
