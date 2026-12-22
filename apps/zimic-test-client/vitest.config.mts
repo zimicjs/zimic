@@ -6,9 +6,9 @@ import path from 'path';
 import { defineConfig } from 'vitest/config';
 
 // Vite warns about JSON imports without attributes, which TypeScript supports only since version 5.3.
-const packageJSON = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, './package.json'), 'utf-8')) as {
-  devDependencies: Record<string, string>;
-};
+const packageJSONFilePath = path.resolve(import.meta.dirname, './package.json');
+const packageJSONAsString = fs.readFileSync(packageJSONFilePath, 'utf-8');
+const packageJSON = JSON.parse(packageJSONAsString) as { devDependencies: Record<string, string> };
 
 // Configuration packages are not runtime dependencies, and `@zimic/utils` is bundled into the published packages
 // instead of installed by consumers.
