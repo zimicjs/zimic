@@ -465,13 +465,9 @@ class SocketIOEngine {
         console.error(error);
       }
 
-      this.closeSessionIfUnused(session);
-    }
-  }
-
-  private closeSessionIfUnused(session: SocketIOEngineSession) {
-    if (session.connections.size === 0) {
-      this.closeSession(session);
+      if (session.connections.size === 0) {
+        this.closeSession(session);
+      }
     }
   }
 
@@ -506,7 +502,7 @@ class SocketIOEngine {
     const wasClearedBeforeJoining = session.namespacesClearedBeforeJoining.delete(protocol.namespace);
 
     if (wasClearedBeforeJoining) {
-      this.disconnectClearedNamespace(protocol, session);
+      this.refuseClearedNamespace(protocol, session);
       return;
     }
 
@@ -551,20 +547,14 @@ class SocketIOEngine {
     const wasClearedBeforeDeciding = openClientResult.result === 'aborted' && !releaseController.signal.aborted;
 
     if (wasClearedBeforeDeciding) {
-      this.disconnectClearedNamespace(protocol, session);
+      this.refuseClearedNamespace(protocol, session);
     }
   }
 
-  // A socket waits for its namespace connection until it receives a reply or its session closes, so a session kept open
-  // by other namespaces replies that the cleared one is disconnected.
-  private disconnectClearedNamespace(protocol: AnySocketIOProtocol, session: SocketIOEngineSession) {
-    this.releaseNamespace(protocol, session);
-
-    if (session.connections.size === 0) {
-      this.closeSession(session);
-    } else {
-      this.sendSocketPacket(session, { type: PacketType.DISCONNECT, nsp: protocol.namespace });
-    }
+  // A socket waits for its namespace connection until it receives a reply. The session stays open because other
+  // namespaces may still be joining it. Clients close it themselves when no namespace uses it.
+  private refuseClearedNamespace(protocol: AnySocketIOProtocol, session: SocketIOEngineSession) {
+    this.sendSocketPacket(session, { type: PacketType.DISCONNECT, nsp: protocol.namespace });
   }
 
   // A rejected socket waits for its namespace connection until it receives a reply, so an error that cannot be sent is
