@@ -125,7 +125,7 @@ A type-safe API client built on the native `fetch`.
 
 ### `@zimic/ws`
 
-A WebSocket client and server with messages typed by one schema.
+A WebSocket client and server with messages typed by one schema. This package is experimental, and its API may change before becoming stable.
 
 - **Typed messages and connections**
 
