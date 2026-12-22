@@ -11,6 +11,7 @@ import {
 } from 'msw';
 
 import LocalMSWWorkerStore from '@/interceptor/LocalMSWWorkerStore';
+import type { MSWWorker } from '@/interceptor/types/msw';
 import { removeArrayElement } from '@/utils/arrays';
 import { isURLUnderBaseURL } from '@/utils/urls';
 import {
@@ -27,7 +28,6 @@ import {
 import WebSocketInterceptorImplementation, {
   AnyWebSocketInterceptorImplementation,
 } from '../interceptor/WebSocketInterceptorImplementation';
-import type { MSWWorker } from './types/msw';
 import { LocalWebSocketInterceptorWorkerOptions } from './types/options';
 import WebSocketInterceptorWorker from './WebSocketInterceptorWorker';
 
