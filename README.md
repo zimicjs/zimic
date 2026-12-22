@@ -30,45 +30,9 @@
 
 ---
 
-Zimic lets you declare an HTTP or WebSocket API once, as a TypeScript schema, and use it to type your requests, messages, and the interceptors in your tests. TypeScript flags code that does not match the schema. Pick the packages your project needs.
+Zimic lets you declare an HTTP or WebSocket API once, as a TypeScript schema, and use it to type your requests, messages, and the interceptors in your tests. TypeScript flags code that does not match the schema.
 
-## Quick start
-
-```bash
-npm install @zimic/http @zimic/fetch
-```
-
-```ts
-import { HttpSchema } from '@zimic/http';
-import { createFetch } from '@zimic/fetch';
-
-type Schema = HttpSchema<{
-  '/users': {
-    GET: {
-      response: {
-        200: { body: { username: string }[] };
-      };
-    };
-  };
-}>;
-
-const fetch = createFetch<Schema>({ baseURL: 'http://localhost:3000' });
-
-const response = await fetch('/users', { method: 'GET' });
-const users = await response.json(); // { username: string }[]
-```
-
-Intercept the same endpoint in tests with [`@zimic/interceptor`](https://zimic.dev/docs/interceptor/getting-started), or type WebSocket clients and servers with [`@zimic/ws`](https://zimic.dev/docs/ws/getting-started).
-
-## Which package do I need?
-
-| You want to                                       | Install                                |
-| ------------------------------------------------- | -------------------------------------- |
-| Type an HTTP API, by hand or from OpenAPI         | `@zimic/http`                          |
-| Make typed HTTP requests                          | `@zimic/http` and `@zimic/fetch`       |
-| Intercept HTTP requests in tests or development   | `@zimic/http` and `@zimic/interceptor` |
-| Type WebSocket clients and servers (experimental) | `@zimic/ws`                            |
-| Intercept WebSocket messages (experimental)       | `@zimic/ws` and `@zimic/interceptor`   |
+New to Zimic? Start with the [introduction](https://zimic.dev/docs), or go to the getting started guide of a package: [`@zimic/http`](https://zimic.dev/docs/http/getting-started), [`@zimic/fetch`](https://zimic.dev/docs/fetch/getting-started), [`@zimic/ws`](https://zimic.dev/docs/ws/getting-started), or [`@zimic/interceptor`](https://zimic.dev/docs/interceptor/getting-started).
 
 ## Highlights
 
