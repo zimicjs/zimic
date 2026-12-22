@@ -4,7 +4,7 @@ import { playwright } from '@vitest/browser-playwright';
 import path from 'path';
 import { defineConfig } from 'vitest/config';
 
-import packageJSON from './package.json';
+import packageJSON from './package.json' with { type: 'json' };
 
 // Configuration packages are not runtime dependencies, and `@zimic/utils` is bundled into the published packages
 // instead of installed by consumers.
@@ -29,6 +29,8 @@ export default defineConfig({
           environment: 'node',
           include: ['./{src,tests}/**/*.test.ts', './{src,tests}/**/*.node.test.ts'],
           exclude: ['**/*.browser.test.ts'],
+          // MSW reads `localStorage` when it loads, and Node.js warns about it unless web storage is off.
+          execArgv: ['--no-experimental-webstorage'],
         },
       },
       {
@@ -73,8 +75,8 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
-      '@tests': path.resolve(__dirname, './tests'),
+      '@': path.resolve(import.meta.dirname, './src'),
+      '@tests': path.resolve(import.meta.dirname, './tests'),
     },
   },
   optimizeDeps: {
