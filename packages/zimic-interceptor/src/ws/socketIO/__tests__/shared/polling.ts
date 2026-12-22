@@ -544,6 +544,33 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
       });
     });
 
+    // Saving requests makes the polling interceptor take longer to create a response.
+    it.each([{ isSavingEnabled: false }, { isSavingEnabled: true }])(
+      'should answer pending polls with a close packet when the interceptor stops (request saving: $isSavingEnabled)',
+      async ({ isSavingEnabled }) => {
+        polling.requestSaving.enabled = isSavingEnabled;
+
+        const pollingURL = `${baseURL.replace(/^ws/, 'http')}/?EIO=4&transport=polling`;
+
+        await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
+          const openPacket = await (await fetch(pollingURL)).text();
+          const { sid } = JSON.parse(openPacket.slice(1)) as { sid: string };
+          const sessionURL = `${pollingURL}&sid=${sid}`;
+
+          // One poll overlaps the other, so its error means that the other one is pending.
+          const polls = [fetch(sessionURL), fetch(sessionURL)];
+          const overlappingPoll = await Promise.race(polls);
+          expect(overlappingPoll.status).toBe(400);
+
+          await interceptor.stop();
+
+          const pendingPoll = (await Promise.all(polls)).find((poll) => poll !== overlappingPoll);
+          expect(pendingPoll?.status).toBe(200);
+          expect(await pendingPoll?.text()).toBe('1');
+        });
+      },
+    );
+
     it('should not open polling sessions while the last namespace stops', async () => {
       const { stopStartedPromise, releaseStop } = pausePollingInterceptorStop(polling);
 
@@ -760,6 +787,19 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
 
         await rootInterceptor.stop();
         expect(polling.isRunning).toBe(false);
+      });
+    });
+
+    it('should stop the polling interceptor while timers are faked', async () => {
+      await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+        try {
+          await interceptor.stop();
+          expect(polling.isRunning).toBe(false);
+        } finally {
+          vi.useRealTimers();
+        }
       });
     });
 

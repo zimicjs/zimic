@@ -159,6 +159,24 @@ function reportUnsupportedEngineIOVersion(version: string | null) {
   return message;
 }
 
+// Read when this module loads, so fake timers installed by tests afterward do not keep interceptors from stopping.
+const nativeSetTimeout = globalThis.setTimeout;
+
+function waitForNextTask() {
+  return new Promise<void>((resolve) => {
+    nativeSetTimeout(resolve, 0);
+  });
+}
+
+// Closing a session completes its pending poll, but the polling interceptor drops responses still being created when it
+// stops, which would reject the poll instead of sending the close packet. If it saves requests, it also reads a clone of
+// each response, which takes several tasks in browsers. An equal read started later completes after it.
+async function waitForPollResponses() {
+  await waitForNextTask();
+  await new Response(CLOSE_PACKET).clone().text();
+  await waitForNextTask();
+}
+
 const engines = new Map<string, SocketIOEngine>();
 
 function getSocketIOEngineKey(interceptor: SocketIOEngineInterceptor) {
@@ -437,7 +455,11 @@ class SocketIOEngine {
   private async stopPollingAndRemove() {
     try {
       await Promise.allSettled([this.pollingStart]);
-      await this.options.polling?.stop();
+
+      if (this.options.polling) {
+        await waitForPollResponses();
+        await this.options.polling.stop();
+      }
     } finally {
       engines.delete(getSocketIOEngineKey(this.interceptor));
     }
