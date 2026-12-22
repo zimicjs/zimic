@@ -13,6 +13,7 @@ import {
   INTERCEPTOR_SERVER_RPC_VERSION_PARAMETER,
 } from '@/interceptor/constants';
 import InvalidWebSocketMessageError from '@/utils/webSocket/errors/InvalidWebSocketMessageError';
+import type { WebSocketEventMessageListener } from '@/utils/webSocket/types';
 import InterceptorServerWebSocketClient from '@/utils/webSocket/WebSocketClient';
 import { usingIgnoredConsole } from '@tests/utils/console';
 import { createInternalHttpInterceptor } from '@tests/utils/interceptors';
@@ -494,11 +495,8 @@ describe('Interceptor server > HTTP', () => {
         messageTimeout: 500,
       });
 
-      const handleRequestListener = vi.fn(() => ({
-        response: { type: 'basic' as const, status: 204, statusText: '', headers: {}, body: null },
-        matchedSomeHandler: true,
-        wasUnhandledRequestLogged: false,
-      }));
+      const handleRequestListener =
+        vi.fn<WebSocketEventMessageListener<InterceptorServerWebSocketSchema, 'interceptors/http/requests/handle'>>();
       worker.onChannel('event', 'interceptors/http/requests/handle', handleRequestListener);
 
       try {

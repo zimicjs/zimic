@@ -11,6 +11,7 @@ import {
   INTERCEPTOR_SERVER_RPC_VERSION_PARAMETER,
 } from '@/interceptor/constants';
 import InvalidWebSocketMessageError from '@/utils/webSocket/errors/InvalidWebSocketMessageError';
+import type { WebSocketEventMessageListener } from '@/utils/webSocket/types';
 import InterceptorServerWebSocketClient from '@/utils/webSocket/WebSocketClient';
 import { usingIgnoredConsole } from '@tests/utils/console';
 import {
@@ -27,7 +28,7 @@ import {
 } from '@tests/utils/webSocket';
 
 import InterceptorServer from '../InterceptorServer';
-import type { InterceptorServerWebSocketSchema, WebSocketClientConnectionReply } from '../types/schema';
+import type { InterceptorServerWebSocketSchema } from '../types/schema';
 
 describe('Interceptor server > WebSocket', () => {
   let server: InterceptorServer | undefined;
@@ -395,12 +396,8 @@ describe('Interceptor server > WebSocket', () => {
           url: `ws://${server.hostname}:${server.port}`,
         });
 
-        const connectionListener = vi.fn(
-          ({ data }: { data: { interceptorIds: string[] } }): WebSocketClientConnectionReply => ({
-            action: 'accept',
-            acceptedInterceptorIds: data.interceptorIds,
-          }),
-        );
+        const connectionListener =
+          vi.fn<WebSocketEventMessageListener<InterceptorServerWebSocketSchema, 'interceptors/ws/clients/connect'>>();
         worker.onChannel('event', 'interceptors/ws/clients/connect', connectionListener);
 
         try {

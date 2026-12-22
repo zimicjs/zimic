@@ -24,7 +24,11 @@ async function getStaticImportSpecifiers(filePath: string) {
       specifiers.push(node.moduleSpecifier.text);
     } else if (isRequireCall && node.arguments.length > 0 && ts.isStringLiteral(node.arguments[0])) {
       specifiers.push(node.arguments[0].text);
-    } else if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) {
+    }
+
+    /* istanbul ignore next -- @preserve
+     * The current declarations have no import types, such as `import('module').Type`, but a build may emit them. */
+    if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) {
       if (ts.isStringLiteral(node.argument.literal)) {
         specifiers.push(node.argument.literal.text);
       }
@@ -114,17 +118,15 @@ describe('Optional peer dependencies', () => {
   it('should declare the expected peer imports of every package entry', () => {
     const packageEntryPaths = new Set(Object.values(packageJSON.bin).map((entryPath) => path.normalize(entryPath)));
 
-    for (const [subpath, target] of Object.entries(packageJSON.exports)) {
-      if (subpath === './package.json') {
-        continue;
-      }
-
+    for (const target of Object.values(packageJSON.exports)) {
       const targetPaths = typeof target === 'string' ? [target] : Object.values(target);
 
       for (const targetPath of targetPaths) {
         packageEntryPaths.add(path.normalize(targetPath));
       }
     }
+
+    packageEntryPaths.delete('package.json');
 
     expect(
       Array.from(packageEntryPaths).sort(),
