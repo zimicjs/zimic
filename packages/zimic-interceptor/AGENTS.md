@@ -17,7 +17,7 @@ WebSocket interceptors follow the mental model of HTTP interceptors. Keep these 
 - Error classes, messages, and the conditions that throw them.
 - Test organization: `<Class>.<topic>.{node,browser}.test.ts` files that run shared cases from `__tests__/shared/<topic>.ts`, with matching describe blocks and test names. Type tests are the exception, as stated under Testing.
 
-Local and remote interceptors behave identically for routing, fall-through, and unhandled strategies. Diverge only for a platform constraint such as MSW's URL handling, and state it next to the code.
+Local and remote interceptors behave identically for routing, fall-through, and unhandled strategies. Diverge only for a platform constraint, such as `socket.io-client` keeping the native `WebSocket`, which limits local interceptors with the Socket.IO protocol to polling, and state it next to the code.
 
 Diverge between protocols only for a protocol reason, such as WebSocket connections being long-lived and bidirectional. State that reason in a comment next to the divergent code, and in the docs when users can observe the difference.
 

@@ -4,6 +4,7 @@ import { SharedOptions as MSWWorkerSharedOptions, HttpHandler as MSWHttpHandler,
 
 import LocalMSWWorkerStore from '@/interceptor/LocalMSWWorkerStore';
 import { MSWWorker } from '@/interceptor/types/msw';
+import { isWebSocketUpgradeRequest } from '@/utils/http';
 
 import NotRunningHttpInterceptorError from '../interceptor/errors/NotRunningHttpInterceptorError';
 import UnknownHttpInterceptorPlatformError from '../interceptor/errors/UnknownHttpInterceptorPlatformError';
@@ -57,11 +58,15 @@ class LocalHttpInterceptorWorker extends HttpInterceptorWorker {
         onUnhandledRequest: 'bypass',
       };
 
-      this.mswHttpHandler = http.all('*', async (context) => {
-        const request = context.request satisfies Request as HttpRequest;
-        const response = await this.createResponseForRequest(request);
-        return response;
-      });
+      // WebSocket upgrade requests belong to WebSocket interceptors, as in interceptor servers.
+      this.mswHttpHandler = http.all(
+        ({ request }) => !isWebSocketUpgradeRequest(request),
+        async (context) => {
+          const request = context.request satisfies Request as HttpRequest;
+          const response = await this.createResponseForRequest(request);
+          return response;
+        },
+      );
 
       mswWorker.use(this.mswHttpHandler);
 

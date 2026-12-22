@@ -85,7 +85,10 @@ describe('Interceptor server', () => {
       await interceptor.start();
       expect(interceptor.isRunning).toBe(true);
 
-      await Promise.all([server.stop(), interceptor.stop()]);
+      // The interceptor warns if the server closes the connection before it does.
+      await usingIgnoredConsole(['warn'], async () => {
+        await Promise.all([server!.stop(), interceptor.stop()]);
+      });
 
       expect(server.isRunning).toBe(false);
       expect(interceptor.isRunning).toBe(false);

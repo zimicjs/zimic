@@ -211,6 +211,25 @@ export function declareLifeCycleWebSocketInterceptorTests(options: RuntimeShared
     });
   });
 
+  it('should not add broadcast channel listeners', async () => {
+    // Listeners of a shared channel are not observable publicly until enough of them leak for Node.js to log a warning.
+    const addListenerSpy = vi.spyOn(BroadcastChannel.prototype, 'addEventListener');
+
+    try {
+      await usingWebSocketInterceptor<MessageSchema>(interceptorOptions, async (interceptor) => {
+        await usingWebSocketClient<MessageSchema>(baseURL, async () => {
+          await waitFor(() => {
+            expect(interceptor.clients).toHaveLength(1);
+          });
+        });
+      });
+
+      expect(addListenerSpy).not.toHaveBeenCalled();
+    } finally {
+      addListenerSpy.mockRestore();
+    }
+  });
+
   // Only remote interceptors connect to an interceptor server, and browser tests cannot stop their shared server.
   if (type === 'remote' && platform === 'node') {
     it('should log a warning once if the interceptor server stops while running', async () => {

@@ -6,7 +6,7 @@ import { WEB_SOCKET_CLOSE_CODES } from '@zimic/utils/ws';
 import { WebSocketClient, WebSocketSchema, WebSocketSchemaMessage } from '@zimic/ws';
 import { describe, expect, it, vi } from 'vitest';
 
-import { usingWebSocketInterceptor } from '@tests/utils/interceptors';
+import { usingHttpInterceptor, usingWebSocketInterceptor } from '@tests/utils/interceptors';
 import { promiseIfRemote } from '@tests/utils/promises';
 import {
   collectWebSocketClientMessages,
@@ -350,6 +350,27 @@ export function declareConnectionsWebSocketInterceptorTests(
       );
     },
   );
+
+  it('should list one client per connection if started while the last running interceptor stops', async () => {
+    const baseURL = getBaseURL();
+
+    await usingWebSocketInterceptor<ChatSchema>({ type, baseURL }, async (stoppingInterceptor) => {
+      // Local interceptors share their MSW worker, which restores its earlier handlers once no other interceptor uses it.
+      await usingHttpInterceptor({ type, baseURL: baseURL.replace(/^ws/, 'http') }, async (httpInterceptor) => {
+        await httpInterceptor.stop();
+      });
+
+      await usingWebSocketInterceptor<ChatSchema>({ type, baseURL }, { start: false }, async (startingInterceptor) => {
+        await Promise.all([stoppingInterceptor.stop(), startingInterceptor.start()]);
+
+        await usingWebSocketClient<ChatSchema, '/'>(baseURL, async () => {
+          await waitFor(() => {
+            expect(startingInterceptor.clients).toHaveLength(1);
+          });
+        });
+      });
+    });
+  });
 
   it('should not share connections with interceptors started after they open', async () => {
     const baseURL = getBaseURL();
