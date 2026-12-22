@@ -289,7 +289,7 @@ export function declareNamespacesSocketIOProtocolTests(options: SharedSocketIOPr
       },
     );
 
-    it('should keep other namespaces connected when a socket joins a namespace cleared after its connection opened', async () => {
+    it('should disconnect only the namespace cleared after the connection opened when a socket joins it', async () => {
       await usingNamespaceInterceptors(
         { messageSaving: { enabled: true } },
         async (rootInterceptor, adminInterceptor) => {
@@ -305,13 +305,12 @@ export function declareNamespacesSocketIOProtocolTests(options: SharedSocketIOPr
             await waitForSocketConnection(rootSocket);
 
             const adminSocket = manager.socket('/admin');
-
-            // Packets arrive in order, so receiving the event proves the admin namespace connection arrived before it.
-            rootSocket.emit('event', 'data');
-            await waitFor(() => expect(rootHandler.messages).toHaveLength(1));
+            await waitForSocketDisconnection(adminSocket);
 
             expect(adminInterceptor.clients).toHaveLength(0);
-            expect(adminSocket.connected).toBe(false);
+
+            rootSocket.emit('event', 'data');
+            await waitFor(() => expect(rootHandler.messages).toHaveLength(1));
             expect(rootSocket.connected).toBe(true);
           });
         },

@@ -108,10 +108,8 @@ export function declareClientsSocketIOProtocolTests(options: SharedSocketIOProto
       await usingHeldInterceptorWorkerMessages(isAdminConnectionMessage, async (messages) => {
         await usingSocketIONamespaceInterceptors(
           { type, baseURL, polling },
-          { connectionSaving: { enabled: true }, messageSaving: { enabled: true } },
-          async (rootInterceptor, adminInterceptor) => {
-            const rootHandler = await rootInterceptor.message().with({ type: 'event' }).times(1);
-
+          { connectionSaving: { enabled: true } },
+          async (_rootInterceptor, adminInterceptor) => {
             await usingSocketManager(baseURL, { transports: [WebSocketTransport] }, async (manager) => {
               const rootSocket = manager.socket('/');
               await waitForSocketConnection(rootSocket);
@@ -122,15 +120,13 @@ export function declareClientsSocketIOProtocolTests(options: SharedSocketIOProto
               await adminInterceptor.clear();
               const adminHandler = await adminInterceptor.connection().respond({ action: 'accept' });
 
+              const adminDisconnectionPromise = waitForSocketDisconnection(adminSocket);
               messages.release();
-
-              // Packets arrive in order, so receiving the event proves the admin namespace connection arrived before it.
-              rootSocket.emit('event', 'data');
-              await waitFor(() => expect(rootHandler.messages).toHaveLength(1));
+              await adminDisconnectionPromise;
 
               expect(adminInterceptor.clients).toHaveLength(0);
               expect(adminHandler.connections).toHaveLength(0);
-              expect(adminSocket.connected).toBe(false);
+              expect(rootSocket.connected).toBe(true);
             });
           },
         );
