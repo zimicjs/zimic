@@ -79,7 +79,7 @@ interface WebSocketWorker {
 
 interface UserWebSocketConnection {
   clientId: string;
-  workerSocket: Socket;
+  worker: WebSocketWorker;
   // Kept in the order of the worker's interceptors, so the last holder is the newest.
   holders: RegisteredWebSocketInterceptor[];
   // Closes only when the worker closes it or disconnects, not when its holders let it go.
@@ -197,7 +197,7 @@ class WebSocketInterceptorServerRuntime {
   // reply, before its worker can disconnect.
   private closeClaimedConnections(workerSocket: Socket) {
     for (const [userSocket, userConnection] of this.activeUserWebSocketConnections) {
-      if (userConnection.isClaimedByProtocol && userConnection.workerSocket === workerSocket) {
+      if (userConnection.isClaimedByProtocol && userConnection.worker.socket === workerSocket) {
         this.activeUserWebSocketConnections.delete(userSocket);
         userSocket.close(WEB_SOCKET_CLOSE_CODES.DEFAULT);
       }
@@ -215,7 +215,7 @@ class WebSocketInterceptorServerRuntime {
         userConnection.holders = userConnection.holders.filter((holder) => holder !== interceptor);
 
         if (userConnection.holders.length === 0) {
-          this.webSocketServer.emitSocket('abortRequests', userConnection.workerSocket, {
+          this.webSocketServer.emitSocket('abortRequests', userConnection.worker.socket, {
             shouldAbortRequest: (request) =>
               this.webSocketServer.isChannelEvent(request, 'interceptors/ws/clients/connect') &&
               request.data.clientId === userConnection.clientId,
@@ -251,7 +251,7 @@ class WebSocketInterceptorServerRuntime {
 
     const connection: PendingUserWebSocketConnection = {
       clientId: crypto.randomUUID(),
-      workerSocket: connectionTarget.worker.socket,
+      worker: connectionTarget.worker,
       holders: connectionTarget.holders,
       isClaimedByProtocol: false,
       queuedDeliveries: [],
@@ -284,7 +284,7 @@ class WebSocketInterceptorServerRuntime {
           // before holding it, and the server drops them when their reset arrives, before the reply.
           numberOfResets: connectionTarget.worker.numberOfResets,
         },
-        { sockets: [connection.workerSocket] },
+        { sockets: [connection.worker.socket] },
       );
 
       const reply = parseInterceptorServerRPCData(clientConnectionReplySchema, rawReply);
@@ -409,14 +409,14 @@ class WebSocketInterceptorServerRuntime {
 
   private notifyUserWebSocketClose(connection: UserWebSocketConnection) {
     // A user socket may finish closing after the server stopped waiting for it, when sending would throw.
-    if (connection.workerSocket.readyState !== ClientSocket.OPEN || !this.webSocketServer.isRunning) {
+    if (connection.worker.socket.readyState !== ClientSocket.OPEN || !this.webSocketServer.isRunning) {
       return;
     }
 
     this.webSocketServer.send(
       'interceptors/ws/clients/close',
       { clientId: connection.clientId },
-      { sockets: [connection.workerSocket] },
+      { sockets: [connection.worker.socket] },
     );
   }
 
@@ -424,6 +424,10 @@ class WebSocketInterceptorServerRuntime {
     // Holders that let the connection go while the message is handled ignore it in the worker, which no longer lists
     // the client.
     const { holders } = connection;
+
+    // The worker may reset while the data is serialized, and a message sent before a clear must not count as sent after
+    // it.
+    const { numberOfResets } = connection.worker;
 
     const data = await serializeWebSocketMessageDataForTransport(
       message.data as WebSocketMessageData<WebSocketMessageSchema>,
@@ -433,8 +437,8 @@ class WebSocketInterceptorServerRuntime {
     // order and applies the unhandled message strategy of the newest holder still holding the connection.
     this.webSocketServer.send(
       'interceptors/ws/messages/handle',
-      { interceptorIds: holders.map((holder) => holder.id), clientId: connection.clientId, data },
-      { sockets: [connection.workerSocket] },
+      { interceptorIds: holders.map((holder) => holder.id), clientId: connection.clientId, data, numberOfResets },
+      { sockets: [connection.worker.socket] },
     );
   }
 
@@ -468,7 +472,7 @@ class WebSocketInterceptorServerRuntime {
   private deliverToUserWebSocketConnection(workerSocket: Socket, clientId: string, deliver: (socket: Socket) => void) {
     // A worker can reach only its own connections.
     function isTargetConnection(userConnection: UserWebSocketConnection) {
-      return userConnection.workerSocket === workerSocket && userConnection.clientId === clientId;
+      return userConnection.worker.socket === workerSocket && userConnection.clientId === clientId;
     }
 
     for (const [socket, userConnection] of this.activeUserWebSocketConnections) {

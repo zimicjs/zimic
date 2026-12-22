@@ -30,9 +30,8 @@ class RemoteHttpInterceptorWorker extends HttpInterceptorWorker {
   private isConnectedToServer = false;
   private auth?: RemoteHttpInterceptorWorkerOptions['auth'];
 
-  // Counted per server connection, as the resets sent and the replies received on it.
+  // The server counts resets per worker socket, so a new socket starts the count again.
   private numberOfResets = 0;
-  private numberOfAcknowledgedResets = 0;
   // The number of resets sent when each interceptor or handler was last cleared.
   private numberOfResetsWhenCleared = new WeakMap<
     AnyHttpInterceptorImplementation | AnyHttpRequestHandlerImplementation,
@@ -65,11 +64,9 @@ class RemoteHttpInterceptorWorker extends HttpInterceptorWorker {
   async start() {
     await super.sharedStart(async () => {
       this.numberOfResets = 0;
-      this.numberOfAcknowledgedResets = 0;
       this.numberOfResetsWhenCleared = new WeakMap();
 
       this.webSocketClient.onChannel('event', 'interceptors/http/requests/handle', this.handleRequest);
-      this.webSocketClient.onChannel('reply', 'interceptors/http/workers/reset', this.acknowledgeReset);
 
       await this.webSocketClient.start({
         parameters: {
@@ -107,21 +104,9 @@ class RemoteHttpInterceptorWorker extends HttpInterceptorWorker {
     await this.resetServerWorker();
   }
 
-  // The server replies to resets in the order it reads them, right after reading each one, so the replies received when
-  // a request arrives count at most the resets the server read before forwarding it. A request forwarded between a reset
-  // and its reply counts as forwarded before that reset. Replies are counted as their frames are read, because a request
-  // frame read in the same chunk is handled before a reply promise settles.
-  private acknowledgeReset = () => {
-    this.numberOfAcknowledgedResets++;
-  };
-
   private handleRequest = async (
     message: WebSocketEventMessage<InterceptorServerWebSocketSchema, 'interceptors/http/requests/handle'>,
   ) => {
-    // Clears do not wait for the server, so a request sent right after a clear can reach the server before the reset
-    // does and be handled as sent before the clear. No synchronous clear can tell these requests apart.
-    const numberOfResetsBeforeRequest = this.numberOfAcknowledgedResets;
-
     const request = deserializeRequest(message.data.request);
 
     const { response: rawResponse, matchedSomeHandler } = await this.createResponseWithHandlers(request, {
@@ -130,7 +115,7 @@ class RemoteHttpInterceptorWorker extends HttpInterceptorWorker {
           this.numberOfResetsWhenCleared.get(handler.interceptor) ?? 0,
           this.numberOfResetsWhenCleared.get(handler.implementation) ?? 0,
         );
-        return numberOfResetsWhenCleared > numberOfResetsBeforeRequest;
+        return numberOfResetsWhenCleared > message.data.numberOfResets;
       },
     });
 
@@ -171,7 +156,6 @@ class RemoteHttpInterceptorWorker extends HttpInterceptorWorker {
   async stop() {
     await super.sharedStop(async () => {
       this.webSocketClient.offChannel('event', 'interceptors/http/requests/handle', this.handleRequest);
-      this.webSocketClient.offChannel('reply', 'interceptors/http/workers/reset', this.acknowledgeReset);
 
       this.clearHandlers();
 
@@ -257,8 +241,9 @@ class RemoteHttpInterceptorWorker extends HttpInterceptorWorker {
     this.markAsCleared(handler);
   }
 
-  // The reset tells requests the server forwarded before reading it apart from the ones it forwarded after, so clears
-  // send it without waiting for the reply.
+  // The reset lets the server tell requests received before the clear apart from later ones, so clears send it without
+  // waiting for the reply. It travels on another connection than the requests, so a request sent right after a clear can
+  // rarely reach the server first and count as sent before the clear.
   private markAsCleared(target: AnyHttpInterceptorImplementation | AnyHttpRequestHandlerImplementation) {
     this.resetServerWorker().catch(
       /* istanbul ignore next -- @preserve

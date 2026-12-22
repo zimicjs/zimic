@@ -55,10 +55,9 @@ class RemoteWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
   private decidingClientIds = new Set<string>();
   private claimedConnections = new Map<string, WebSocketInterceptorProtocolConnectionClaim>();
   private numberOfResets = 0;
-  private numberOfAcknowledgedResets = 0;
   // The number of resets sent when each interceptor or handler was last cleared.
   private numberOfResetsWhenCleared = new WeakMap<WebSocketHandlerClearTarget, number>();
-  // The acknowledged resets when the server sent the claimed frame being handled, if any.
+  // The resets the server had processed when the claimed frame being handled arrived, if any.
   private numberOfResetsBeforeClaimedFrame?: number;
   private sendQueue = Promise.resolve();
   private auth?: RemoteWebSocketInterceptorWorkerOptions['auth'];
@@ -83,7 +82,6 @@ class RemoteWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
     await super.sharedStart(async () => {
       // The server counts resets per worker socket, so a new socket starts the count again.
       this.numberOfResets = 0;
-      this.numberOfAcknowledgedResets = 0;
       this.numberOfResetsWhenCleared = new WeakMap();
 
       await this.webSocketClient.start({
@@ -98,7 +96,6 @@ class RemoteWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
       this.webSocketClient.onChannel('event', 'interceptors/ws/clients/connect', this.connectClient);
       this.webSocketClient.onChannel('event', 'interceptors/ws/clients/close', this.removeClosedClient);
       this.webSocketClient.onChannel('event', 'interceptors/ws/messages/handle', this.handleMessage);
-      this.webSocketClient.onChannel('reply', 'interceptors/ws/workers/reset', this.acknowledgeReset);
 
       this.platform = this.readPlatform();
       this.isRunning = true;
@@ -123,7 +120,6 @@ class RemoteWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
       this.webSocketClient.offChannel('event', 'interceptors/ws/clients/connect', this.connectClient);
       this.webSocketClient.offChannel('event', 'interceptors/ws/clients/close', this.removeClosedClient);
       this.webSocketClient.offChannel('event', 'interceptors/ws/messages/handle', this.handleMessage);
-      this.webSocketClient.offChannel('reply', 'interceptors/ws/workers/reset', this.acknowledgeReset);
 
       // Queued sends and closes need the worker socket, so they finish before it stops.
       await this.sendQueue;
@@ -361,27 +357,15 @@ class RemoteWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
     }
   };
 
-  // The server replies to resets in the order it reads them, right after reading each one, so the replies received when
-  // a message arrives count at most the resets the server read before sending it. A message sent between a reset and
-  // its reply counts as sent before that reset. Replies are counted as their frames are read, because a message frame
-  // read in the same chunk is handled before a reply promise settles.
-  private acknowledgeReset = () => {
-    this.numberOfAcknowledgedResets++;
-  };
-
   private handleMessage = async ({
     data: message,
   }: WebSocketEventMessage<InterceptorServerWebSocketSchema, 'interceptors/ws/messages/handle'>) => {
-    // Clears do not wait for the server, so a message sent right after a clear can reach the server before the reset
-    // does and be handled as sent before the clear. No synchronous clear can tell these messages apart.
-    const numberOfResetsBeforeMessage = this.numberOfAcknowledgedResets;
-
     const claim = this.claimedConnections.get(message.clientId);
 
     if (claim) {
       // Messages and clients a protocol opens while it handles the frame are checked against it. Those it opens later,
       // such as from an asynchronous parser, are not checked.
-      this.numberOfResetsBeforeClaimedFrame = numberOfResetsBeforeMessage;
+      this.numberOfResetsBeforeClaimedFrame = message.numberOfResets;
 
       try {
         claim.onFrame(deserializeWebSocketMessageDataFromTransport(message.data));
@@ -402,7 +386,7 @@ class RemoteWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
     const deserializedMessageData = deserializeWebSocketMessageDataFromTransport(message.data);
 
     await this.handleRawMessageWithHandlers(deserializedMessageData, holders, {
-      wasClearedAfterMessage: this.createHandlerClearCheck(numberOfResetsBeforeMessage),
+      wasClearedAfterMessage: this.createHandlerClearCheck(message.numberOfResets),
     });
   };
 

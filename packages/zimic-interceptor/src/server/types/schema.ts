@@ -34,6 +34,8 @@ export type InterceptorServerWebSocketSchema = WebSocketSchema<{
   'interceptors/http/requests/handle': {
     event: {
       request: SerializedHttpRequest;
+      // The number of resets the server had processed from the worker when the request arrived.
+      numberOfResets: number;
     };
     reply: {
       response: SerializedResponse | null;
@@ -78,6 +80,8 @@ export type InterceptorServerWebSocketSchema = WebSocketSchema<{
       interceptorIds: string[];
       clientId: string;
       data: SerializedWebSocketMessageData;
+      // The number of resets the server had processed from the worker when the message arrived.
+      numberOfResets: number;
     };
   };
 

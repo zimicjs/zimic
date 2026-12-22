@@ -43,6 +43,7 @@ const requestHandlingReplySchema = z.object({
 interface HttpWorker {
   socket: Socket;
   interceptorBaseURLs: string[];
+  numberOfResets: number;
 }
 
 interface HttpInterceptorServerRuntimeOptions {
@@ -80,13 +81,15 @@ class HttpInterceptorServerRuntime {
   ) => {
     this.assertHttpWorkerSocket(socket);
 
-    const reset = parseInterceptorServerRPCData(httpWorkerResetSchema, message.data);
-
     // Setting a socket already in the map keeps its position.
-    this.httpWorkersBySocket.set(socket, {
-      socket,
-      interceptorBaseURLs: reset.interceptorBaseURLs,
-    });
+    const worker = this.httpWorkersBySocket.get(socket) ?? { socket, interceptorBaseURLs: [], numberOfResets: 0 };
+    this.httpWorkersBySocket.set(socket, worker);
+
+    // Counted before parsing, so the count matches the resets the worker sent even if one is invalid.
+    worker.numberOfResets++;
+
+    const reset = parseInterceptorServerRPCData(httpWorkerResetSchema, message.data);
+    worker.interceptorBaseURLs = reset.interceptorBaseURLs;
 
     return {};
   };
@@ -98,6 +101,11 @@ class HttpInterceptorServerRuntime {
   handleRequest = async (nodeRequest: IncomingMessage, nodeResponse: ServerResponse) => {
     let request: Request;
     let serializedRequest: SerializedHttpRequest;
+
+    // Workers may reset while the request body is read, and a request sent before a clear must not count as sent after it.
+    const numberOfResetsOnArrival = new Map(
+      Array.from(this.httpWorkersBySocket.values(), (worker) => [worker, worker.numberOfResets]),
+    );
 
     try {
       request = normalizeNodeRequest(nodeRequest, getFetchAPI());
@@ -118,6 +126,7 @@ class HttpInterceptorServerRuntime {
       const { response, matchedSomeHandler, wasUnhandledRequestLogged } = await this.handleRequestInWorker(
         serializedRequest,
         worker,
+        numberOfResetsOnArrival,
       );
 
       if (response) {
@@ -165,14 +174,21 @@ class HttpInterceptorServerRuntime {
     }
   };
 
-  private async handleRequestInWorker(request: SerializedHttpRequest, worker: HttpWorker | undefined) {
+  private async handleRequestInWorker(
+    request: SerializedHttpRequest,
+    worker: HttpWorker | undefined,
+    numberOfResetsOnArrival: Map<HttpWorker, number>,
+  ) {
     if (!worker) {
       return { response: null, matchedSomeHandler: false, wasUnhandledRequestLogged: false };
     }
 
+    // A worker that connected after the request arrived had sent no resets by then.
+    const numberOfResets = numberOfResetsOnArrival.get(worker) ?? 0;
+
     const reply = await this.webSocketServer.request(
       'interceptors/http/requests/handle',
-      { request },
+      { request, numberOfResets },
       { sockets: [worker.socket] },
     );
 
