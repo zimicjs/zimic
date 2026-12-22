@@ -2,7 +2,12 @@ import { createPromiseWithResolvers } from '@zimic/utils/data';
 import { waitFor } from '@zimic/utils/time';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createInternalWebSocketInterceptor, usingWebSocketInterceptor } from '@tests/utils/interceptors';
+import {
+  createInternalWebSocketInterceptor,
+  InterceptorServerEventMessage,
+  usingHeldInterceptorWorkerMessages,
+  usingWebSocketInterceptor,
+} from '@tests/utils/interceptors';
 import {
   sendAndWaitForWebSocketClientMessage,
   usingWebSocketClient,
@@ -184,6 +189,44 @@ export function declareDefaultWebSocketMessageHandlerTests(
       },
     );
   });
+
+  // Local interceptors receive messages in the same process, so a message sent before a clear cannot arrive after it.
+  if (type === 'remote') {
+    it('should not match messages sent before a clear even if redeclared after it', async () => {
+      function isClientMessage(message: InterceptorServerEventMessage) {
+        return message.channel === 'interceptors/ws/messages/handle';
+      }
+
+      await usingHeldInterceptorWorkerMessages(isClientMessage, async (messages) => {
+        await usingWebSocketInterceptor<Schema>(
+          { type, baseURL, messageSaving: { enabled: true } },
+          async (interceptor) => {
+            const olderHandler = await interceptor.message().respond({ type: 'delete', id: 'older' });
+            const handler = await interceptor.message().respond({ type: 'delete', id: '1' });
+
+            await usingWebSocketClient<Schema>(baseURL, async (client) => {
+              await waitFor(() => {
+                expect(interceptor.clients).toHaveLength(1);
+              });
+
+              const response = waitForWebSocketClientMessage(client);
+              client.send(JSON.stringify({ type: 'create', body: { text: 'pending' } }));
+              await messages.heldPromise;
+
+              await handler.clear().respond({ type: 'delete', id: '1' });
+
+              messages.release();
+
+              await expect(response).resolves.toBe(JSON.stringify({ type: 'delete', id: 'older' }));
+
+              expect(handler.messages).toHaveLength(0);
+              expect(olderHandler.messages).toHaveLength(1);
+            });
+          },
+        );
+      });
+    });
+  }
 
   it.each<{
     declaration: string;

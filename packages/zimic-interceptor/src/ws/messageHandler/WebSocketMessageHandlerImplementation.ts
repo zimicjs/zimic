@@ -209,6 +209,12 @@ class WebSocketMessageHandlerImplementation<
   }
 
   clear() {
+    this.resetState();
+    this.interceptor.reportClearedHandler(this);
+    return this;
+  }
+
+  resetState() {
     this.#clearGeneration = {};
     this.hasDeclarations = false;
 
@@ -226,8 +232,6 @@ class WebSocketMessageHandlerImplementation<
     this.createResponseDeclaration = undefined;
     this.createResponseDelay = undefined;
     this.applyEffect = undefined;
-
-    return this;
   }
 
   private hasRestrictions() {

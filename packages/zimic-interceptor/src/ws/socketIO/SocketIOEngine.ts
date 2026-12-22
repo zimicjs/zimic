@@ -92,6 +92,8 @@ interface SocketIOEngineSession {
   upgradingConnection?: WebSocketInterceptorProtocolConnection;
   decoder: InstanceType<SocketIOParser['Decoder']>;
   connections: Map<string, SocketIONamespaceConnection>;
+  // The namespaces cleared after the session opened and before it joined any namespace.
+  namespacesClearedBeforeJoining: Set<string>;
   pingTimer: ReturnType<typeof setInterval>;
 }
 
@@ -422,6 +424,7 @@ class SocketIOEngine {
       transport,
       decoder: new this.options.parser.Decoder(),
       connections: new Map(),
+      namespacesClearedBeforeJoining: new Set(),
       pingTimer: setInterval(() => session.transport.send(PING_PACKET), PING_INTERVAL),
     };
 
@@ -527,8 +530,14 @@ class SocketIOEngine {
     }
   }
 
+  // Clearing an interceptor closes the connections still opening. The namespace of a session that joined none yet is
+  // unknown, so the session lets go of the cleared one only if it later joins it.
   clear(protocol: AnySocketIOProtocol) {
     for (const session of Array.from(this.sessions.values())) {
+      if (session.connections.size === 0) {
+        session.namespacesClearedBeforeJoining.add(protocol.namespace);
+      }
+
       if (!session.connections.has(protocol.namespace)) {
         continue;
       }
@@ -546,16 +555,12 @@ class SocketIOEngine {
     }
   }
 
-  // As `socket.disconnect()` in a Socket.IO server, which leaves the connection open for other namespaces.
+  // As `socket.disconnect()` in a Socket.IO server, which leaves the connection open for other namespaces. Sockets still
+  // joining the namespace are told too, because they wait for their connection until they receive a reply.
   private disconnectNamespace(protocol: AnySocketIOProtocol, session: SocketIOEngineSession) {
-    const isOpen = session.connections.get(protocol.namespace)?.state === 'open';
-
     // Released first, so an encoder error does not keep the client listed.
     this.releaseNamespace(protocol, session);
-
-    if (isOpen) {
-      this.sendSocketPacket(session, { type: PacketType.DISCONNECT, nsp: protocol.namespace });
-    }
+    this.sendSocketPacket(session, { type: PacketType.DISCONNECT, nsp: protocol.namespace });
   }
 
   private releaseNamespace(protocol: AnySocketIOProtocol, session: SocketIOEngineSession) {
@@ -571,6 +576,14 @@ class SocketIOEngine {
     auth: WebSocketInterceptorProtocolClientAuth,
   ) {
     if (session.connections.has(protocol.namespace)) {
+      return;
+    }
+
+    const wasClearedBeforeJoining = session.namespacesClearedBeforeJoining.delete(protocol.namespace);
+
+    // The session stays open because other namespaces may still be joining it. Clients close it when no namespace uses it.
+    if (wasClearedBeforeJoining) {
+      this.disconnectNamespace(protocol, session);
       return;
     }
 
@@ -608,6 +621,14 @@ class SocketIOEngine {
 
     if (openClientResult.result === 'rejected') {
       this.sendConnectErrorPacket(protocol, session, openClientResult.error);
+      return;
+    }
+
+    // A namespace cleared while its connection is decided is already released.
+    const wasClearedBeforeDeciding = openClientResult.result === 'aborted' && !releaseController.signal.aborted;
+
+    if (wasClearedBeforeDeciding) {
+      this.disconnectNamespace(protocol, session);
     }
   }
 

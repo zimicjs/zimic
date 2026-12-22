@@ -5,6 +5,7 @@ import {
   INTERCEPTOR_SERVER_RPC_VERSION,
   INTERCEPTOR_SERVER_RPC_VERSION_PARAMETER,
 } from '@/interceptor/constants';
+import RemoteClearTracker from '@/interceptor/RemoteClearTracker';
 import UnsupportedResponseBypassError from '@/server/errors/UnsupportedResponseBypassError';
 import { HttpWorkerReset, InterceptorServerWebSocketSchema } from '@/server/types/schema';
 import { isClientSide, isServerSide } from '@/utils/environment';
@@ -21,13 +22,17 @@ import HttpInterceptorImplementation, {
   AnyHttpInterceptorImplementation,
 } from '../interceptor/HttpInterceptorImplementation';
 import { HttpInterceptorPlatform, UnhandledRequestStrategy } from '../interceptor/types/options';
-import HttpInterceptorWorker from './HttpInterceptorWorker';
+import { AnyHttpRequestHandlerImplementation } from '../requestHandler/HttpRequestHandlerImplementation';
+import HttpInterceptorWorker, { HttpClearTarget } from './HttpInterceptorWorker';
 import { RemoteHttpInterceptorWorkerOptions } from './types/options';
 
 class RemoteHttpInterceptorWorker extends HttpInterceptorWorker {
   webSocketClient: WebSocketClient<InterceptorServerWebSocketSchema>;
   private isConnectedToServer = false;
   private auth?: RemoteHttpInterceptorWorkerOptions['auth'];
+
+  private clearTracker = new RemoteClearTracker<HttpClearTarget>();
+  private requestAbortControllers = new Map<string, AbortController>();
 
   constructor(options: RemoteHttpInterceptorWorkerOptions) {
     super();
@@ -54,7 +59,11 @@ class RemoteHttpInterceptorWorker extends HttpInterceptorWorker {
 
   async start() {
     await super.sharedStart(async () => {
+      // The server counts resets per worker socket, so a new socket starts the count again.
+      this.clearTracker = new RemoteClearTracker();
+
       this.webSocketClient.onChannel('event', 'interceptors/http/requests/handle', this.handleRequest);
+      this.webSocketClient.onChannel('event', 'interceptors/http/requests/abort', this.abortRequest);
 
       await this.webSocketClient.start({
         parameters: {
@@ -95,11 +104,40 @@ class RemoteHttpInterceptorWorker extends HttpInterceptorWorker {
   private handleRequest = async (
     message: WebSocketEventMessage<InterceptorServerWebSocketSchema, 'interceptors/http/requests/handle'>,
   ) => {
-    const request = deserializeRequest(message.data.request);
+    const { requestId } = message.data;
 
-    const { response: rawResponse, matchedSomeHandler } = await this.createResponseWithHandlers(request);
+    const abortController = new AbortController();
+    this.requestAbortControllers.set(requestId, abortController);
+
+    try {
+      return await this.createRequestReply(message, abortController.signal);
+    } finally {
+      this.requestAbortControllers.delete(requestId);
+    }
+  };
+
+  private async createRequestReply(
+    message: WebSocketEventMessage<InterceptorServerWebSocketSchema, 'interceptors/http/requests/handle'>,
+    abortSignal: AbortSignal,
+  ) {
+    const { request: serializedRequest, numberOfResets } = message.data;
+    const request = deserializeRequest(serializedRequest);
+
+    // A function, because the request can be aborted between two checks.
+    function wasAborted() {
+      return abortSignal.aborted;
+    }
+
+    const { response: rawResponse, matchedSomeHandler } = await this.createResponseWithHandlers(request, {
+      wasCleared: this.clearTracker.createClearCheck(numberOfResets),
+      abortSignal,
+    });
 
     if (!rawResponse) {
+      if (wasAborted()) {
+        return { response: null, matchedSomeHandler, wasUnhandledRequestLogged: false };
+      }
+
       // The server answers an unmatched preflight request with its default preflight response, so it is not warned.
       const isUnmatchedPreflightRequest = request.method === 'OPTIONS' && !matchedSomeHandler;
 
@@ -108,6 +146,11 @@ class RemoteHttpInterceptorWorker extends HttpInterceptorWorker {
       }
 
       const strategy = await super.getUnhandledRequestStrategy(request, 'remote');
+
+      if (wasAborted()) {
+        return { response: null, matchedSomeHandler, wasUnhandledRequestLogged: false };
+      }
+
       const { wasUnhandledRequestLogged } = await super.logUnhandledRequestIfNecessary(request, strategy);
 
       return { response: null, matchedSomeHandler, wasUnhandledRequestLogged };
@@ -118,6 +161,12 @@ class RemoteHttpInterceptorWorker extends HttpInterceptorWorker {
       : new Response(null, rawResponse);
 
     return { response: await serializeResponse(response), matchedSomeHandler, wasUnhandledRequestLogged: false };
+  }
+
+  private abortRequest = (
+    message: WebSocketEventMessage<InterceptorServerWebSocketSchema, 'interceptors/http/requests/abort'>,
+  ) => {
+    this.requestAbortControllers.get(message.data.requestId)?.abort();
   };
 
   private readPlatform(): HttpInterceptorPlatform {
@@ -136,6 +185,7 @@ class RemoteHttpInterceptorWorker extends HttpInterceptorWorker {
   async stop() {
     await super.sharedStop(async () => {
       this.webSocketClient.offChannel('event', 'interceptors/http/requests/handle', this.handleRequest);
+      this.webSocketClient.offChannel('event', 'interceptors/http/requests/abort', this.abortRequest);
 
       this.clearHandlers();
 
@@ -152,10 +202,12 @@ class RemoteHttpInterceptorWorker extends HttpInterceptorWorker {
     await this.webSocketClient.stop();
   }
 
-  private async resetServerWorker() {
+  private async resetServerWorker(clearedTargets: HttpClearTarget[] = []) {
     if (!this.isConnectedToServer || !this.webSocketClient.isRunning) {
       return;
     }
+
+    this.clearTracker.recordReset(clearedTargets);
 
     const reset: HttpWorkerReset = {
       interceptorBaseURLs: this.runningInterceptors.map((interceptor) => interceptor.baseURLAsString),
@@ -209,6 +261,28 @@ class RemoteHttpInterceptorWorker extends HttpInterceptorWorker {
     }
 
     this.clearHttpHandlers(options.interceptor);
+
+    if (options.interceptor) {
+      this.resetServerWorkerInBackground([options.interceptor]);
+    }
+  }
+
+  reportClearedHandler(handler: AnyHttpRequestHandlerImplementation) {
+    this.resetServerWorkerInBackground([handler]);
+  }
+
+  // The reset lets the server tell requests received before the clear apart from later ones, so clears send it without
+  // waiting for the reply. It travels on another connection than the requests, so a request sent right after a clear can
+  // rarely reach the server first and count as sent before the clear.
+  private resetServerWorkerInBackground(clearedTargets: HttpClearTarget[]) {
+    this.resetServerWorker(clearedTargets).catch(
+      /* istanbul ignore next -- @preserve
+       * Clears return nothing to reject, so failures other than aborts are logged. They happen only if the server stops
+       * replying, which tests do not simulate. */
+      (error: unknown) => {
+        console.error(error);
+      },
+    );
   }
 }
 

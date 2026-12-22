@@ -33,12 +33,22 @@ export type InterceptorServerWebSocketSchema = WebSocketSchema<{
 
   'interceptors/http/requests/handle': {
     event: {
+      requestId: string;
       request: SerializedHttpRequest;
+      // The number of resets the server had processed from the worker when the request arrived.
+      numberOfResets: number;
     };
     reply: {
       response: SerializedResponse | null;
       matchedSomeHandler: boolean;
       wasUnhandledRequestLogged: boolean;
+    };
+  };
+
+  // Sent when the client disconnects before the worker replies, after which the server ignores the reply.
+  'interceptors/http/requests/abort': {
+    event: {
+      requestId: string;
     };
   };
 
@@ -78,6 +88,8 @@ export type InterceptorServerWebSocketSchema = WebSocketSchema<{
       interceptorIds: string[];
       clientId: string;
       data: SerializedWebSocketMessageData;
+      // The number of resets the server had processed from the worker when the message arrived.
+      numberOfResets: number;
     };
   };
 

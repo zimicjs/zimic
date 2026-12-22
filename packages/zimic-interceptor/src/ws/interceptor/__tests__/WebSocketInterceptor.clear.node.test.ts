@@ -33,4 +33,7 @@ describe.each(interceptorTestMatrix)('WebSocketInterceptor (node, $type) > Clear
     getBaseURL: () => baseURL,
     getInterceptorOptions: () => ({ type, baseURL }),
   });
+
+  // No WebSocket counterpart for "should not intercept requests whose body was being sent during a clear with handlers
+  // declared after it": interceptor servers receive each WebSocket message whole, not in parts as a request body.
 });

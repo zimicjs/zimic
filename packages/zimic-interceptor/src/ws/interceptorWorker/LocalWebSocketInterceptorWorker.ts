@@ -498,6 +498,11 @@ class LocalWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
       removeArrayElement(this.registeredInterceptors, registeredInterceptor);
     }
   }
+
+  reportClearedHandler() {
+    // Local handlers receive messages and connections in the same process, so one sent before a clear cannot arrive
+    // after it.
+  }
 }
 
 export default LocalWebSocketInterceptorWorker;

@@ -379,6 +379,10 @@ class HttpInterceptorImplementation<
     }
   }
 
+  reportClearedHandler(handler: AnyHttpRequestHandlerImplementation) {
+    this.worker?.reportClearedHandler(handler);
+  }
+
   clear() {
     this.requestSavingGeneration = {};
 
@@ -389,7 +393,7 @@ class HttpInterceptorImplementation<
 
       for (const handlers of pathHandlers.values()) {
         for (const handler of handlers) {
-          handler.clear();
+          handler.resetState();
         }
       }
 

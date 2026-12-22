@@ -3,6 +3,7 @@ import { PossiblePromise } from '@zimic/utils/types';
 import { createRegexFromPath, validatePathParams } from '@zimic/utils/url';
 import { WebSocketMessageData, WebSocketMessageSchema, WebSocketSchema } from '@zimic/ws';
 
+import type { ClearCheck } from '@/interceptor/RemoteClearTracker';
 import { removeArrayElement } from '@/utils/arrays';
 import { isClientSide } from '@/utils/environment';
 import { createPathMatchingURL, parsePathParams } from '@/utils/urls';
@@ -88,6 +89,16 @@ export type WebSocketConnectionHandling =
 
 const UNHANDLED_CONNECTION_HANDLING: WebSocketConnectionHandling = Object.freeze({ action: 'accept' });
 
+export type WebSocketClearTarget =
+  | AnyWebSocketInterceptorImplementation
+  | AnyWebSocketMessageHandlerImplementation
+  | AnyWebSocketConnectionHandlerImplementation;
+
+// Handlers cleared after a message or connection was sent are skipped as if they were not declared.
+interface WebSocketHandlerMatchingOptions {
+  wasCleared?: ClearCheck<WebSocketClearTarget>;
+}
+
 type UnparsedWebSocketConnectionHandshake = Omit<WebSocketConnectionHandshake, 'searchParams'> & { url: string };
 
 abstract class WebSocketInterceptorWorker {
@@ -105,6 +116,9 @@ abstract class WebSocketInterceptorWorker {
   // because a real server still receives the messages sent before the close.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private releasedClients = new WeakSet<InternalWebSocketInterceptorClient<any>>();
+
+  // Protocols decode messages and open clients while they handle a frame, so remote workers set this for that time.
+  protected wasClearedAfterClaimedFrame?: ClearCheck<WebSocketClearTarget>;
 
   abstract start(): Promise<void>;
 
@@ -221,13 +235,18 @@ abstract class WebSocketInterceptorWorker {
   protected async handleConnectionWithHandlers(
     connection: UnparsedWebSocketConnectionHandshake,
     isHolding: (interceptor: AnyWebSocketInterceptorImplementation) => boolean,
+    options: WebSocketHandlerMatchingOptions = {},
   ): Promise<WebSocketConnectionHandling> {
     const connectionURL = createPathMatchingURL(connection.url);
 
     const failedConnectionMatches: FailedWebSocketConnectionMatch[] = [];
 
     // Handlers can be added or cleared while a connection is decided, so the connection is matched against a copy.
-    for (const handler of this.connectionHandlers.toReversed()) {
+    const candidateHandlers = this.connectionHandlers.toReversed().filter((handler) => {
+      return !options.wasCleared?.(handler.interceptor, handler.implementation);
+    });
+
+    for (const handler of candidateHandlers) {
       const holder = handler.interceptor;
 
       if (!isHolding(holder) || !this.matchesHandlerPath(connectionURL, handler)) {
@@ -391,9 +410,10 @@ abstract class WebSocketInterceptorWorker {
   protected async handleRawMessageWithHandlers(
     rawMessage: WebSocketMessageData<WebSocketMessageSchema>,
     holders: WebSocketConnectionHolder[],
+    options: WebSocketHandlerMatchingOptions = {},
   ) {
     const message = await normalizeWebSocketMessageData<WebSocketMessageSchema>(rawMessage);
-    await this.handleMessageWithHandlers(message, holders);
+    await this.handleMessageWithHandlers(message, holders, options);
   }
 
   // Protocols decode messages, so they skip frame normalization.
@@ -403,21 +423,28 @@ abstract class WebSocketInterceptorWorker {
     message: unknown,
   ) {
     const holders = [{ interceptor, client }];
-    await this.handleMessageWithHandlers(message as WebSocketInterceptorMessageData<WebSocketMessageSchema>, holders);
+
+    await this.handleMessageWithHandlers(message as WebSocketInterceptorMessageData<WebSocketMessageSchema>, holders, {
+      wasCleared: this.wasClearedAfterClaimedFrame,
+    });
   }
 
-  // As with a pending WebSocket connection, an interceptor that lets the client go while it is decided does not list it.
+  // As with a pending WebSocket connection, an interceptor that lets the client go while it is decided, or before its
+  // frame arrives, does not list it.
   async openProtocolClient<Message>(
     interceptor: AnyWebSocketInterceptorImplementation,
     options: WebSocketInterceptorProtocolClientOptions<Message>,
   ): Promise<WebSocketInterceptorProtocolOpenClientResult> {
+    const wasCleared = this.wasClearedAfterClaimedFrame;
+
     function isHolding(candidate: AnyWebSocketInterceptorImplementation) {
-      return candidate === interceptor && !options.signal.aborted;
+      return candidate === interceptor && !options.signal.aborted && !wasCleared?.(interceptor);
     }
 
     const handling = await this.handleConnectionWithHandlers(
       { url: options.url, protocols: [], auth: options.auth },
       isHolding,
+      { wasCleared },
     );
 
     if (!isHolding(interceptor)) {
@@ -472,11 +499,16 @@ abstract class WebSocketInterceptorWorker {
   protected async handleMessageWithHandlers(
     message: WebSocketInterceptorMessageData<WebSocketMessageSchema>,
     holders: WebSocketConnectionHolder[],
+    options: WebSocketHandlerMatchingOptions,
   ) {
     const failedMessageMatches: FailedWebSocketMessageMatch[] = [];
 
     // Handlers can be added or cleared while a message is handled, so the message is matched against a copy.
-    for (const handler of this.messageHandlers.toReversed()) {
+    const candidateHandlers = this.messageHandlers.toReversed().filter((handler) => {
+      return !options.wasCleared?.(handler.interceptor, handler.implementation);
+    });
+
+    for (const handler of candidateHandlers) {
       // A holder that let the connection go while a newer handler was handling the message no longer handles it.
       const holder = holders.find((holder) => {
         return holder.interceptor === handler.interceptor && this.isHoldingConnection(holder);
@@ -589,6 +621,10 @@ abstract class WebSocketInterceptorWorker {
     interceptor?: AnyWebSocketInterceptorImplementation<Schema>;
     preserveInterceptorRegistration?: boolean;
   }): PossiblePromise<void>;
+
+  abstract reportClearedHandler(
+    handler: AnyWebSocketMessageHandlerImplementation | AnyWebSocketConnectionHandlerImplementation,
+  ): void;
 }
 
 export default WebSocketInterceptorWorker;

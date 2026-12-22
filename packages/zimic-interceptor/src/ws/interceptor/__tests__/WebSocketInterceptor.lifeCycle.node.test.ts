@@ -35,4 +35,7 @@ describe.each(testMatrix)('WebSocketInterceptor (node, $type) > Life cycle', ({ 
     startServer: () => server.start(),
     stopServer: () => server.stop(),
   });
+
+  // No WebSocket counterpart for "should intercept requests whose body was being sent when the interceptor started":
+  // interceptor servers receive each WebSocket message whole, not in parts as a request body.
 });
