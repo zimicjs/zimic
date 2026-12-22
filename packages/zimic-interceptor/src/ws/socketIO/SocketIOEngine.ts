@@ -172,8 +172,10 @@ function waitForNextTask() {
   return waitForNativeTimeout(0);
 }
 
-// Connected clients poll again right after each response, so one that takes longer is gone.
-const UNDELIVERED_PACKETS_TIMEOUT = 500;
+// Connected clients poll again right after each response, so one that does not poll during these waits is considered
+// gone. A blocked event loop also delays clients that share it, so the time is split for one block to end only one wait.
+const UNDELIVERED_PACKETS_EXPIRATION_WAITS = 10;
+const UNDELIVERED_PACKETS_EXPIRATION_WAIT_DURATION = 50;
 const UNDELIVERED_PACKETS_CHECK_INTERVAL = 10;
 
 // Closing a session completes its pending poll, but the polling interceptor drops responses still being created when it
@@ -504,7 +506,10 @@ class SocketIOEngine {
   }
 
   private async expireUndeliveredPackets(sessionId: string) {
-    await waitForNativeTimeout(UNDELIVERED_PACKETS_TIMEOUT);
+    for (let waitIndex = 0; waitIndex < UNDELIVERED_PACKETS_EXPIRATION_WAITS; waitIndex++) {
+      await waitForNativeTimeout(UNDELIVERED_PACKETS_EXPIRATION_WAIT_DURATION);
+    }
+
     this.undeliveredTransports.delete(sessionId);
   }
 

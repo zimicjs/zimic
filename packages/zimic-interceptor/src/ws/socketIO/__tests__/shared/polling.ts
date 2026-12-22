@@ -10,7 +10,7 @@ import UnauthorizedWebSocketConnectionError from '@/utils/webSocket/errors/Unaut
 import InterceptorWebSocketClient from '@/utils/webSocket/WebSocketClient';
 import { usingIgnoredConsole } from '@tests/utils/console';
 import { usingHttpInterceptor, usingWebSocketInterceptor } from '@tests/utils/interceptors';
-import { usingSocket, waitForSocketConnection } from '@tests/utils/socketIO';
+import { usingSocket, waitForSocketConnection, waitForSocketDisconnection } from '@tests/utils/socketIO';
 
 import InvalidSocketIOPollingInterceptorError from '../../errors/InvalidSocketIOPollingInterceptorError';
 import { createSocketIOProtocol } from '../../factory';
@@ -608,6 +608,33 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
 
         const closePoll = await fetch(session.url);
         expect(await closePoll.text()).toBe(CLOSE_PACKET);
+      });
+    });
+
+    it('should disconnect clients cleared between two polls even if the event loop is blocked before the next poll', async () => {
+      await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
+        await usingSocket(baseURL, { transports: pollingTransports }, async (socket) => {
+          await waitForSocketConnection(socket);
+
+          const disconnectionPromise = waitForSocketDisconnection(socket);
+
+          // The client emits this event after receiving a poll and before sending the next one.
+          socket.io.engine.transport.once('pollComplete', () => {
+            void interceptor.clear();
+
+            // Interceptors expire undelivered packets with native timers, which fake timers do not control.
+            const blockEndTime = performance.now() + 600;
+            let currentTime = performance.now();
+
+            while (currentTime < blockEndTime) {
+              currentTime = performance.now();
+            }
+          });
+
+          interceptor.server.send({ type: 'event', data: 'completes the pending poll' });
+
+          expect(await disconnectionPromise).toBe('io server disconnect');
+        });
       });
     });
 
