@@ -9,6 +9,10 @@ class SocketIOPollingTransport implements SocketIOTransport {
   private resolvePendingPoll?: (body: string) => void;
   private isUpgrading = false;
 
+  get hasQueuedFrames() {
+    return this.queuedFrames.length > 0;
+  }
+
   get hasPendingPoll() {
     return this.resolvePendingPoll !== undefined;
   }
@@ -28,9 +32,12 @@ class SocketIOPollingTransport implements SocketIOTransport {
     }
   }
 
-  // The close packet completes the pending poll and stops the client from polling again.
+  // The close packet completes the pending poll and stops the client from polling again. It is not queued with earlier
+  // packets, because `socket.io-client` handles a close packet before the Socket.IO packets of the same payload.
   close() {
-    this.send(CLOSE_PACKET);
+    if (this.hasPendingPoll) {
+      this.send(CLOSE_PACKET);
+    }
   }
 
   // Clients finish an upgrade only after their current poll completes. A completed poll may reach the client before the
@@ -49,7 +56,7 @@ class SocketIOPollingTransport implements SocketIOTransport {
 
   // Long-poll requests stay open until a packet is sent to the session, as a Socket.IO server does.
   poll() {
-    if (this.queuedFrames.length > 0) {
+    if (this.hasQueuedFrames) {
       return Promise.resolve(this.drainBody());
     }
 

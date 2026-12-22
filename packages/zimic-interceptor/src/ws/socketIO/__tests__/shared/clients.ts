@@ -190,16 +190,21 @@ export function declareClientsSocketIOProtocolTests(options: SharedSocketIOProto
       });
     });
 
-    it('should disconnect sockets when the interceptor is cleared', async () => {
+    it.each([
+      { lifecycleAction: 'cleared', letGo: (interceptor: SocketIOTestInterceptor) => interceptor.clear() },
+      { lifecycleAction: 'stopped', letGo: (interceptor: SocketIOTestInterceptor) => interceptor.stop() },
+    ])('should disconnect sockets when the interceptor is $lifecycleAction', async ({ letGo }) => {
       await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
         await usingSocket(baseURL, { transports }, async (socket) => {
           await waitForSocketConnection(socket);
+          await waitForSocketTransportUpgrade(socket, transports);
 
           const disconnectionPromise = waitForSocketDisconnection(socket);
 
-          await interceptor.clear();
-          await disconnectionPromise;
+          // Polling clients just connected are usually between two polls, so the disconnect packet waits for the next one.
+          await letGo(interceptor);
 
+          expect(await disconnectionPromise).toBe('io server disconnect');
           expect(interceptor.clients).toHaveLength(0);
         });
       });

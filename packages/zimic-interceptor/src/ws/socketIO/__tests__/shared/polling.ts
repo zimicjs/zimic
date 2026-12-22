@@ -604,6 +604,23 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
       },
     );
 
+    it('should stop even if a connected client never polls again', async () => {
+      const pollingURL = `${baseURL.replace(/^ws/, 'http')}/?EIO=4&transport=polling`;
+
+      await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
+        const openPacket = await (await fetch(pollingURL)).text();
+        const { sid } = JSON.parse(openPacket.slice(1)) as { sid: string };
+
+        await fetch(`${pollingURL}&sid=${sid}`, { method: 'POST', body: '40' });
+        await waitFor(() => expect(interceptor.clients).toHaveLength(1));
+
+        await interceptor.stop();
+
+        expect(interceptor.isRunning).toBe(false);
+        expect(polling.isRunning).toBe(false);
+      });
+    });
+
     it('should not open polling sessions while the last namespace stops', async () => {
       const { stopStartedPromise, releaseStop } = pausePollingInterceptorStop(polling);
 
