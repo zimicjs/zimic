@@ -321,25 +321,21 @@ describe('FetchClient > Listeners', () => {
         this: Fetch<Schema>,
         request: FetchRequest.Loose,
       ) {
-        if (this.isRequest(request, 'GET', '/users')) {
-          const headers = new HttpHeaders<HeadersSchema>(request.headers);
-          headers.set('accept-language', 'en');
+        const headers = new HttpHeaders<HeadersSchema>(request.headers);
+        headers.set('accept-language', 'en');
 
-          const url = new URL(request.url);
-          const searchParams = new HttpSearchParams<SearchParamsSchema>(url.search);
-          searchParams.set('page', 1);
-          searchParams.set('limit', 10);
+        const url = new URL(request.url);
+        const searchParams = new HttpSearchParams<SearchParamsSchema>(url.search);
+        searchParams.set('page', 1);
+        searchParams.set('limit', 10);
 
-          const updatedRequest = new this.Request('/users', {
-            method: 'GET',
-            headers,
-            searchParams,
-          });
+        const updatedRequest = new this.Request('/users', {
+          method: 'GET',
+          headers,
+          searchParams,
+        });
 
-          return updatedRequest;
-        }
-
-        return request;
+        return updatedRequest;
       });
 
       const fetch = createFetch<Schema>({
@@ -817,26 +813,21 @@ describe('FetchClient > Listeners', () => {
         response: FetchResponse.Loose,
       ) {
         if (response.status === 401) {
-          const body = (await response.clone().json()) as unknown;
+          expect(await response.clone().json()).toEqual({ message: 'Access token expired' });
 
-          const isAccessTokenExpiredError =
-            typeof body === 'object' && body !== null && 'message' in body && body.message === 'Access token expired';
+          const refreshResponse = await this('/auth/refresh', { method: 'POST' });
+          const { accessToken } = await refreshResponse.json();
 
-          if (isAccessTokenExpiredError) {
-            const refreshResponse = await this('/auth/refresh', { method: 'POST' });
-            const { accessToken } = await refreshResponse.json();
+          const updatedRequest = response.request.clone();
+          updatedRequest.headers.set('authorization', `Bearer ${accessToken}`);
 
-            const updatedRequest = response.request.clone();
-            updatedRequest.headers.set('authorization', `Bearer ${accessToken}`);
+          const newResponse = await this.loose(updatedRequest);
 
-            const newResponse = await this.loose(updatedRequest);
+          expectTypeOf(newResponse).toEqualTypeOf<FetchResponse.Loose>();
+          expectTypeOf(newResponse.status).toEqualTypeOf<number>();
+          expectTypeOf(newResponse.error).toEqualTypeOf<FetchResponseError<any, any, any>>(); // eslint-disable-line @typescript-eslint/no-explicit-any
 
-            expectTypeOf(newResponse).toEqualTypeOf<FetchResponse.Loose>();
-            expectTypeOf(newResponse.status).toEqualTypeOf<number>();
-            expectTypeOf(newResponse.error).toEqualTypeOf<FetchResponseError<any, any, any>>(); // eslint-disable-line @typescript-eslint/no-explicit-any
-
-            return newResponse;
-          }
+          return newResponse;
         }
 
         return response;
