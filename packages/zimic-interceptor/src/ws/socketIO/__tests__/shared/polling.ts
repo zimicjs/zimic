@@ -19,13 +19,25 @@ import type { SocketIOPollingSchema } from '../../types/polling';
 import {
   AnySchema,
   AnySocketIOInterceptor,
+  CLOSE_PACKET,
   createSocketIOInterceptorOptions,
   createSocketIOPollingInterceptor,
+  getPollingSessionURL,
+  getPollingURL,
   getSocketIOBaseURL,
+  NAMESPACE_CONNECT_PACKET,
+  NOOP_PACKET,
+  openPollingSession,
   SharedSocketIOProtocolTestsOptions,
   SocketIOPollingInterceptor,
   SocketIOTestSavingOptions,
+  startPendingPoll,
+  UPGRADE_PACKET,
+  UPGRADE_PROBE_PACKET,
+  UPGRADE_PROBE_REPLY_PACKET,
   usingSocketIONamespaceInterceptors,
+  usingUpgradingWebSocket,
+  waitForWebSocketMessage,
 } from './utils';
 
 interface PollingSocketIOProtocolTestsOptions extends SharedSocketIOProtocolTestsOptions {
@@ -193,75 +205,50 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
       });
 
       it('should close upgrading WebSocket connections whose session closed', async () => {
-        const pollingURL = `${baseURL.replace(/^ws/, 'http')}/?EIO=4&transport=polling`;
-
         await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async () => {
-          const openPacket = await (await fetch(pollingURL)).text();
-          const { sid } = JSON.parse(openPacket.slice(1)) as { sid: string };
+          const session = await openPollingSession(baseURL);
 
-          const upgradingSocket = new WebSocket(`${baseURL}/?EIO=4&transport=websocket&sid=${sid}`);
-
-          try {
+          await usingUpgradingWebSocket(baseURL, session.id, async (upgradingSocket) => {
             const messageListener = vi.fn();
             upgradingSocket.addEventListener('message', messageListener);
-
-            await new Promise<void>((resolve) => {
-              upgradingSocket.addEventListener('open', () => resolve(), { once: true });
-            });
 
             const closeEventPromise = new Promise<CloseEvent>((resolve) => {
               upgradingSocket.addEventListener('close', resolve, { once: true });
             });
 
-            const closeResponse = await fetch(`${pollingURL}&sid=${sid}`, { method: 'POST', body: '1' });
+            const closeResponse = await fetch(session.url, { method: 'POST', body: CLOSE_PACKET });
             expect(closeResponse.status).toBe(200);
 
             const closeEvent = await closeEventPromise;
             expect(closeEvent.code).toBe(1005);
             expect(messageListener).not.toHaveBeenCalled();
-          } finally {
-            upgradingSocket.close();
-          }
+          });
         });
       });
 
       it('should close probed WebSocket connections on their upgrade after their session closed', async () => {
-        const pollingURL = `${baseURL.replace(/^ws/, 'http')}/?EIO=4&transport=polling`;
-
         await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async () => {
-          const openPacket = await (await fetch(pollingURL)).text();
-          const { sid } = JSON.parse(openPacket.slice(1)) as { sid: string };
+          const session = await openPollingSession(baseURL);
 
-          const upgradingSocket = new WebSocket(`${baseURL}/?EIO=4&transport=websocket&sid=${sid}`);
-
-          try {
-            const probeReplyPromise = new Promise<unknown>((resolve) => {
-              upgradingSocket.addEventListener('message', (event) => resolve(event.data), { once: true });
-            });
-
-            await new Promise<void>((resolve) => {
-              upgradingSocket.addEventListener('open', () => resolve(), { once: true });
-            });
-
-            upgradingSocket.send('2probe');
-            expect(await probeReplyPromise).toBe('3probe');
+          await usingUpgradingWebSocket(baseURL, session.id, async (upgradingSocket) => {
+            const probeReplyPromise = waitForWebSocketMessage(upgradingSocket);
+            upgradingSocket.send(UPGRADE_PROBE_PACKET);
+            expect(await probeReplyPromise).toBe(UPGRADE_PROBE_REPLY_PACKET);
 
             const closeEventPromise = new Promise<CloseEvent>((resolve) => {
               upgradingSocket.addEventListener('close', resolve, { once: true });
             });
 
-            const closeResponse = await fetch(`${pollingURL}&sid=${sid}`, { method: 'POST', body: '1' });
+            const closeResponse = await fetch(session.url, { method: 'POST', body: CLOSE_PACKET });
             expect(closeResponse.status).toBe(200);
 
             // Clients pause polling after the probe reply, so the connection stays open until they switch to it.
             expect(upgradingSocket.readyState).toBe(WebSocket.OPEN);
-            upgradingSocket.send('5');
+            upgradingSocket.send(UPGRADE_PACKET);
 
             const closeEvent = await closeEventPromise;
             expect(closeEvent.code).toBe(1005);
-          } finally {
-            upgradingSocket.close();
-          }
+          });
         });
       });
 
@@ -274,29 +261,18 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
             await usingSocket(baseURL, { transports: pollingTransports }, async (socket) => {
               await waitForSocketConnection(socket);
 
-              const upgradingSocket = new WebSocket(`${baseURL}/?EIO=4&transport=websocket&sid=${socket.io.engine.id}`);
-
-              try {
-                const probeReplyPromise = new Promise<unknown>((resolve) => {
-                  upgradingSocket.addEventListener('message', (event) => resolve(event.data), { once: true });
-                });
-
-                await new Promise<void>((resolve) => {
-                  upgradingSocket.addEventListener('open', () => resolve(), { once: true });
-                });
-
+              await usingUpgradingWebSocket(baseURL, socket.io.engine.id, async (upgradingSocket) => {
                 // The probe reply shows that the connection is upgrading the session when it closes.
-                upgradingSocket.send('2probe');
-                expect(await probeReplyPromise).toBe('3probe');
+                const probeReplyPromise = waitForWebSocketMessage(upgradingSocket);
+                upgradingSocket.send(UPGRADE_PROBE_PACKET);
+                expect(await probeReplyPromise).toBe(UPGRADE_PROBE_REPLY_PACKET);
 
                 const closePromise = new Promise<void>((resolve) => {
                   upgradingSocket.addEventListener('close', () => resolve(), { once: true });
                 });
                 upgradingSocket.close();
                 await closePromise;
-              } finally {
-                upgradingSocket.close();
-              }
+              });
 
               socket.emit('event', 'after upgrade closed');
               await waitFor(() => expect(handler.messages).toHaveLength(1));
@@ -309,101 +285,66 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
         );
       });
 
-      it('should complete every poll of clients upgrading to WebSocket', async () => {
-        const pollingURL = `${baseURL.replace(/^ws/, 'http')}/?EIO=4&transport=polling`;
-
+      it('should complete the pending poll when a client starts upgrading to WebSocket', async () => {
         await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async () => {
-          const openPacket = await (await fetch(pollingURL)).text();
-          const { sid } = JSON.parse(openPacket.slice(1)) as { sid: string };
-          const sessionURL = `${pollingURL}&sid=${sid}`;
+          const session = await openPollingSession(baseURL);
 
-          const upgradingSocket = new WebSocket(`${baseURL}/?EIO=4&transport=websocket&sid=${sid}`);
-
-          try {
-            const probeReplyPromise = new Promise<unknown>((resolve) => {
-              upgradingSocket.addEventListener('message', (event) => resolve(event.data), { once: true });
-            });
-
-            await new Promise<void>((resolve) => {
-              upgradingSocket.addEventListener('open', () => resolve(), { once: true });
-            });
-
-            // Either poll may reach the session first, and the other one overlaps it, which shows the first is pending.
-            const polls = [fetch(sessionURL), fetch(sessionURL)];
-            const overlappingPoll = await Promise.race(polls);
+          await usingUpgradingWebSocket(baseURL, session.id, async (upgradingSocket) => {
+            const { overlappingPoll, pollPromise } = await startPendingPoll(session.url);
             expect(overlappingPoll.status).toBe(400);
 
-            upgradingSocket.send('2probe');
+            upgradingSocket.send(UPGRADE_PROBE_PACKET);
 
-            const pendingPoll = (await Promise.all(polls)).find((poll) => poll !== overlappingPoll);
-            expect(pendingPoll?.status).toBe(200);
-            expect(await pendingPoll?.text()).toBe('6');
-
-            expect(await probeReplyPromise).toBe('3probe');
-
-            // The completed poll may reach the client before the probe reply, so it polls again before pausing.
-            const nextPoll = await fetch(sessionURL);
-            expect(nextPoll.status).toBe(200);
-            expect(await nextPoll.text()).toBe('6');
-          } finally {
-            upgradingSocket.close();
-          }
+            const poll = await pollPromise;
+            expect(poll.status).toBe(200);
+            expect(await poll.text()).toBe(NOOP_PACKET);
+          });
         });
       });
 
-      it('should keep polls pending again after a WebSocket upgrade closes', async () => {
-        const pollingURL = `${baseURL.replace(/^ws/, 'http')}/?EIO=4&transport=polling`;
-
+      it('should complete new polls immediately while a client upgrades to WebSocket', async () => {
         await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async () => {
-          const openPacket = await (await fetch(pollingURL)).text();
-          const { sid } = JSON.parse(openPacket.slice(1)) as { sid: string };
-          const sessionURL = `${pollingURL}&sid=${sid}`;
+          const session = await openPollingSession(baseURL);
 
-          const upgradingSocket = new WebSocket(`${baseURL}/?EIO=4&transport=websocket&sid=${sid}`);
+          await usingUpgradingWebSocket(baseURL, session.id, async (upgradingSocket) => {
+            const probeReplyPromise = waitForWebSocketMessage(upgradingSocket);
+            upgradingSocket.send(UPGRADE_PROBE_PACKET);
+            expect(await probeReplyPromise).toBe(UPGRADE_PROBE_REPLY_PACKET);
 
-          try {
-            const probeReplyPromise = new Promise<unknown>((resolve) => {
-              upgradingSocket.addEventListener('message', (event) => resolve(event.data), { once: true });
-            });
+            // A completed poll may reach the client before the probe reply, so it polls again before pausing.
+            const poll = await fetch(session.url);
+            expect(poll.status).toBe(200);
+            expect(await poll.text()).toBe(NOOP_PACKET);
+          });
+        });
+      });
 
-            await new Promise<void>((resolve) => {
-              upgradingSocket.addEventListener('open', () => resolve(), { once: true });
-            });
+      it('should hold polls open again after a WebSocket upgrade fails', async () => {
+        await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async () => {
+          const session = await openPollingSession(baseURL);
 
-            upgradingSocket.send('2probe');
-            expect(await probeReplyPromise).toBe('3probe');
-          } finally {
-            upgradingSocket.close();
-          }
+          await usingUpgradingWebSocket(baseURL, session.id, async (upgradingSocket) => {
+            const probeReplyPromise = waitForWebSocketMessage(upgradingSocket);
+            upgradingSocket.send(UPGRADE_PROBE_PACKET);
+            expect(await probeReplyPromise).toBe(UPGRADE_PROBE_REPLY_PACKET);
+          });
 
-          // Only a poll overlapping a pending one fails. The interceptor may notice the close after the first polls.
+          // The interceptor may notice the close after the first polls.
           await waitFor(async () => {
-            const poll = await Promise.race([fetch(sessionURL), fetch(sessionURL)]);
-            expect(poll.status).toBe(400);
+            const { overlappingPoll } = await startPendingPoll(session.url);
+            expect(overlappingPoll.status).toBe(400);
           });
         });
       });
 
       it('should close upgrading WebSocket connections when the interceptor stops', async () => {
-        const pollingURL = `${baseURL.replace(/^ws/, 'http')}/?EIO=4&transport=polling`;
-
         await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
-          const openPacket = await (await fetch(pollingURL)).text();
-          const { sid } = JSON.parse(openPacket.slice(1)) as { sid: string };
+          const session = await openPollingSession(baseURL);
 
-          const upgradingSocket = new WebSocket(`${baseURL}/?EIO=4&transport=websocket&sid=${sid}`);
-
-          try {
-            const probeReplyPromise = new Promise<unknown>((resolve) => {
-              upgradingSocket.addEventListener('message', (event) => resolve(event.data), { once: true });
-            });
-
-            await new Promise<void>((resolve) => {
-              upgradingSocket.addEventListener('open', () => resolve(), { once: true });
-            });
-
-            upgradingSocket.send('2probe');
-            expect(await probeReplyPromise).toBe('3probe');
+          await usingUpgradingWebSocket(baseURL, session.id, async (upgradingSocket) => {
+            const probeReplyPromise = waitForWebSocketMessage(upgradingSocket);
+            upgradingSocket.send(UPGRADE_PROBE_PACKET);
+            expect(await probeReplyPromise).toBe(UPGRADE_PROBE_REPLY_PACKET);
 
             const closeEventPromise = new Promise<CloseEvent>((resolve) => {
               upgradingSocket.addEventListener('close', resolve, { once: true });
@@ -413,9 +354,7 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
 
             const closeEvent = await closeEventPromise;
             expect(closeEvent.code).toBe(1000);
-          } finally {
-            upgradingSocket.close();
-          }
+          });
         });
       });
 
@@ -487,7 +426,7 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
 
       it('should not offer upgrades to polling clients', async () => {
         await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async () => {
-          const openPacket = await (await fetch(`${baseURL.replace(/^ws/, 'http')}/?EIO=4&transport=polling`)).text();
+          const openPacket = await (await fetch(getPollingURL(baseURL))).text();
 
           expect(openPacket.charAt(0)).toBe('0');
           expect(JSON.parse(openPacket.slice(1))).toEqual({
@@ -503,10 +442,7 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
 
     it('should answer polling packets without a session ID with a bad handshake method error', async () => {
       await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
-        const response = await fetch(`${baseURL.replace(/^ws/, 'http')}/?EIO=4&transport=polling`, {
-          method: 'POST',
-          body: '40',
-        });
+        const response = await fetch(getPollingURL(baseURL), { method: 'POST', body: NAMESPACE_CONNECT_PACKET });
 
         expect(response.status).toBe(400);
         expect(await response.json()).toEqual({ code: 2, message: 'Bad handshake method' });
@@ -516,9 +452,9 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
 
     it('should answer polling packets of unknown sessions with an unknown session error', async () => {
       await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
-        const response = await fetch(`${baseURL.replace(/^ws/, 'http')}/?EIO=4&transport=polling&sid=unknown`, {
+        const response = await fetch(getPollingSessionURL(baseURL, 'unknown'), {
           method: 'POST',
-          body: '40',
+          body: NAMESPACE_CONNECT_PACKET,
         });
 
         expect(response.status).toBe(400);
@@ -532,10 +468,7 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
         await usingSocket(baseURL, { transports: pollingTransports }, async (socket) => {
           await waitForSocketConnection(socket);
 
-          const response = await fetch(
-            `${baseURL.replace(/^ws/, 'http')}/?EIO=4&transport=polling&sid=${socket.io.engine.id}`,
-            { method: 'POST' },
-          );
+          const response = await fetch(getPollingSessionURL(baseURL, socket.io.engine.id), { method: 'POST' });
 
           expect(response.status).toBe(200);
           expect(await response.text()).toBe('ok');
@@ -547,71 +480,58 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
 
     it('should answer polls of unknown sessions with a close packet', async () => {
       await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async () => {
-        const response = await fetch(`${baseURL.replace(/^ws/, 'http')}/?EIO=4&transport=polling&sid=unknown`);
+        const response = await fetch(getPollingSessionURL(baseURL, 'unknown'));
 
         expect(response.status).toBe(200);
-        expect(await response.text()).toBe('1');
+        expect(await response.text()).toBe(CLOSE_PACKET);
       });
     });
 
     it('should answer overlapping polls with a bad request error', async () => {
-      const pollingURL = `${baseURL.replace(/^ws/, 'http')}/?EIO=4&transport=polling`;
-
       await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async () => {
-        const openPacket = await (await fetch(pollingURL)).text();
-        const { sid } = JSON.parse(openPacket.slice(1)) as { sid: string };
-        const sessionURL = `${pollingURL}&sid=${sid}`;
+        const session = await openPollingSession(baseURL);
 
-        // Either poll may reach the session first, and the other one overlaps it.
-        const polls = [fetch(sessionURL), fetch(sessionURL)];
-
-        const overlappingPoll = await Promise.race(polls);
+        const { overlappingPoll, pollPromise } = await startPendingPoll(session.url);
         expect(overlappingPoll.status).toBe(400);
         expect(await overlappingPoll.json()).toEqual({ code: 3, message: 'Bad request' });
 
-        await fetch(sessionURL, { method: 'POST', body: '1' });
+        await fetch(session.url, { method: 'POST', body: CLOSE_PACKET });
 
-        const pendingPoll = (await Promise.all(polls)).find((poll) => poll !== overlappingPoll);
-        expect(pendingPoll?.status).toBe(200);
-        expect(await pendingPoll?.text()).toBe('1');
+        const poll = await pollPromise;
+        expect(poll.status).toBe(200);
+        expect(await poll.text()).toBe(CLOSE_PACKET);
       });
     });
 
     // Saving requests makes the polling interceptor take longer to create a response.
-    it.each([{ isSavingEnabled: false }, { isSavingEnabled: true }])(
-      'should answer pending polls with a close packet when the interceptor stops (request saving: $isSavingEnabled)',
+    it.each([
+      { state: 'disabled', isSavingEnabled: false },
+      { state: 'enabled', isSavingEnabled: true },
+    ])(
+      'should answer pending polls with a close packet when the interceptor stops with request saving $state',
       async ({ isSavingEnabled }) => {
         polling.requestSaving.enabled = isSavingEnabled;
 
-        const pollingURL = `${baseURL.replace(/^ws/, 'http')}/?EIO=4&transport=polling`;
-
         await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
-          const openPacket = await (await fetch(pollingURL)).text();
-          const { sid } = JSON.parse(openPacket.slice(1)) as { sid: string };
-          const sessionURL = `${pollingURL}&sid=${sid}`;
+          const session = await openPollingSession(baseURL);
 
-          // One poll overlaps the other, so its error means that the other one is pending.
-          const polls = [fetch(sessionURL), fetch(sessionURL)];
-          const overlappingPoll = await Promise.race(polls);
+          const { overlappingPoll, pollPromise } = await startPendingPoll(session.url);
           expect(overlappingPoll.status).toBe(400);
 
           await interceptor.stop();
 
-          const pendingPoll = (await Promise.all(polls)).find((poll) => poll !== overlappingPoll);
-          expect(pendingPoll?.status).toBe(200);
-          expect(await pendingPoll?.text()).toBe('1');
+          const poll = await pollPromise;
+          expect(poll.status).toBe(200);
+          expect(await poll.text()).toBe(CLOSE_PACKET);
         });
       },
     );
 
     it('should stop even if a connected client never polls again', async () => {
-      const pollingURL = `${baseURL.replace(/^ws/, 'http')}/?EIO=4&transport=polling`;
-
       await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
-        const openPacket = await (await fetch(pollingURL)).text();
-        const { sid } = JSON.parse(openPacket.slice(1)) as { sid: string };
+        const session = await openPollingSession(baseURL);
 
-        await fetch(`${pollingURL}&sid=${sid}`, { method: 'POST', body: '40' });
+        await fetch(session.url, { method: 'POST', body: NAMESPACE_CONNECT_PACKET });
         await waitFor(() => expect(interceptor.clients).toHaveLength(1));
 
         await interceptor.stop();
@@ -630,7 +550,7 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
         try {
           await stopStartedPromise;
 
-          const response = await fetch(`${baseURL.replace(/^ws/, 'http')}/?EIO=4&transport=polling`);
+          const response = await fetch(getPollingURL(baseURL));
 
           expect(response.status).toBe(403);
           expect(await response.json()).toEqual({ code: 4, message: 'Forbidden' });

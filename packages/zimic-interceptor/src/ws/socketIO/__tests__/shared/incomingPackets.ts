@@ -13,15 +13,18 @@ import { usingWebSocketClient } from '@tests/utils/webSocket';
 import type { SocketIOParser, SocketIOProtocolOptions } from '../../types/options';
 import {
   AnySchema,
+  CLOSE_PACKET,
   createSocketIOInterceptorOptions,
   createSocketIOPollingInterceptor,
+  getPollingSessionURL,
   getSocketIOBaseURL,
+  NAMESPACE_CONNECT_PACKET,
+  openPollingSession,
+  POLLING_PACKET_SEPARATOR,
   SharedSocketIOProtocolTestsOptions,
   SocketIOPollingInterceptor,
   SocketIOTestSavingOptions,
 } from './utils';
-
-const POLLING_PACKET_SEPARATOR = '\x1e';
 
 type PlainSchema = WebSocketSchema<{ '/': { message: string } }>;
 
@@ -54,9 +57,9 @@ export function declareIncomingPacketsSocketIOProtocolTests(options: SharedSocke
         await usingSocket(baseURL, { transports: pollingTransports }, async (socket) => {
           await waitForSocketConnection(socket);
 
-          await fetch(`${baseURL.replace(/^ws/, 'http')}/?EIO=4&transport=polling&sid=${socket.io.engine.id}`, {
+          await fetch(getPollingSessionURL(baseURL, socket.io.engine.id), {
             method: 'POST',
-            body: '40',
+            body: NAMESPACE_CONNECT_PACKET,
           });
 
           socket.emit('event', 'after second connect');
@@ -81,7 +84,7 @@ export function declareIncomingPacketsSocketIOProtocolTests(options: SharedSocke
 
           const disconnectionPromise = waitForSocketDisconnection(socket);
 
-          await fetch(`${baseURL.replace(/^ws/, 'http')}/?EIO=4&transport=polling&sid=${socket.io.engine.id}`, {
+          await fetch(getPollingSessionURL(baseURL, socket.io.engine.id), {
             method: 'POST',
             body: malformedPacket,
           });
@@ -99,7 +102,7 @@ export function declareIncomingPacketsSocketIOProtocolTests(options: SharedSocke
         await usingSocket(baseURL, { transports: pollingTransports }, async (socket) => {
           await waitForSocketConnection(socket);
 
-          await fetch(`${baseURL.replace(/^ws/, 'http')}/?EIO=4&transport=polling&sid=${socket.io.engine.id}`, {
+          await fetch(getPollingSessionURL(baseURL, socket.io.engine.id), {
             method: 'POST',
             body: '42[malformed',
           });
@@ -112,15 +115,12 @@ export function declareIncomingPacketsSocketIOProtocolTests(options: SharedSocke
   });
 
   it('should ignore the packets after a close packet in a polling payload', async () => {
-    const pollingURL = `${baseURL.replace(/^ws/, 'http')}/?EIO=4&transport=polling`;
-
     await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
-      const openPacket = await (await fetch(pollingURL)).text();
-      const { sid } = JSON.parse(openPacket.slice(1)) as { sid: string };
+      const session = await openPollingSession(baseURL);
 
-      await fetch(`${pollingURL}&sid=${sid}`, {
+      await fetch(session.url, {
         method: 'POST',
-        body: ['1', '40'].join(POLLING_PACKET_SEPARATOR),
+        body: [CLOSE_PACKET, NAMESPACE_CONNECT_PACKET].join(POLLING_PACKET_SEPARATOR),
       });
 
       // Connections are decided in order, so the next socket connects after a connection from the payload would.
@@ -140,7 +140,7 @@ export function declareIncomingPacketsSocketIOProtocolTests(options: SharedSocke
         await usingSocket(baseURL, { transports: pollingTransports }, async (socket) => {
           await waitForSocketConnection(socket);
 
-          await fetch(`${baseURL.replace(/^ws/, 'http')}/?EIO=4&transport=polling&sid=${socket.io.engine.id}`, {
+          await fetch(getPollingSessionURL(baseURL, socket.io.engine.id), {
             method: 'POST',
             body: ['42[1,"numeric"]', '42["event","valid"]'].join(POLLING_PACKET_SEPARATOR),
           });
@@ -240,7 +240,7 @@ export function declareIncomingPacketsSocketIOProtocolTests(options: SharedSocke
         await usingSocket(baseURL, { transports: pollingTransports }, async (socket) => {
           await waitForSocketConnection(socket);
 
-          await fetch(`${baseURL.replace(/^ws/, 'http')}/?EIO=4&transport=polling&sid=${socket.io.engine.id}`, {
+          await fetch(getPollingSessionURL(baseURL, socket.io.engine.id), {
             method: 'POST',
             body: ['431["ack"]', '42["event","valid"]'].join(POLLING_PACKET_SEPARATOR),
           });
@@ -253,24 +253,20 @@ export function declareIncomingPacketsSocketIOProtocolTests(options: SharedSocke
   });
 
   it('should not intercept events of sessions that did not connect to the namespace', async () => {
-    const pollingURL = `${baseURL.replace(/^ws/, 'http')}/?EIO=4&transport=polling`;
-
     await usingWebSocketInterceptor<AnySchema>(
       getSocketIOInterceptorOptions({}, { messageSaving: { enabled: true } }),
       async (interceptor) => {
         const handler = await interceptor.message().times(1);
 
-        const openPacket = await (await fetch(pollingURL)).text();
-        const { sid } = JSON.parse(openPacket.slice(1)) as { sid: string };
-        const sessionURL = `${pollingURL}&sid=${sid}`;
+        const session = await openPollingSession(baseURL);
 
-        await fetch(sessionURL, { method: 'POST', body: '42["event","before connect"]' });
-        await fetch(sessionURL, { method: 'POST', body: '40' });
+        await fetch(session.url, { method: 'POST', body: '42["event","before connect"]' });
+        await fetch(session.url, { method: 'POST', body: NAMESPACE_CONNECT_PACKET });
 
-        const connectReply = await (await fetch(sessionURL)).text();
+        const connectReply = await (await fetch(session.url)).text();
         expect(connectReply).toMatch(/^40\{"sid":/);
 
-        await fetch(sessionURL, { method: 'POST', body: '42["event","after connect"]' });
+        await fetch(session.url, { method: 'POST', body: '42["event","after connect"]' });
 
         await waitFor(() => expect(handler.messages).toHaveLength(1));
         expect(handler.messages[0].data).toStrictEqual({ type: 'event', data: 'after connect' });
