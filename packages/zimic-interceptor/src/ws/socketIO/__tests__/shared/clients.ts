@@ -1,6 +1,6 @@
 import { createPromiseWithResolvers } from '@zimic/utils/data';
 import { waitFor } from '@zimic/utils/time';
-import type { ManagerOptions, Socket } from 'socket.io-client';
+import type { Manager, ManagerOptions } from 'socket.io-client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import WebSocketInterceptorStore from '@/ws/interceptor/WebSocketInterceptorStore';
@@ -11,6 +11,8 @@ import {
   usingSocketManager,
   waitForSocketConnection,
   waitForSocketDisconnection,
+  waitForSocketManagerClose,
+  waitForSocketManagerOpen,
 } from '@tests/utils/socketIO';
 
 import type { SocketIOProtocolOptions } from '../../types/options';
@@ -24,6 +26,7 @@ import {
   SocketIOPollingInterceptor,
   SocketIOTestInterceptor,
   SocketIOTestSavingOptions,
+  usingSocketIONamespaceInterceptors,
 } from './utils';
 
 const PING_INTERVAL = 25000;
@@ -49,9 +52,9 @@ export function declareClientsSocketIOProtocolTests(options: SharedSocketIOProto
   }
 
   // `socket.io-client` hangs until its ping timeout if its upgrading WebSocket closes, so tests let go only after it.
-  async function waitForSocketTransportUpgrade(socket: Socket, transports: ManagerOptions['transports']) {
+  async function waitForSocketTransportUpgrade(manager: Manager, transports: ManagerOptions['transports']) {
     if (transports?.some((transport) => transport === WebSocketTransport)) {
-      await waitFor(() => expect(socket.io.engine.transport.name).toBe('websocket'));
+      await waitFor(() => expect(manager.engine.transport.name).toBe('websocket'));
     }
   }
 
@@ -90,28 +93,39 @@ export function declareClientsSocketIOProtocolTests(options: SharedSocketIOProto
       });
     });
 
-    it('should not intercept connections sent before cleared with handlers declared after cleared', async () => {
+    // Unlike other WebSocket interceptors, no older interceptor can handle the connection, because each namespace of a
+    // base URL has only one interceptor.
+    it('should not intercept connections sent before a clear with handlers declared after it', async () => {
       await usingHeldInterceptorWorkerMessages(async (messages) => {
-        await usingWebSocketInterceptor<AnySchema>(
-          getSocketIOInterceptorOptions({}, { connectionSaving: { enabled: true } }),
-          async (interceptor) => {
-            // Clients send their namespace connection in the first message after the WebSocket handshake.
-            const heldMessagePromise = messages.hold((message) => {
-              return message.channel === 'interceptors/ws/messages/handle';
-            });
+        await usingSocketIONamespaceInterceptors(
+          { type, baseURL, polling },
+          { connectionSaving: { enabled: true }, messageSaving: { enabled: true } },
+          async (rootInterceptor, adminInterceptor) => {
+            const rootHandler = await rootInterceptor.message().with({ type: 'event' }).times(1);
 
-            await usingSocket(baseURL, { transports: [WebSocketTransport] }, async (socket) => {
-              const connectionPromise = waitForSocketConnection(socket);
+            await usingSocketManager(baseURL, { transports: [WebSocketTransport] }, async (manager) => {
+              const rootSocket = manager.socket('/');
+              await waitForSocketConnection(rootSocket);
+
+              const heldMessagePromise = messages.hold((message) => {
+                return message.channel === 'interceptors/ws/messages/handle';
+              });
+
+              const adminSocket = manager.socket('/admin');
               await heldMessagePromise;
 
-              await interceptor.clear();
-              const handler = await interceptor.connection().respond({ action: 'reject' });
+              await adminInterceptor.clear();
+              const adminHandler = await adminInterceptor.connection().respond({ action: 'accept' });
 
               messages.release();
 
-              await connectionPromise;
+              // Packets arrive in order, so receiving the event proves the admin namespace connection arrived before it.
+              rootSocket.emit('event', 'data');
+              await waitFor(() => expect(rootHandler.messages).toHaveLength(1));
 
-              expect(handler.connections).toHaveLength(0);
+              expect(adminInterceptor.clients).toHaveLength(0);
+              expect(adminHandler.connections).toHaveLength(0);
+              expect(adminSocket.connected).toBe(false);
             });
           },
         );
@@ -138,7 +152,7 @@ export function declareClientsSocketIOProtocolTests(options: SharedSocketIOProto
 
           await usingSocket(baseURL, { transports }, async (socket) => {
             await decisionStartedPromise;
-            await waitForSocketTransportUpgrade(socket, transports);
+            await waitForSocketTransportUpgrade(socket.io, transports);
             await letGo(interceptor);
             decisionReleasedPromise.resolve();
           });
@@ -172,12 +186,10 @@ export function declareClientsSocketIOProtocolTests(options: SharedSocketIOProto
           });
 
           await usingSocket(baseURL, { transports }, async (socket) => {
-            const closePromise = new Promise<void>((resolve) => {
-              socket.io.once('close', () => resolve());
-            });
+            const closePromise = waitForSocketManagerClose(socket.io);
 
             await decisionStartedPromise;
-            await waitForSocketTransportUpgrade(socket, transports);
+            await waitForSocketTransportUpgrade(socket.io, transports);
             await letGo(interceptor);
             decisionReleasedPromise.resolve();
 
@@ -187,6 +199,29 @@ export function declareClientsSocketIOProtocolTests(options: SharedSocketIOProto
         });
       },
     );
+
+    it('should close connections whose only namespace is cleared before they join it', async () => {
+      await usingWebSocketInterceptor<AnySchema>(
+        getSocketIOInterceptorOptions({}, { connectionSaving: { enabled: true } }),
+        async (interceptor) => {
+          // A manager without sockets opens its Engine.IO connection without joining any namespace.
+          await usingSocketManager(baseURL, { transports }, async (manager) => {
+            await waitForSocketManagerOpen(manager);
+            await waitForSocketTransportUpgrade(manager, transports);
+
+            await interceptor.clear();
+            const handler = await interceptor.connection().respond({ action: 'accept' });
+
+            const closePromise = waitForSocketManagerClose(manager);
+            manager.socket('/');
+            await closePromise;
+
+            expect(interceptor.clients).toHaveLength(0);
+            expect(handler.connections).toHaveLength(0);
+          });
+        },
+      );
+    });
 
     it('should ping clients every ping interval', async () => {
       vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
@@ -229,7 +264,7 @@ export function declareClientsSocketIOProtocolTests(options: SharedSocketIOProto
         await usingSocketManager(baseURL, { transports }, async (manager) => {
           const socket = manager.socket('/');
           await waitForSocketConnection(socket);
-          await waitForSocketTransportUpgrade(socket, transports);
+          await waitForSocketTransportUpgrade(manager, transports);
           expect(interceptor.clients).toHaveLength(1);
 
           manager.engine.close();

@@ -12,6 +12,8 @@ import {
   usingSocketManager,
   waitForSocketConnection,
   waitForSocketDisconnection,
+  waitForSocketManagerClose,
+  waitForSocketManagerOpen,
 } from '@tests/utils/socketIO';
 
 import type { WebSocketInterceptorClient } from '../../../interceptor/types/messages';
@@ -287,17 +289,42 @@ export function declareNamespacesSocketIOProtocolTests(options: SharedSocketIOPr
       },
     );
 
+    it('should keep other namespaces connected when a socket joins a namespace cleared after its connection opened', async () => {
+      await usingNamespaceInterceptors(
+        { messageSaving: { enabled: true } },
+        async (rootInterceptor, adminInterceptor) => {
+          const rootHandler = await rootInterceptor.message().with({ type: 'event' }).times(1);
+
+          // A manager without sockets opens its Engine.IO connection without joining any namespace.
+          await usingSocketManager(baseURL, { transports }, async (manager) => {
+            await waitForSocketManagerOpen(manager);
+
+            await adminInterceptor.clear();
+
+            const rootSocket = manager.socket('/');
+            await waitForSocketConnection(rootSocket);
+
+            const adminSocket = manager.socket('/admin');
+
+            // Packets arrive in order, so receiving the event proves the admin namespace connection arrived before it.
+            rootSocket.emit('event', 'data');
+            await waitFor(() => expect(rootHandler.messages).toHaveLength(1));
+
+            expect(adminInterceptor.clients).toHaveLength(0);
+            expect(adminSocket.connected).toBe(false);
+            expect(rootSocket.connected).toBe(true);
+          });
+        },
+      );
+    });
+
     it('should close connections that joined no namespace when the last interceptor stops', async () => {
       await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
         // A manager without sockets opens its Engine.IO connection without joining any namespace.
         await usingSocketManager(baseURL, { transports }, async (manager) => {
-          await new Promise<void>((resolve) => {
-            manager.once('open', () => resolve());
-          });
+          await waitForSocketManagerOpen(manager);
 
-          const closePromise = new Promise<void>((resolve) => {
-            manager.once('close', () => resolve());
-          });
+          const closePromise = waitForSocketManagerClose(manager);
 
           await interceptor.stop();
           await closePromise;

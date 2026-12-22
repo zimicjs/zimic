@@ -429,19 +429,22 @@ abstract class WebSocketInterceptorWorker {
     });
   }
 
-  // As with a pending WebSocket connection, an interceptor that lets the client go while it is decided does not list it.
+  // As with a pending WebSocket connection, an interceptor that lets the client go while it is decided, or before its
+  // frame arrives, does not list it.
   async openProtocolClient<Message>(
     interceptor: AnyWebSocketInterceptorImplementation,
     options: WebSocketInterceptorProtocolClientOptions<Message>,
   ): Promise<WebSocketInterceptorProtocolOpenClientResult> {
+    const wasCleared = this.wasClearedAfterClaimedFrame;
+
     function isHolding(candidate: AnyWebSocketInterceptorImplementation) {
-      return candidate === interceptor && !options.signal.aborted;
+      return candidate === interceptor && !options.signal.aborted && !wasCleared?.(interceptor);
     }
 
     const handling = await this.handleConnectionWithHandlers(
       { url: options.url, protocols: [], auth: options.auth },
       isHolding,
-      { wasCleared: this.wasClearedAfterClaimedFrame },
+      { wasCleared },
     );
 
     if (!isHolding(interceptor)) {

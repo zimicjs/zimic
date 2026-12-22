@@ -92,6 +92,8 @@ interface SocketIOEngineSession {
   upgradingConnection?: WebSocketInterceptorProtocolConnection;
   decoder: InstanceType<SocketIOParser['Decoder']>;
   connections: Map<string, SocketIONamespaceConnection>;
+  // The namespaces cleared after the session opened and before it joined any namespace.
+  namespacesClearedBeforeJoining: Set<string>;
   pingTimer: ReturnType<typeof setInterval>;
 }
 
@@ -364,6 +366,7 @@ class SocketIOEngine {
       transport,
       decoder: new this.options.parser.Decoder(),
       connections: new Map(),
+      namespacesClearedBeforeJoining: new Set(),
       pingTimer: setInterval(() => session.transport.send(PING_PACKET), PING_INTERVAL),
     };
 
@@ -443,8 +446,14 @@ class SocketIOEngine {
     }
   }
 
+  // Clearing an interceptor closes the connections still opening. The namespace of a session that joined none yet is
+  // unknown, so the session closes only if it later joins the cleared one.
   clear(protocol: AnySocketIOProtocol) {
     for (const session of Array.from(this.sessions.values())) {
+      if (session.connections.size === 0) {
+        session.namespacesClearedBeforeJoining.add(protocol.namespace);
+      }
+
       if (!session.connections.has(protocol.namespace)) {
         continue;
       }
@@ -456,9 +465,13 @@ class SocketIOEngine {
         console.error(error);
       }
 
-      if (session.connections.size === 0) {
-        this.closeSession(session);
-      }
+      this.closeSessionIfUnused(session);
+    }
+  }
+
+  private closeSessionIfUnused(session: SocketIOEngineSession) {
+    if (session.connections.size === 0) {
+      this.closeSession(session);
     }
   }
 
@@ -487,6 +500,13 @@ class SocketIOEngine {
     auth: WebSocketInterceptorProtocolClientAuth,
   ) {
     if (session.connections.has(protocol.namespace)) {
+      return;
+    }
+
+    const wasClearedBeforeJoining = session.namespacesClearedBeforeJoining.delete(protocol.namespace);
+
+    if (wasClearedBeforeJoining) {
+      this.closeSessionIfUnused(session);
       return;
     }
 

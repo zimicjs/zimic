@@ -29,6 +29,18 @@ export async function usingSocketManager(
   }
 }
 
+export async function waitForSocketManagerOpen(manager: Manager) {
+  await new Promise<void>((resolve) => {
+    manager.once('open', () => resolve());
+  });
+}
+
+export async function waitForSocketManagerClose(manager: Manager) {
+  await new Promise<void>((resolve) => {
+    manager.once('close', () => resolve());
+  });
+}
+
 export async function usingSocket(
   baseURL: string,
   options: Partial<ManagerOptions> & Pick<SocketOptions, 'auth'> & { nsp?: string },
