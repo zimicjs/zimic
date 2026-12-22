@@ -5,6 +5,10 @@ import { afterAll, beforeAll, describe, it } from 'vitest';
 
 import { checkTypes, lint } from '@tests/utils/linting';
 
+/* istanbul ignore next -- @preserve
+ * Ignoring because each test run covers either the CI or the local value. */
+const retryCount = process.env.CI === 'true' ? 1 : 0;
+
 async function normalizeStripeTypes(generatedFilePath: string) {
   const output = await fs.promises.readFile(generatedFilePath, 'utf-8');
 
@@ -82,7 +86,7 @@ describe('Typegen', () => {
       },
     ])(
       'should correctly generate types from $serviceName OpenAPI schema to $outputFileName',
-      { retry: process.env.CI === 'true' ? 1 : 0 },
+      { retry: retryCount },
       async ({ input, serviceName, outputFileName }) => {
         const generatedFilePath = path.join(generatedDirectory, outputFileName);
 
