@@ -83,10 +83,7 @@ export function declareAbortedRequestsHttpInterceptorTests(options: RuntimeShare
         return true;
       });
 
-      const onUnhandledRequest = vi.fn<UnhandledRequestStrategy.RemoteDeclarationFactory>(() => ({
-        action: 'reject',
-        log: true,
-      }));
+      const onUnhandledRequest = vi.fn<UnhandledRequestStrategy.RemoteDeclarationFactory>();
 
       await usingIgnoredConsole(['warn', 'error'], async (console) => {
         await usingHeldInterceptorWorkerMessages(isAbortMessage, async (messages) => {
