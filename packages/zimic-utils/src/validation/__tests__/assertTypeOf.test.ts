@@ -1,4 +1,4 @@
-import { describe, expect, expectTypeOf, it } from 'vitest';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import assertTypeOf, { AssertTypeOfOptions, TypeOfResult } from '../assertTypeOf';
 import createInvalidTypeOfCases from '../createInvalidTypeOfCases';
@@ -11,7 +11,7 @@ describe('assertTypeOf', () => {
     { value: 1, expectedType: 'number' },
     { value: 1n, expectedType: 'bigint' },
     { value: 'value', expectedType: 'string' },
-    { value: () => undefined, expectedType: 'function' },
+    { value: vi.fn(), expectedType: 'function' },
     { value: class Example {}, expectedType: 'function' },
     { value: {}, expectedType: 'object' },
     { value: [], expectedType: 'object' },
@@ -32,7 +32,7 @@ describe('assertTypeOf', () => {
     }).toThrow(new ValidationError('Expected options.baseURL to be string, but got number.'));
   });
 
-  it.each([{ value: {} }, { value: () => undefined }])(
+  it.each([{ value: {} }, { value: vi.fn() }])(
     'should not throw when the value matches one of multiple expected types (value: $value)',
     ({ value }) => {
       expect(() => {
