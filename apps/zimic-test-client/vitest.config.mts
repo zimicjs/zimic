@@ -1,10 +1,14 @@
 /// <reference types="vitest" />
 import { playwright } from '@vitest/browser-playwright';
 
+import fs from 'fs';
 import path from 'path';
 import { defineConfig } from 'vitest/config';
 
-import packageJSON from './package.json' with { type: 'json' };
+// Vite warns about JSON imports without attributes, which TypeScript supports only since version 5.3.
+const packageJSON = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, './package.json'), 'utf-8')) as {
+  devDependencies: Record<string, string>;
+};
 
 // Configuration packages are not runtime dependencies, and `@zimic/utils` is bundled into the published packages
 // instead of installed by consumers.
