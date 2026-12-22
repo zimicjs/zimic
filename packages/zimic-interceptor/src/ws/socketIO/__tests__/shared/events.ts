@@ -97,7 +97,7 @@ export function declareEventsSocketIOProtocolTests(options: EventsSocketIOProtoc
               await waitForSocketConnection(socket);
 
               socket.emit('user:join', { name: 'Name' });
-              await messages.held;
+              await messages.heldPromise;
 
               await handler.clear().with({ type: 'user:join' });
 

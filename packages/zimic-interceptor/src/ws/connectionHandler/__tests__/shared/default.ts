@@ -200,7 +200,7 @@ export function declareDefaultWebSocketConnectionHandlerTests(
             const handler = await interceptor.connection().respond({ action: 'reject' });
 
             const attemptPromise = openWebSocketUntilSettled(baseURL);
-            await messages.held;
+            await messages.heldPromise;
 
             await handler.clear().respond({ action: 'reject' });
 

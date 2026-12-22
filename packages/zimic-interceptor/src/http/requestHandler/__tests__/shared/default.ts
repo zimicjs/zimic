@@ -223,7 +223,7 @@ export function declareDefaultHttpRequestHandlerTests(
           );
 
           const responsePromise = fetch(joinURL(baseURL, '/users'), { method: 'POST' });
-          await messages.held;
+          await messages.heldPromise;
 
           await promiseIfRemote(handler.clear().respond({ status: 200, body: { success: true } }), interceptor);
 

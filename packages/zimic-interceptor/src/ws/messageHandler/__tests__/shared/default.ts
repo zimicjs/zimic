@@ -211,7 +211,7 @@ export function declareDefaultWebSocketMessageHandlerTests(
 
               const response = waitForWebSocketClientMessage(client);
               client.send(JSON.stringify({ type: 'create', body: { text: 'pending' } }));
-              await messages.held;
+              await messages.heldPromise;
 
               await handler.clear().respond({ type: 'delete', id: '1' });
 

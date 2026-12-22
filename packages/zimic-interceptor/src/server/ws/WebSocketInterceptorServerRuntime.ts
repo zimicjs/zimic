@@ -437,7 +437,12 @@ class WebSocketInterceptorServerRuntime {
     // order and applies the unhandled message strategy of the newest holder still holding the connection.
     this.webSocketServer.send(
       'interceptors/ws/messages/handle',
-      { interceptorIds: holders.map((holder) => holder.id), clientId: connection.clientId, data, numberOfResets },
+      {
+        interceptorIds: holders.map((holder) => holder.id),
+        clientId: connection.clientId,
+        data,
+        numberOfResets,
+      },
       { sockets: [connection.worker.socket] },
     );
   }

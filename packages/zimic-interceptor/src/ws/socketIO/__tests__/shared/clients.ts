@@ -81,7 +81,7 @@ export function declareClientsSocketIOProtocolTests(options: SharedSocketIOProto
 
             await usingSocket(baseURL, { transports: [WebSocketTransport] }, async (socket) => {
               const connectionPromise = waitForSocketConnection(socket);
-              await messages.held;
+              await messages.heldPromise;
 
               await handler.clear().respond({ action: 'accept' });
 
@@ -115,7 +115,7 @@ export function declareClientsSocketIOProtocolTests(options: SharedSocketIOProto
               await waitForSocketConnection(rootSocket);
 
               const adminSocket = manager.socket('/admin');
-              await messages.held;
+              await messages.heldPromise;
 
               await adminInterceptor.clear();
               const adminHandler = await adminInterceptor.connection().respond({ action: 'accept' });

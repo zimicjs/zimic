@@ -371,7 +371,7 @@ export type InterceptorServerEventMessage = {
 
 interface HeldInterceptorWorkerMessages {
   // Resolves once the first message is held.
-  held: Promise<void>;
+  heldPromise: Promise<void>;
   // Delivers the held messages in the order they were received.
   release: () => void;
 }
@@ -386,8 +386,8 @@ export async function usingHeldInterceptorWorkerMessages(
   type WorkerClient = WebSocketClient<InterceptorServerWebSocketSchema>;
   type EventListener = (message: InterceptorServerEventMessage, socket: ClientSocket) => unknown;
 
-  const held = createPromiseWithResolvers<void>();
-  const released = createPromiseWithResolvers<void>();
+  const heldPromise = createPromiseWithResolvers<void>();
+  const releasedPromise = createPromiseWithResolvers<void>();
 
   let isHolding = false;
 
@@ -411,8 +411,8 @@ export async function usingHeldInterceptorWorkerMessages(
       isHolding ||= isFirstHeldMessage(message);
 
       if (isHolding) {
-        held.resolve();
-        await released;
+        heldPromise.resolve();
+        await releasedPromise;
       }
 
       return listener(message, socket);
@@ -420,9 +420,12 @@ export async function usingHeldInterceptorWorkerMessages(
   });
 
   try {
-    await callback({ held, release: () => released.resolve() });
+    await callback({
+      heldPromise,
+      release: () => releasedPromise.resolve(),
+    });
   } finally {
-    released.resolve();
+    releasedPromise.resolve();
     onChannelSpy.mockRestore();
   }
 }

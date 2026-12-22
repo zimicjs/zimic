@@ -214,7 +214,6 @@ class WebSocketMessageHandlerImplementation<
     return this;
   }
 
-  // Interceptors clear all of their handlers together and report the clear once, so they only reset each handler.
   resetState() {
     this.#clearGeneration = {};
     this.hasDeclarations = false;

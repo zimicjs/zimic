@@ -332,7 +332,7 @@ export function declareClearHttpInterceptorTests(options: RuntimeSharedHttpInter
             '/users': { GET: MethodSchema };
           }>(interceptorOptions, async (interceptor) => {
             const responsePromise = fetch(joinURL(baseURL, '/users'), { method: 'GET' });
-            await messages.held;
+            await messages.heldPromise;
 
             await promiseIfRemote(interceptor.clear(), interceptor);
             const handler = await promiseIfRemote(interceptor.get('/users').respond({ status: 204 }), interceptor);
@@ -360,7 +360,7 @@ export function declareClearHttpInterceptorTests(options: RuntimeSharedHttpInter
             const handler = await promiseIfRemote(interceptor.get('/users').respond({ status: 204 }), interceptor);
 
             const responsePromise = fetch(joinURL(baseURL, '/users'), { method: 'GET' });
-            await messages.held;
+            await messages.heldPromise;
 
             await promiseIfRemote(otherInterceptor.clear(), otherInterceptor);
 

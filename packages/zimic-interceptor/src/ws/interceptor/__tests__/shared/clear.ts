@@ -345,7 +345,7 @@ export function declareClearWebSocketInterceptorTests(options: RuntimeSharedWebS
 
                   const responsePromise = waitForWebSocketClientMessage(client);
                   client.send(JSON.stringify({ type: 'client', index: 1 }));
-                  await messages.held;
+                  await messages.heldPromise;
 
                   await promiseIfRemote(interceptor.clear(), interceptor);
                   const handler = await promiseIfRemote(
@@ -387,7 +387,7 @@ export function declareClearWebSocketInterceptorTests(options: RuntimeSharedWebS
 
                   const responsePromise = waitForWebSocketClientMessage(client);
                   client.send(JSON.stringify({ type: 'client', index: 1 }));
-                  await messages.held;
+                  await messages.heldPromise;
 
                   await promiseIfRemote(otherInterceptor.clear(), otherInterceptor);
 
@@ -1135,7 +1135,7 @@ export function declareClearWebSocketInterceptorTests(options: RuntimeSharedWebS
                 { ...interceptorOptions, connectionSaving: { enabled: true } },
                 async (interceptor) => {
                   const attemptPromise = openWebSocketUntilSettled(baseURL);
-                  await messages.held;
+                  await messages.heldPromise;
 
                   await promiseIfRemote(interceptor.clear(), interceptor);
                   const handler = await promiseIfRemote(
@@ -1170,7 +1170,7 @@ export function declareClearWebSocketInterceptorTests(options: RuntimeSharedWebS
                   );
 
                   const attemptPromise = openWebSocketUntilSettled(baseURL);
-                  await messages.held;
+                  await messages.heldPromise;
 
                   await promiseIfRemote(otherInterceptor.clear(), otherInterceptor);
 
