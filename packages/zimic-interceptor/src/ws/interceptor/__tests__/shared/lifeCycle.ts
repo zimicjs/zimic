@@ -211,7 +211,7 @@ export function declareLifeCycleWebSocketInterceptorTests(options: RuntimeShared
     });
   });
 
-  it('should not leave broadcast channel listeners behind after stopped', async () => {
+  it('should not add broadcast channel listeners', async () => {
     // Listeners of a shared channel are not observable publicly until enough of them leak for Node.js to log a warning.
     const addListenerSpy = vi.spyOn(BroadcastChannel.prototype, 'addEventListener');
 
@@ -222,8 +222,6 @@ export function declareLifeCycleWebSocketInterceptorTests(options: RuntimeShared
             expect(interceptor.clients).toHaveLength(1);
           });
         });
-
-        await interceptor.stop();
       });
 
       expect(addListenerSpy).not.toHaveBeenCalled();
