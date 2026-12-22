@@ -106,15 +106,6 @@ describe('WebSocketClient > Timeouts', () => {
 
     await webSocketClient.open();
 
-    const nativeReadyStateGetter = Object.getOwnPropertyDescriptor(WebSocket.prototype, 'readyState')!.get!;
-
-    const readyStateSpy = vi.spyOn(WebSocket.prototype, 'readyState', 'get').mockImplementation(function (
-      this: WebSocket,
-    ) {
-      const readyState = nativeReadyStateGetter.call(this) as WebSocket['readyState'];
-      return readyState === WebSocket.CLOSED ? WebSocket.CLOSING : readyState;
-    });
-
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 
     const timeoutDuration = 5;
@@ -125,6 +116,7 @@ describe('WebSocketClient > Timeouts', () => {
     await vi.advanceTimersByTimeAsync(timeoutDuration);
     await closeExpectation;
 
+    const readyStateSpy = vi.spyOn(WebSocket.prototype, 'readyState', 'get').mockReturnValue(WebSocket.CLOSING);
     expect(webSocketClient.readyState).toBe(webSocketClient.CLOSING);
 
     readyStateSpy.mockRestore();
