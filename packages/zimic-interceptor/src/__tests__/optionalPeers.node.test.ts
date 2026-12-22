@@ -26,14 +26,6 @@ async function getStaticImportSpecifiers(filePath: string) {
       specifiers.push(node.arguments[0].text);
     }
 
-    /* istanbul ignore next -- @preserve
-     * The current declarations have no import types, such as `import('module').Type`, but a build may emit them. */
-    if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument)) {
-      if (ts.isStringLiteral(node.argument.literal)) {
-        specifiers.push(node.argument.literal.text);
-      }
-    }
-
     ts.forEachChild(node, visitNode);
   }
 
