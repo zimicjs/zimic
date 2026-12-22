@@ -24,51 +24,15 @@
 
 [![CI](https://github.com/zimicjs/zimic/actions/workflows/ci.yaml/badge.svg?branch=canary)](https://github.com/zimicjs/zimic/actions/workflows/ci.yaml)&nbsp; [![Coverage](https://img.shields.io/badge/Coverage-100%25-31C654?labelColor=353C43)](https://github.com/zimicjs/zimic/actions)&nbsp; [![License](https://img.shields.io/github/license/zimicjs/zimic?color=0E69BE&label=License&labelColor=353C43)](https://github.com/zimicjs/zimic/blob/canary/LICENSE.md)&nbsp; [![Stars](https://img.shields.io/github/stars/zimicjs/zimic)](https://github.com/zimicjs/zimic)
 
-[![NPM Downloads - @zimic/http](https://img.shields.io/npm/dm/@zimic/http?style=flat&logo=npm&color=0E69BE&label=%20%40zimic%2Fhttp&labelColor=353C43)](https://www.npmjs.com/package/@zimic/http)&nbsp; [![Bundle size - @zimic/http](https://badgen.net/bundlephobia/minzip/@zimic/http?color=0E69BE&labelColor=353C43&label=@zimic/http%20min%20gzip)](https://bundlephobia.com/package/@zimic/http)<br /> [![NPM Downloads - @zimic/fetch](https://img.shields.io/npm/dm/@zimic/fetch?style=flat&logo=npm&color=0E69BE&label=%20%40zimic%2Ffetch&labelColor=353C43)](https://www.npmjs.com/package/@zimic/fetch)&nbsp; [![Bundle size - @zimic/fetch](https://badgen.net/bundlephobia/minzip/@zimic/fetch?color=0E69BE&labelColor=353C43&label=@zimic/fetch%20min%20gzip)](https://bundlephobia.com/package/@zimic/fetch)<br /> [![NPM Downloads - @zimic/interceptor](https://img.shields.io/npm/dm/@zimic/interceptor?style=flat&logo=npm&color=0E69BE&label=%20%40zimic%2Finterceptor&labelColor=353C43)](https://www.npmjs.com/package/@zimic/interceptor)&nbsp; [![Bundle size - @zimic/interceptor](https://badgen.net/bundlephobia/minzip/@zimic/interceptor?color=0E69BE&labelColor=353C43&label=@zimic/interceptor%20min%20gzip)](https://bundlephobia.com/package/@zimic/interceptor)&nbsp;
+[![NPM Downloads - @zimic/http](https://img.shields.io/npm/dm/@zimic/http?style=flat&logo=npm&color=0E69BE&label=%20%40zimic%2Fhttp&labelColor=353C43)](https://www.npmjs.com/package/@zimic/http)<br /> [![NPM Downloads - @zimic/fetch](https://img.shields.io/npm/dm/@zimic/fetch?style=flat&logo=npm&color=0E69BE&label=%20%40zimic%2Ffetch&labelColor=353C43)](https://www.npmjs.com/package/@zimic/fetch)<br /> [![NPM Downloads - @zimic/ws](https://img.shields.io/npm/dm/@zimic/ws?style=flat&logo=npm&color=0E69BE&label=%20%40zimic%2Fws&labelColor=353C43)](https://www.npmjs.com/package/@zimic/ws)<br /> [![NPM Downloads - @zimic/interceptor](https://img.shields.io/npm/dm/@zimic/interceptor?style=flat&logo=npm&color=0E69BE&label=%20%40zimic%2Finterceptor&labelColor=353C43)](https://www.npmjs.com/package/@zimic/interceptor)
 
 </div>
 
 ---
 
-Zimic lets you declare an HTTP or WebSocket API once, as a TypeScript schema, and use it to type your requests, messages, and the interceptors in your tests. TypeScript flags code that does not match the schema. Pick the packages your project needs.
+Zimic lets you declare an HTTP or WebSocket API once, as a TypeScript schema, and use it to type your requests, messages, and the interceptors in your tests. TypeScript flags code that does not match the schema.
 
-## Quick start
-
-```bash
-npm install @zimic/http @zimic/fetch
-```
-
-```ts
-import { HttpSchema } from '@zimic/http';
-import { createFetch } from '@zimic/fetch';
-
-type Schema = HttpSchema<{
-  '/users': {
-    GET: {
-      response: {
-        200: { body: { username: string }[] };
-      };
-    };
-  };
-}>;
-
-const fetch = createFetch<Schema>({ baseURL: 'http://localhost:3000' });
-
-const response = await fetch('/users', { method: 'GET' });
-const users = await response.json(); // { username: string }[]
-```
-
-Intercept the same endpoint in tests with [`@zimic/interceptor`](https://zimic.dev/docs/interceptor/getting-started), or type WebSocket clients and servers with [`@zimic/ws`](https://zimic.dev/docs/ws/getting-started).
-
-## Which package do I need?
-
-| You want to                                       | Install                                |
-| ------------------------------------------------- | -------------------------------------- |
-| Type an HTTP API, by hand or from OpenAPI         | `@zimic/http`                          |
-| Make typed HTTP requests                          | `@zimic/http` and `@zimic/fetch`       |
-| Intercept HTTP requests in tests or development   | `@zimic/http` and `@zimic/interceptor` |
-| Type WebSocket clients and servers (experimental) | `@zimic/ws`                            |
-| Intercept WebSocket messages (experimental)       | `@zimic/ws` and `@zimic/interceptor`   |
+New to Zimic? Start with the [introduction](https://zimic.dev/docs).
 
 ## Highlights
 
@@ -139,7 +103,7 @@ A type-safe API client built on the native `fetch`.
 
 ### `@zimic/ws`
 
-A WebSocket client and server with messages typed by one schema.
+A WebSocket client and server with messages typed by one schema. This package is experimental, and its API may change before becoming stable.
 
 - **Typed messages and connections**
 

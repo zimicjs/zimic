@@ -6,45 +6,7 @@ slug: /
 
 # Introduction
 
-Zimic lets you declare an HTTP or WebSocket API once, as a TypeScript schema, and use it to type your requests, messages, and the interceptors in your tests. TypeScript flags code that does not match the schema. Pick the packages your project needs.
-
-## Quick start
-
-```bash
-npm install @zimic/http @zimic/fetch
-```
-
-```ts
-import { HttpSchema } from '@zimic/http';
-import { createFetch } from '@zimic/fetch';
-
-type Schema = HttpSchema<{
-  '/users': {
-    GET: {
-      response: {
-        200: { body: { username: string }[] };
-      };
-    };
-  };
-}>;
-
-const fetch = createFetch<Schema>({ baseURL: 'http://localhost:3000' });
-
-const response = await fetch('/users', { method: 'GET' });
-const users = await response.json(); // { username: string }[]
-```
-
-Intercept the same endpoint in tests with [`@zimic/interceptor`](/docs/zimic-interceptor/2-getting-started.mdx), or type WebSocket clients and servers with [`@zimic/ws`](/docs/zimic-ws/2-getting-started.mdx).
-
-## Which package do I need?
-
-| You want to                                       | Install                                |
-| ------------------------------------------------- | -------------------------------------- |
-| Type an HTTP API, by hand or from OpenAPI         | `@zimic/http`                          |
-| Make typed HTTP requests                          | `@zimic/http` and `@zimic/fetch`       |
-| Intercept HTTP requests in tests or development   | `@zimic/http` and `@zimic/interceptor` |
-| Type WebSocket clients and servers (experimental) | `@zimic/ws`                            |
-| Intercept WebSocket messages (experimental)       | `@zimic/ws` and `@zimic/interceptor`   |
+Zimic lets you declare an HTTP or WebSocket API once, as a TypeScript schema, and use it to type your requests, messages, and the interceptors in your tests. TypeScript flags code that does not match the schema.
 
 ## Motivation
 
@@ -161,7 +123,7 @@ A type-safe API client built on the native `fetch`.
 
 ### `@zimic/ws`
 
-A WebSocket client and server with messages typed by one schema.
+A WebSocket client and server with messages typed by one schema. This package is experimental, and its API may change before becoming stable.
 
 - **Typed messages and connections**
 
@@ -211,6 +173,16 @@ Intercept the HTTP requests and WebSocket messages of your application and answe
 A `@zimic/fetch` client and an HTTP interceptor use the types of the same `@zimic/http` schema, and a `@zimic/ws` client and a WebSocket interceptor use the same `@zimic/ws` schema. `@zimic/interceptor` intercepts at the network level, so it intercepts requests from any HTTP client and, with remote interceptors, any WebSocket client. `@zimic/fetch` and `@zimic/ws` work with other interception libraries too. See our [`@zimic/fetch` testing guide](/docs/zimic-fetch/guides/7-testing.md#zimicinterceptor) and [WebSocket interceptor testing guide](/docs/zimic-interceptor/guides/ws/6-testing.mdx) for more information.
 
 :::
+
+## Which package do I need?
+
+| You want to                                       | Install                                |
+| ------------------------------------------------- | -------------------------------------- |
+| Type an HTTP API, by hand or from OpenAPI         | `@zimic/http`                          |
+| Make typed HTTP requests                          | `@zimic/http` and `@zimic/fetch`       |
+| Intercept HTTP requests in tests or development   | `@zimic/http` and `@zimic/interceptor` |
+| Type WebSocket clients and servers (experimental) | `@zimic/ws`                            |
+| Intercept WebSocket messages (experimental)       | `@zimic/ws` and `@zimic/interceptor`   |
 
 ## Contributing
 
