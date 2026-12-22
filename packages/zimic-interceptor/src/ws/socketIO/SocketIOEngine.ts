@@ -193,8 +193,7 @@ function getSocketIOEngineKey(interceptor: SocketIOEngineInterceptor) {
 class SocketIOEngine {
   private protocols = new Map<string, AnySocketIOProtocol>();
   private sessions = new Map<string, SocketIOEngineSession>();
-  // Transports of sessions closed between two polls, by session ID. Each one is kept until the next poll of its client
-  // receives the queued packets, or until the engine stops if the client never polls again.
+  // Transports of sessions closed with packets that their clients have not received, by session ID.
   private undeliveredTransports = new Map<string, SocketIOPollingTransport>();
   private encoder: InstanceType<SocketIOParser['Encoder']>;
   private pollingStart: Promise<void>;
@@ -279,24 +278,33 @@ class SocketIOEngine {
       return { status: 400, body: ENGINE_IO_ERRORS.BAD_HANDSHAKE_METHOD } as const;
     }
 
-    // An error would close the client before the poll that receives its queued packets.
-    if (this.undeliveredTransports.has(sessionId)) {
-      return { status: 200, body: 'ok' } as const;
-    }
-
     const session = this.sessions.get(sessionId);
+    const hasUndeliveredPackets = this.undeliveredTransports.has(sessionId);
 
-    if (!session) {
+    if (!session && !hasUndeliveredPackets) {
       return { status: 400, body: ENGINE_IO_ERRORS.UNKNOWN_SESSION_ID } as const;
     }
 
     const packets = typeof request.body === 'string' ? decodePayload(request.body, 'arraybuffer') : [];
 
+    if (session) {
+      this.receivePackets(session, packets);
+    }
+
+    // A client that closes its session does not poll again.
+    if (packets.some((packet) => packet.type === 'close')) {
+      this.undeliveredTransports.delete(sessionId);
+    }
+
+    // Clients waiting for undelivered packets also get a success response, because an error would close them before the
+    // poll that receives the packets.
+    return { status: 200, body: 'ok' } as const;
+  }
+
+  private receivePackets(session: SocketIOEngineSession, packets: EngineIOPacket[]) {
     for (const packet of packets) {
       if (packet.type === 'close') {
         this.closeSession(session);
-        // A client that closes its session does not poll again.
-        this.undeliveredTransports.delete(session.id);
       } else {
         this.receivePacket(session, packet);
       }
@@ -305,8 +313,6 @@ class SocketIOEngine {
         break;
       }
     }
-
-    return { status: 200, body: 'ok' } as const;
   }
 
   // As a Socket.IO server, the engine closes sessions that send packets it cannot decode.

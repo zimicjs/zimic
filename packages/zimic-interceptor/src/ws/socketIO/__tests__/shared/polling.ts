@@ -31,6 +31,7 @@ import {
   openPollingSession,
   SharedSocketIOProtocolTestsOptions,
   SocketIOPollingInterceptor,
+  SocketIOTestInterceptor,
   SocketIOTestSavingOptions,
   startPendingPoll,
   UPGRADE_PACKET,
@@ -253,7 +254,10 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
         });
       });
 
-      it('should disconnect sockets cleared after their probe reply once they switch to WebSocket', async () => {
+      it.each([
+        { lifecycleAction: 'cleared', letGo: (interceptor: SocketIOTestInterceptor) => interceptor.clear() },
+        { lifecycleAction: 'stopped', letGo: (interceptor: SocketIOTestInterceptor) => interceptor.stop() },
+      ])('should disconnect upgrading sockets once they switch to WebSocket if $lifecycleAction', async ({ letGo }) => {
         await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
           const session = await openPollingSession(baseURL);
 
@@ -267,11 +271,14 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
             upgradingSocket.send(UPGRADE_PROBE_PACKET);
             expect(await probeReplyPromise).toBe(UPGRADE_PROBE_REPLY_PACKET);
 
-            await interceptor.clear();
+            const letGoPromise = letGo(interceptor);
+            await waitFor(() => expect(interceptor.clients).toHaveLength(0));
 
             const disconnectPacketPromise = waitForWebSocketMessage(upgradingSocket);
             upgradingSocket.send(UPGRADE_PACKET);
             expect(await disconnectPacketPromise).toBe(NAMESPACE_DISCONNECT_PACKET);
+
+            await letGoPromise;
           });
         });
       });
@@ -588,6 +595,36 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
 
         const poll = await fetch(session.url);
         expect(await poll.text()).toBe(NAMESPACE_DISCONNECT_PACKET);
+      });
+    });
+
+    it('should not send queued packets to clients after they close their session', async () => {
+      await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
+        const session = await openPollingSession(baseURL);
+
+        // The connect reply stays queued, because the client does not poll.
+        await fetch(session.url, { method: 'POST', body: NAMESPACE_CONNECT_PACKET });
+        await waitFor(() => expect(interceptor.clients).toHaveLength(1));
+
+        await fetch(session.url, { method: 'POST', body: CLOSE_PACKET });
+
+        const poll = await fetch(session.url);
+        expect(await poll.text()).toBe(CLOSE_PACKET);
+      });
+    });
+
+    it('should not send queued packets to cleared clients after they close their session', async () => {
+      await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
+        const session = await openPollingSession(baseURL);
+
+        await fetch(session.url, { method: 'POST', body: NAMESPACE_CONNECT_PACKET });
+        await waitFor(() => expect(interceptor.clients).toHaveLength(1));
+
+        await interceptor.clear();
+        await fetch(session.url, { method: 'POST', body: CLOSE_PACKET });
+
+        const poll = await fetch(session.url);
+        expect(await poll.text()).toBe(CLOSE_PACKET);
       });
     });
 
