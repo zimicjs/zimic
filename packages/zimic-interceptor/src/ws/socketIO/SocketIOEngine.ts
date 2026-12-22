@@ -160,11 +160,18 @@ function reportUnsupportedEngineIOVersion(version: string | null) {
 }
 
 // Read when this module loads, so fake timers installed by tests afterward do not keep interceptors from stopping.
-const nativeSetTimeout = globalThis.setTimeout;
+// Timers are objects in Node.js and numbers in browsers.
+const nativeSetTimeout: (callback: () => void, duration: number) => NodeJS.Timeout | number = globalThis.setTimeout;
 
-function waitForNativeTimeout(duration: number) {
+function waitForNativeTimeout(duration: number, options: { keepsProcessAlive?: boolean } = {}) {
+  const { keepsProcessAlive = true } = options;
+
   return new Promise<void>((resolve) => {
-    nativeSetTimeout(resolve, duration);
+    const timer = nativeSetTimeout(resolve, duration);
+
+    if (!keepsProcessAlive && typeof timer === 'object') {
+      timer.unref();
+    }
   });
 }
 
@@ -507,7 +514,7 @@ class SocketIOEngine {
 
   private async expireUndeliveredPackets(sessionId: string) {
     for (let waitIndex = 0; waitIndex < UNDELIVERED_PACKETS_EXPIRATION_WAITS; waitIndex++) {
-      await waitForNativeTimeout(UNDELIVERED_PACKETS_EXPIRATION_WAIT_DURATION);
+      await waitForNativeTimeout(UNDELIVERED_PACKETS_EXPIRATION_WAIT_DURATION, { keepsProcessAlive: false });
     }
 
     this.undeliveredTransports.delete(sessionId);
