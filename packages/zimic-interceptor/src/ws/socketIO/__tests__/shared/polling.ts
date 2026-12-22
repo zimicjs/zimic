@@ -622,8 +622,10 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
           socket.io.engine.transport.once('pollComplete', () => {
             void interceptor.clear();
 
-            // Interceptors expire undelivered packets with native timers, which fake timers do not control.
-            const blockEndTime = performance.now() + 600;
+            // The block outlasts the half second that undelivered packets take to expire. They expire with native timers,
+            // which fake timers do not control.
+            const blockDuration = 600;
+            const blockEndTime = performance.now() + blockDuration;
             let currentTime = performance.now();
 
             while (currentTime < blockEndTime) {
