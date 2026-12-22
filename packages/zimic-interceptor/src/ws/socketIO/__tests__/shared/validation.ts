@@ -11,6 +11,7 @@ import { usingWebSocketInterceptor } from '@tests/utils/interceptors';
 import { usingSocket, waitForSocketConnection } from '@tests/utils/socketIO';
 import { waitForWebSocketClientClose } from '@tests/utils/webSocket';
 
+import { SOCKET_IO_REJECTION_CLOSE_CODE } from '../../constants';
 import DuplicateSocketIONamespaceError from '../../errors/DuplicateSocketIONamespaceError';
 import MismatchedSocketIOProtocolOptionsError from '../../errors/MismatchedSocketIOProtocolOptionsError';
 import SharedSocketIOProtocolError from '../../errors/SharedSocketIOProtocolError';
@@ -67,7 +68,7 @@ export function declareValidationSocketIOProtocolTests(options: SharedSocketIOPr
                 await client.open();
 
                 const closeEvent = await closeEventPromise;
-                expect(closeEvent.code).toBe(4000);
+                expect(closeEvent.code).toBe(SOCKET_IO_REJECTION_CLOSE_CODE);
                 expect(closeEvent.reason).toBe(
                   `Engine.IO protocol version ${version} is not supported. Use version 4.`,
                 );

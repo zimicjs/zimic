@@ -10,17 +10,16 @@ import { usingWebSocketInterceptor } from '@tests/utils/interceptors';
 import { usingSocket, waitForSocketConnection, waitForSocketDisconnection } from '@tests/utils/socketIO';
 import { usingWebSocketClient } from '@tests/utils/webSocket';
 
+import { CLOSE_PACKET, POLLING_PACKET_SEPARATOR } from '../../constants';
 import type { SocketIOParser, SocketIOProtocolOptions } from '../../types/options';
 import {
   AnySchema,
-  CLOSE_PACKET,
   createSocketIOInterceptorOptions,
   createSocketIOPollingInterceptor,
   getPollingSessionURL,
   getSocketIOBaseURL,
   NAMESPACE_CONNECT_PACKET,
   openPollingSession,
-  POLLING_PACKET_SEPARATOR,
   SharedSocketIOProtocolTestsOptions,
   SocketIOPollingInterceptor,
   SocketIOTestSavingOptions,

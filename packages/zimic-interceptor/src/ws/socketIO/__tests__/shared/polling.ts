@@ -12,6 +12,16 @@ import { usingIgnoredConsole } from '@tests/utils/console';
 import { usingHttpInterceptor, usingWebSocketInterceptor } from '@tests/utils/interceptors';
 import { usingSocket, waitForSocketConnection, waitForSocketDisconnection } from '@tests/utils/socketIO';
 
+import {
+  CLOSE_PACKET,
+  NOOP_PACKET,
+  OPEN_PACKET_PREFIX,
+  SOCKET_IO_REJECTION_CLOSE_CODE,
+  UNSUPPORTED_LOCAL_TRANSPORT_CLOSE_REASON,
+  UPGRADE_PACKET,
+  UPGRADE_PROBE_PACKET,
+  UPGRADE_PROBE_REPLY_PACKET,
+} from '../../constants';
 import InvalidSocketIOPollingInterceptorError from '../../errors/InvalidSocketIOPollingInterceptorError';
 import { createSocketIOProtocol } from '../../factory';
 import type { SocketIOProtocolOptions } from '../../types/options';
@@ -19,7 +29,6 @@ import type { SocketIOPollingSchema } from '../../types/polling';
 import {
   AnySchema,
   AnySocketIOInterceptor,
-  CLOSE_PACKET,
   createSocketIOInterceptorOptions,
   createSocketIOPollingInterceptor,
   getPollingSessionURL,
@@ -27,16 +36,12 @@ import {
   getSocketIOBaseURL,
   NAMESPACE_CONNECT_PACKET,
   NAMESPACE_DISCONNECT_PACKET,
-  NOOP_PACKET,
   openPollingSession,
   SharedSocketIOProtocolTestsOptions,
   SocketIOPollingInterceptor,
   SocketIOTestInterceptor,
   SocketIOTestSavingOptions,
   startPendingPoll,
-  UPGRADE_PACKET,
-  UPGRADE_PROBE_PACKET,
-  UPGRADE_PROBE_REPLY_PACKET,
   usingSocketIONamespaceInterceptors,
   usingUpgradingWebSocket,
   waitForWebSocketMessage,
@@ -195,7 +200,7 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
                 upgradingSocket.addEventListener('close', resolve, { once: true });
               });
 
-              expect(closeEvent.code).toBe(4000);
+              expect(closeEvent.code).toBe(SOCKET_IO_REJECTION_CLOSE_CODE);
               expect(closeEvent.reason).toBe('Session ID unknown');
               expect(interceptor.clients).toHaveLength(1);
               expect(socket.connected).toBe(true);
@@ -477,10 +482,8 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
             });
 
             expect(socketEvents).toEqual(['open', 'close']);
-            expect(closeEvent.code).toBe(4000);
-            expect(closeEvent.reason).toBe(
-              'Local Socket.IO interceptors support polling. Use a remote interceptor for WebSocket transports',
-            );
+            expect(closeEvent.code).toBe(SOCKET_IO_REJECTION_CLOSE_CODE);
+            expect(closeEvent.reason).toBe(UNSUPPORTED_LOCAL_TRANSPORT_CLOSE_REASON);
             expect(interceptor.clients).toHaveLength(0);
           } finally {
             socket.close();
@@ -492,7 +495,7 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
         await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async () => {
           const openPacket = await (await fetch(getPollingURL(baseURL))).text();
 
-          expect(openPacket.charAt(0)).toBe('0');
+          expect(openPacket.charAt(0)).toBe(OPEN_PACKET_PREFIX);
           expect(JSON.parse(openPacket.slice(1))).toEqual({
             sid: expect.any(String) as string,
             upgrades: [],

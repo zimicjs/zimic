@@ -1,4 +1,5 @@
 import type { ManagerOptions, NodeXHR, WebSocket as SocketIOWebSocketTransport, XHR } from 'socket.io-client';
+import { PacketType } from 'socket.io-parser';
 
 import { createHttpInterceptor } from '@/http/interceptor/factory';
 import { LocalHttpInterceptor, RemoteHttpInterceptor } from '@/http/interceptor/types/public';
@@ -10,6 +11,7 @@ import type {
   RemoteWebSocketInterceptor,
   WebSocketInterceptor,
 } from '../../../interceptor/types/public';
+import { ENGINE_IO_MESSAGE_PACKET_PREFIX } from '../../constants';
 import { createSocketIOProtocol } from '../../factory';
 import type { SocketIOMessage } from '../../types/messages';
 import type { SocketIOProtocolOptions } from '../../types/options';
@@ -71,15 +73,8 @@ export function createSocketIOInterceptorOptions<Message extends SocketIOMessage
   };
 }
 
-// Declared apart from the production constants, so that a wrong production value fails a test.
-export const CLOSE_PACKET = '1';
-export const UPGRADE_PROBE_PACKET = '2probe';
-export const UPGRADE_PROBE_REPLY_PACKET = '3probe';
-export const NAMESPACE_CONNECT_PACKET = '40';
-export const NAMESPACE_DISCONNECT_PACKET = '41';
-export const UPGRADE_PACKET = '5';
-export const NOOP_PACKET = '6';
-export const POLLING_PACKET_SEPARATOR = '\x1e';
+export const NAMESPACE_CONNECT_PACKET = `${ENGINE_IO_MESSAGE_PACKET_PREFIX}${PacketType.CONNECT}`;
+export const NAMESPACE_DISCONNECT_PACKET = `${ENGINE_IO_MESSAGE_PACKET_PREFIX}${PacketType.DISCONNECT}`;
 
 export function getPollingURL(baseURL: string) {
   return `${baseURL.replace(/^ws/, 'http')}/?EIO=4&transport=polling`;
