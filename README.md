@@ -32,7 +32,7 @@
 
 Zimic lets you declare an HTTP or WebSocket API once, as a TypeScript schema, and use it to type your requests, messages, and the interceptors in your tests. TypeScript flags code that does not match the schema.
 
-New to Zimic? Start with the [introduction](https://zimic.dev/docs), or go to the getting started guide of a package: [`@zimic/http`](https://zimic.dev/docs/http/getting-started), [`@zimic/fetch`](https://zimic.dev/docs/fetch/getting-started), [`@zimic/ws`](https://zimic.dev/docs/ws/getting-started), or [`@zimic/interceptor`](https://zimic.dev/docs/interceptor/getting-started).
+New to Zimic? Start with the [introduction](https://zimic.dev/docs).
 
 ## Highlights
 
