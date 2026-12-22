@@ -172,8 +172,9 @@ function waitForNextTask() {
   return waitForNativeTimeout(0);
 }
 
+// Connected clients poll again right after each response, so one that takes longer is gone.
+const UNDELIVERED_PACKETS_TIMEOUT = 500;
 const UNDELIVERED_PACKETS_CHECK_INTERVAL = 10;
-const MAX_UNDELIVERED_PACKETS_CHECKS = 50;
 
 // Closing a session completes its pending poll, but the polling interceptor drops responses still being created when it
 // stops, which would reject the poll instead of sending the close packet. If it saves requests, it also reads a clone of
@@ -193,7 +194,8 @@ function getSocketIOEngineKey(interceptor: SocketIOEngineInterceptor) {
 class SocketIOEngine {
   private protocols = new Map<string, AnySocketIOProtocol>();
   private sessions = new Map<string, SocketIOEngineSession>();
-  private closedTransportsWithQueuedPackets = new Map<string, SocketIOPollingTransport>();
+  // Transports of sessions closed with packets that their clients have not received, by session ID.
+  private undeliveredTransports = new Map<string, SocketIOPollingTransport>();
   private encoder: InstanceType<SocketIOParser['Encoder']>;
   private pollingStart: Promise<void>;
 
@@ -221,10 +223,10 @@ class SocketIOEngine {
       return this.openPollingSession(request);
     }
 
-    const undeliveredTransport = this.closedTransportsWithQueuedPackets.get(sessionId);
+    const undeliveredTransport = this.undeliveredTransports.get(sessionId);
 
     if (undeliveredTransport) {
-      this.closedTransportsWithQueuedPackets.delete(sessionId);
+      this.undeliveredTransports.delete(sessionId);
       return { status: 200, body: await undeliveredTransport.poll() } as const;
     }
 
@@ -278,7 +280,7 @@ class SocketIOEngine {
     }
 
     const session = this.sessions.get(sessionId);
-    const hasUndeliveredPackets = this.closedTransportsWithQueuedPackets.has(sessionId);
+    const hasUndeliveredPackets = this.undeliveredTransports.has(sessionId);
 
     if (!session && !hasUndeliveredPackets) {
       return { status: 400, body: ENGINE_IO_ERRORS.UNKNOWN_SESSION_ID } as const;
@@ -292,7 +294,7 @@ class SocketIOEngine {
 
     // A client that closes its session does not poll again.
     if (packets.some((packet) => packet.type === 'close')) {
-      this.closedTransportsWithQueuedPackets.delete(sessionId);
+      this.undeliveredTransports.delete(sessionId);
     }
 
     // Clients waiting for undelivered packets also get a success response, because an error would close them before the
@@ -428,7 +430,8 @@ class SocketIOEngine {
     clearInterval(session.pingTimer);
 
     if (session.transport instanceof SocketIOPollingTransport && session.transport.hasQueuedFrames) {
-      this.closedTransportsWithQueuedPackets.set(session.id, session.transport);
+      this.undeliveredTransports.set(session.id, session.transport);
+      void this.expireUndeliveredPackets(session.id);
     }
 
     session.transport.close();
@@ -500,14 +503,14 @@ class SocketIOEngine {
     }
   }
 
-  // Connected clients poll again right after each response. The wait is limited because a client that is gone never does,
-  // and it counts checks because tests may fake the clock.
+  private async expireUndeliveredPackets(sessionId: string) {
+    await waitForNativeTimeout(UNDELIVERED_PACKETS_TIMEOUT);
+    this.undeliveredTransports.delete(sessionId);
+  }
+
+  // Ends even if a client is gone, because undelivered packets expire.
   private async waitForUndeliveredPackets() {
-    for (
-      let check = 0;
-      this.closedTransportsWithQueuedPackets.size > 0 && check < MAX_UNDELIVERED_PACKETS_CHECKS;
-      check++
-    ) {
+    while (this.undeliveredTransports.size > 0) {
       await waitForNativeTimeout(UNDELIVERED_PACKETS_CHECK_INTERVAL);
     }
   }
@@ -684,9 +687,10 @@ class SocketIOEngine {
         const isSessionClosed = !this.sessions.has(session.id);
 
         // A client that paused polling to upgrade receives no close packet, so the upgrading connection closes instead.
+        // Once the client switches to it, the connection also delivers the packets queued for polls.
         if (isSessionClosed) {
           if (frame === UPGRADE_PACKET) {
-            this.closedTransportsWithQueuedPackets.delete(session.id);
+            this.undeliveredTransports.delete(session.id);
             pollingTransport.drainFrames().forEach((queuedFrame) => connection.send(queuedFrame));
           }
 

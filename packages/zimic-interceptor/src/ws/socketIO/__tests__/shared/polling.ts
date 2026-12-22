@@ -680,6 +680,27 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
       });
     });
 
+    it('should forget cleared clients that never poll again', async () => {
+      await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
+        const session = await openPollingSession(baseURL);
+
+        await fetch(session.url, { method: 'POST', body: NAMESPACE_CONNECT_PACKET });
+        await waitFor(() => expect(interceptor.clients).toHaveLength(1));
+
+        await interceptor.clear();
+
+        // A poll would receive the queued packets, so other requests show when the session becomes unknown.
+        await waitFor(
+          async () => {
+            const response = await fetch(session.url, { method: 'POST' });
+            expect(response.status).toBe(400);
+            expect(await response.json()).toEqual({ code: 1, message: 'Session ID unknown' });
+          },
+          { timeout: 3000 },
+        );
+      });
+    });
+
     it('should stop even if a connected client never polls again', async () => {
       await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
         const session = await openPollingSession(baseURL);
