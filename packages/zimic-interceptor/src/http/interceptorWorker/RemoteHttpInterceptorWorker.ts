@@ -104,21 +104,37 @@ class RemoteHttpInterceptorWorker extends HttpInterceptorWorker {
   private handleRequest = async (
     message: WebSocketEventMessage<InterceptorServerWebSocketSchema, 'interceptors/http/requests/handle'>,
   ) => {
-    const { requestId, request: serializedRequest, numberOfResets } = message.data;
-    const request = deserializeRequest(serializedRequest);
+    const { requestId } = message.data;
 
     const abortController = new AbortController();
     this.requestAbortControllers.set(requestId, abortController);
 
+    try {
+      return await this.createRequestReply(message, abortController.signal);
+    } finally {
+      this.requestAbortControllers.delete(requestId);
+    }
+  };
+
+  private async createRequestReply(
+    message: WebSocketEventMessage<InterceptorServerWebSocketSchema, 'interceptors/http/requests/handle'>,
+    abortSignal: AbortSignal,
+  ) {
+    const { request: serializedRequest, numberOfResets } = message.data;
+    const request = deserializeRequest(serializedRequest);
+
+    // A function, because the request can be aborted between two checks.
+    function wasAborted() {
+      return abortSignal.aborted;
+    }
+
     const { response: rawResponse, matchedSomeHandler } = await this.createResponseWithHandlers(request, {
       wasCleared: this.clearTracker.createClearCheck(numberOfResets),
-      abortSignal: abortController.signal,
-    }).finally(() => {
-      this.requestAbortControllers.delete(requestId);
+      abortSignal,
     });
 
     if (!rawResponse) {
-      if (abortController.signal.aborted) {
+      if (wasAborted()) {
         return { response: null, matchedSomeHandler, wasUnhandledRequestLogged: false };
       }
 
@@ -130,6 +146,11 @@ class RemoteHttpInterceptorWorker extends HttpInterceptorWorker {
       }
 
       const strategy = await super.getUnhandledRequestStrategy(request, 'remote');
+
+      if (wasAborted()) {
+        return { response: null, matchedSomeHandler, wasUnhandledRequestLogged: false };
+      }
+
       const { wasUnhandledRequestLogged } = await super.logUnhandledRequestIfNecessary(request, strategy);
 
       return { response: null, matchedSomeHandler, wasUnhandledRequestLogged };
@@ -140,7 +161,7 @@ class RemoteHttpInterceptorWorker extends HttpInterceptorWorker {
       : new Response(null, rawResponse);
 
     return { response: await serializeResponse(response), matchedSomeHandler, wasUnhandledRequestLogged: false };
-  };
+  }
 
   private abortRequest = (
     message: WebSocketEventMessage<InterceptorServerWebSocketSchema, 'interceptors/http/requests/abort'>,

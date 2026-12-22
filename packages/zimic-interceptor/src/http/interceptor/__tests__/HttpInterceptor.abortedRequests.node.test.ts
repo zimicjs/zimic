@@ -103,6 +103,52 @@ describe.each(testMatrix)('HttpInterceptor (node, $type) > Aborted requests', ({
       });
     });
 
+    it('should not log requests aborted while their unhandled request strategy is being decided', async () => {
+      const decisionStartedPromise = createPromiseWithResolvers<void>();
+      const decisionReleasedPromise = createPromiseWithResolvers<void>();
+
+      const onUnhandledRequest = vi.fn<UnhandledRequestStrategy.RemoteDeclarationFactory>(async () => {
+        decisionStartedPromise.resolve();
+        await decisionReleasedPromise;
+        return { action: 'reject', log: true };
+      });
+
+      function isAbortMessage(message: InterceptorServerEventMessage) {
+        return message.channel === 'interceptors/http/requests/abort';
+      }
+
+      await usingIgnoredConsole(['warn', 'error'], async (console) => {
+        await usingHeldInterceptorWorkerMessages(isAbortMessage, async (messages) => {
+          await usingHttpInterceptor<{
+            '/users': { GET: { response: { 204: {} } } };
+          }>({ type, baseURL, onUnhandledRequest }, async (interceptor) => {
+            const abortController = new AbortController();
+            const abortedResponsePromise = fetch(joinURL(baseURL, '/users'), {
+              method: 'GET',
+              signal: abortController.signal,
+            });
+            await decisionStartedPromise;
+
+            abortController.abort();
+            await expect(abortedResponsePromise).rejects.toThrow();
+
+            await messages.held;
+            messages.release();
+            decisionReleasedPromise.resolve();
+
+            // The aborted request finishes being handled before the next one starts.
+            await interceptor.get('/users').respond({ status: 204 });
+            const response = await fetch(joinURL(baseURL, '/users'), { method: 'GET' });
+            expect(response.status).toBe(204);
+
+            expect(onUnhandledRequest).toHaveBeenCalledTimes(1);
+            expect(console.warn).not.toHaveBeenCalled();
+            expect(console.error).not.toHaveBeenCalled();
+          });
+        });
+      });
+    });
+
     // Browsers do not stream request bodies over HTTP/1.1.
     it('should not intercept requests aborted while their body is being sent', async () => {
       const onUnhandledRequest = vi.fn<UnhandledRequestStrategy.RemoteDeclarationFactory>(() => ({
