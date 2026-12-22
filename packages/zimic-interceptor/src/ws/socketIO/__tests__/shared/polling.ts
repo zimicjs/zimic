@@ -26,6 +26,7 @@ import {
   getPollingURL,
   getSocketIOBaseURL,
   NAMESPACE_CONNECT_PACKET,
+  NAMESPACE_DISCONNECT_PACKET,
   NOOP_PACKET,
   openPollingSession,
   SharedSocketIOProtocolTestsOptions,
@@ -248,6 +249,29 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
 
             const closeEvent = await closeEventPromise;
             expect(closeEvent.code).toBe(1005);
+          });
+        });
+      });
+
+      it('should disconnect sockets cleared after their probe reply once they switch to WebSocket', async () => {
+        await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
+          const session = await openPollingSession(baseURL);
+
+          await fetch(session.url, { method: 'POST', body: NAMESPACE_CONNECT_PACKET });
+
+          const connectReply = await (await fetch(session.url)).text();
+          expect(connectReply).toMatch(/^40\{"sid":/);
+
+          await usingUpgradingWebSocket(baseURL, session.id, async (upgradingSocket) => {
+            const probeReplyPromise = waitForWebSocketMessage(upgradingSocket);
+            upgradingSocket.send(UPGRADE_PROBE_PACKET);
+            expect(await probeReplyPromise).toBe(UPGRADE_PROBE_REPLY_PACKET);
+
+            await interceptor.clear();
+
+            const disconnectPacketPromise = waitForWebSocketMessage(upgradingSocket);
+            upgradingSocket.send(UPGRADE_PACKET);
+            expect(await disconnectPacketPromise).toBe(NAMESPACE_DISCONNECT_PACKET);
           });
         });
       });
