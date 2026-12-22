@@ -92,7 +92,7 @@ Zimic is a monorepo managed with [pnpm](https://pnpm.io) and [Turborepo](https:/
   - `eslint-config`: General ESLint configuration;
   - `eslint-config-node`: Node.js-specific ESLint configuration;
   - `lint-staged-config`: Configuration for [lint-staged](https://github.com/lint-staged/lint-staged);
-  - `vitest-config`: Shared [Vitest](https://vitest.dev) plugin that counts test files in the coverage;
+  - `vitest-config`: Shared [Vitest](https://vitest.dev) configuration;
 - `apps`
   - `zimic-web`: [zimic.dev](https://zimic.dev) documentation website built with [Docusaurus](https://docusaurus.io) and styled with Tailwind CSS;
   - `zimic-test-client`: Test application to check Zimic installed as a dependency; important to verify the library exports and build artifacts;

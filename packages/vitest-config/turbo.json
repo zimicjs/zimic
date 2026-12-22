@@ -3,7 +3,7 @@
   "extends": ["//"],
   "tasks": {
     "build": {
-      "inputs": ["index.js", "index.d.ts", "package.json"],
+      "inputs": ["index.ts", "package.json"],
       "outputs": []
     }
   }

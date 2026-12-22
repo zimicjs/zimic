@@ -1,7 +1,9 @@
+import type { Plugin } from 'vitest/config';
+
 const TYPE_TEST_PATTERN = '**/*.types.test.ts';
 
-/** @type {import('vitest/config').Plugin} */
-export const countTestFilesInCoverage = {
+/** Counts test files in the coverage, except type tests (`*.types.test.ts`). */
+export const countTestFilesInCoverage: Plugin = {
   name: 'count-test-files-in-coverage',
 
   configureVitest({ vitest, project }) {

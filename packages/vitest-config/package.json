@@ -4,14 +4,10 @@
   "type": "module",
   "private": false,
   "files": [
-    "*.js",
-    "*.d.ts"
+    "*.ts"
   ],
   "exports": {
-    ".": {
-      "types": "./index.d.ts",
-      "default": "./index.js"
-    }
+    ".": "./index.ts"
   },
   "devDependencies": {
     "typescript": "npm:@typescript/typescript6@^6.0.2"
