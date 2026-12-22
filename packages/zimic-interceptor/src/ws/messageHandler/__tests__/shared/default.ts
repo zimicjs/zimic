@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 import {
   createInternalWebSocketInterceptor,
+  InterceptorServerEventMessage,
   usingHeldInterceptorWorkerMessages,
   usingWebSocketInterceptor,
 } from '@tests/utils/interceptors';
@@ -191,8 +192,12 @@ export function declareDefaultWebSocketMessageHandlerTests(
 
   // Local interceptors receive messages in the same process, so a message sent before a clear cannot arrive after it.
   if (type === 'remote') {
-    it('should not match messages sent before cleared and redeclared', async () => {
-      await usingHeldInterceptorWorkerMessages(async (messages) => {
+    it('should not match messages sent before a clear even if redeclared after it', async () => {
+      function isClientMessage(message: InterceptorServerEventMessage) {
+        return message.channel === 'interceptors/ws/messages/handle';
+      }
+
+      await usingHeldInterceptorWorkerMessages(isClientMessage, async (messages) => {
         await usingWebSocketInterceptor<Schema>(
           { type, baseURL, messageSaving: { enabled: true } },
           async (interceptor) => {
@@ -204,13 +209,9 @@ export function declareDefaultWebSocketMessageHandlerTests(
                 expect(interceptor.clients).toHaveLength(1);
               });
 
-              const heldMessagePromise = messages.hold((message) => {
-                return message.channel === 'interceptors/ws/messages/handle';
-              });
-
               const response = waitForWebSocketClientMessage(client);
               client.send(JSON.stringify({ type: 'create', body: { text: 'pending' } }));
-              await heldMessagePromise;
+              await messages.held;
 
               await handler.clear().respond({ type: 'delete', id: '1' });
 

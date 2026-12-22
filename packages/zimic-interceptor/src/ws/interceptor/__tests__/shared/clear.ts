@@ -6,7 +6,11 @@ import { WebSocketClient, WebSocketSchema } from '@zimic/ws';
 import color from 'picocolors';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { usingHeldInterceptorWorkerMessages, usingWebSocketInterceptor } from '@tests/utils/interceptors';
+import {
+  InterceptorServerEventMessage,
+  usingHeldInterceptorWorkerMessages,
+  usingWebSocketInterceptor,
+} from '@tests/utils/interceptors';
 import { promiseIfRemote } from '@tests/utils/promises';
 import {
   expectWebSocketAttemptToBeRefused,
@@ -316,8 +320,12 @@ export function declareClearWebSocketInterceptorTests(options: RuntimeSharedWebS
 
   // Local interceptors receive messages in the same process, so a message sent before a clear cannot arrive after it.
   if (type === 'remote') {
-    it('should not intercept messages sent before cleared with handlers declared after cleared', async () => {
-      await usingHeldInterceptorWorkerMessages(async (messages) => {
+    function isClientMessage(message: InterceptorServerEventMessage) {
+      return message.channel === 'interceptors/ws/messages/handle';
+    }
+
+    it('should not intercept messages sent before a clear with handlers declared after it', async () => {
+      await usingHeldInterceptorWorkerMessages(isClientMessage, async (messages) => {
         await usingWebSocketInterceptor<MessageSchema>(
           { ...interceptorOptions, messageSaving: { enabled: true } },
           async (olderInterceptor) => {
@@ -335,13 +343,9 @@ export function declareClearWebSocketInterceptorTests(options: RuntimeSharedWebS
                     expect(interceptor.clients).toHaveLength(1);
                   });
 
-                  const heldMessagePromise = messages.hold((message) => {
-                    return message.channel === 'interceptors/ws/messages/handle';
-                  });
-
                   const responsePromise = waitForWebSocketClientMessage(client);
                   client.send(JSON.stringify({ type: 'client', index: 1 }));
-                  await heldMessagePromise;
+                  await messages.held;
 
                   await promiseIfRemote(interceptor.clear(), interceptor);
                   const handler = await promiseIfRemote(
@@ -364,7 +368,7 @@ export function declareClearWebSocketInterceptorTests(options: RuntimeSharedWebS
     });
 
     it('should intercept messages sent before another interceptor is cleared', async () => {
-      await usingHeldInterceptorWorkerMessages(async (messages) => {
+      await usingHeldInterceptorWorkerMessages(isClientMessage, async (messages) => {
         await usingWebSocketInterceptor<MessageSchema>(
           { ...interceptorOptions, baseURL: `${baseURL}/other` },
           async (otherInterceptor) => {
@@ -381,13 +385,9 @@ export function declareClearWebSocketInterceptorTests(options: RuntimeSharedWebS
                     expect(interceptor.clients).toHaveLength(1);
                   });
 
-                  const heldMessagePromise = messages.hold((message) => {
-                    return message.channel === 'interceptors/ws/messages/handle';
-                  });
-
                   const responsePromise = waitForWebSocketClientMessage(client);
                   client.send(JSON.stringify({ type: 'client', index: 1 }));
-                  await heldMessagePromise;
+                  await messages.held;
 
                   await promiseIfRemote(otherInterceptor.clear(), otherInterceptor);
 
@@ -1117,8 +1117,12 @@ export function declareClearWebSocketInterceptorTests(options: RuntimeSharedWebS
     // Local interceptors receive connections in the same process, so a connection sent before a clear cannot arrive
     // after it.
     if (type === 'remote') {
-      it('should not intercept connections sent before cleared with handlers declared after cleared', async () => {
-        await usingHeldInterceptorWorkerMessages(async (messages) => {
+      function isConnectionMessage(message: InterceptorServerEventMessage) {
+        return message.channel === 'interceptors/ws/clients/connect';
+      }
+
+      it('should not intercept connections sent before a clear with handlers declared after it', async () => {
+        await usingHeldInterceptorWorkerMessages(isConnectionMessage, async (messages) => {
           await usingWebSocketInterceptor<MessageSchema>(
             { ...interceptorOptions, connectionSaving: { enabled: true } },
             async (olderInterceptor) => {
@@ -1130,12 +1134,8 @@ export function declareClearWebSocketInterceptorTests(options: RuntimeSharedWebS
               await usingWebSocketInterceptor<MessageSchema>(
                 { ...interceptorOptions, connectionSaving: { enabled: true } },
                 async (interceptor) => {
-                  const heldMessagePromise = messages.hold((message) => {
-                    return message.channel === 'interceptors/ws/clients/connect';
-                  });
-
                   const attemptPromise = openWebSocketUntilSettled(baseURL);
-                  await heldMessagePromise;
+                  await messages.held;
 
                   await promiseIfRemote(interceptor.clear(), interceptor);
                   const handler = await promiseIfRemote(
@@ -1157,7 +1157,7 @@ export function declareClearWebSocketInterceptorTests(options: RuntimeSharedWebS
       });
 
       it('should intercept connections sent before another interceptor is cleared', async () => {
-        await usingHeldInterceptorWorkerMessages(async (messages) => {
+        await usingHeldInterceptorWorkerMessages(isConnectionMessage, async (messages) => {
           await usingWebSocketInterceptor<MessageSchema>(
             { ...interceptorOptions, baseURL: `${baseURL}/other` },
             async (otherInterceptor) => {
@@ -1169,12 +1169,8 @@ export function declareClearWebSocketInterceptorTests(options: RuntimeSharedWebS
                     interceptor,
                   );
 
-                  const heldMessagePromise = messages.hold((message) => {
-                    return message.channel === 'interceptors/ws/clients/connect';
-                  });
-
                   const attemptPromise = openWebSocketUntilSettled(baseURL);
-                  await heldMessagePromise;
+                  await messages.held;
 
                   await promiseIfRemote(otherInterceptor.clear(), otherInterceptor);
 

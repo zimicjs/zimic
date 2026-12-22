@@ -7,6 +7,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 import {
   createInternalWebSocketInterceptor,
+  InterceptorServerEventMessage,
   usingHeldInterceptorWorkerMessages,
   usingWebSocketInterceptor,
 } from '@tests/utils/interceptors';
@@ -186,20 +187,20 @@ export function declareDefaultWebSocketConnectionHandlerTests(
   // Local interceptors receive connections in the same process, so a connection sent before a clear cannot arrive after
   // it.
   if (type === 'remote') {
-    it('should not match connections sent before cleared and redeclared', async () => {
-      await usingHeldInterceptorWorkerMessages(async (messages) => {
+    it('should not match connections sent before a clear even if redeclared after it', async () => {
+      function isConnectionMessage(message: InterceptorServerEventMessage) {
+        return message.channel === 'interceptors/ws/clients/connect';
+      }
+
+      await usingHeldInterceptorWorkerMessages(isConnectionMessage, async (messages) => {
         await usingWebSocketInterceptor<Schema>(
           { type, baseURL, connectionSaving: { enabled: true } },
           async (interceptor) => {
             const olderHandler = await interceptor.connection().respond({ action: 'reject' });
             const handler = await interceptor.connection().respond({ action: 'reject' });
 
-            const heldMessagePromise = messages.hold((message) => {
-              return message.channel === 'interceptors/ws/clients/connect';
-            });
-
             const attemptPromise = openWebSocketUntilSettled(baseURL);
-            await heldMessagePromise;
+            await messages.held;
 
             await handler.clear().respond({ action: 'reject' });
 

@@ -5,7 +5,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import WebSocketInterceptorStore from '@/ws/interceptor/WebSocketInterceptorStore';
 import { usingIgnoredConsole } from '@tests/utils/console';
-import { usingHeldInterceptorWorkerMessages, usingWebSocketInterceptor } from '@tests/utils/interceptors';
+import {
+  InterceptorServerEventMessage,
+  usingHeldInterceptorWorkerMessages,
+  usingWebSocketInterceptor,
+} from '@tests/utils/interceptors';
 import {
   usingSocket,
   usingSocketManager,
@@ -62,22 +66,22 @@ export function declareClientsSocketIOProtocolTests(options: SharedSocketIOProto
   // it. Only connections sent over WebSocket are checked, because polling requests reach the server through another
   // worker connection.
   if (type === 'remote') {
-    it('should not intercept connections sent before their handler is cleared and redeclared', async () => {
-      await usingHeldInterceptorWorkerMessages(async (messages) => {
+    it('should not intercept connections with a handler cleared and redeclared after they were sent', async () => {
+      // Clients send their namespace connection in the first message after the WebSocket handshake.
+      function isClientMessage(message: InterceptorServerEventMessage) {
+        return message.channel === 'interceptors/ws/messages/handle';
+      }
+
+      await usingHeldInterceptorWorkerMessages(isClientMessage, async (messages) => {
         await usingWebSocketInterceptor<AnySchema>(
           getSocketIOInterceptorOptions({}, { connectionSaving: { enabled: true } }),
           async (interceptor) => {
             const olderHandler = await interceptor.connection().respond({ action: 'accept' });
             const handler = await interceptor.connection().respond({ action: 'accept' });
 
-            // Clients send their namespace connection in the first message after the WebSocket handshake.
-            const heldMessagePromise = messages.hold((message) => {
-              return message.channel === 'interceptors/ws/messages/handle';
-            });
-
             await usingSocket(baseURL, { transports: [WebSocketTransport] }, async (socket) => {
               const connectionPromise = waitForSocketConnection(socket);
-              await heldMessagePromise;
+              await messages.held;
 
               await handler.clear().respond({ action: 'accept' });
 
@@ -96,7 +100,12 @@ export function declareClientsSocketIOProtocolTests(options: SharedSocketIOProto
     // Unlike other WebSocket interceptors, no older interceptor can handle the connection, because each namespace of a
     // base URL has only one interceptor.
     it('should not intercept connections sent before a clear with handlers declared after it', async () => {
-      await usingHeldInterceptorWorkerMessages(async (messages) => {
+      // The namespace connection of the root socket arrives in the same channel.
+      function isAdminConnectionMessage(message: InterceptorServerEventMessage) {
+        return message.channel === 'interceptors/ws/messages/handle' && message.data.data.data.includes('/admin');
+      }
+
+      await usingHeldInterceptorWorkerMessages(isAdminConnectionMessage, async (messages) => {
         await usingSocketIONamespaceInterceptors(
           { type, baseURL, polling },
           { connectionSaving: { enabled: true }, messageSaving: { enabled: true } },
@@ -107,12 +116,8 @@ export function declareClientsSocketIOProtocolTests(options: SharedSocketIOProto
               const rootSocket = manager.socket('/');
               await waitForSocketConnection(rootSocket);
 
-              const heldMessagePromise = messages.hold((message) => {
-                return message.channel === 'interceptors/ws/messages/handle';
-              });
-
               const adminSocket = manager.socket('/admin');
-              await heldMessagePromise;
+              await messages.held;
 
               await adminInterceptor.clear();
               const adminHandler = await adminInterceptor.connection().respond({ action: 'accept' });

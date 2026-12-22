@@ -5,7 +5,11 @@ import msgpackParser from 'socket.io-msgpack-parser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { usingIgnoredConsole } from '@tests/utils/console';
-import { usingHeldInterceptorWorkerMessages, usingWebSocketInterceptor } from '@tests/utils/interceptors';
+import {
+  InterceptorServerEventMessage,
+  usingHeldInterceptorWorkerMessages,
+  usingWebSocketInterceptor,
+} from '@tests/utils/interceptors';
 import { usingSocket, waitForSocketConnection } from '@tests/utils/socketIO';
 
 import { verifyUnhandledMessageWarning } from '../../../interceptor/__tests__/shared/utils';
@@ -76,8 +80,13 @@ export function declareEventsSocketIOProtocolTests(options: EventsSocketIOProtoc
   // Local interceptors receive events in the same process, so an event sent before a clear cannot arrive after it. Only
   // events sent over WebSocket are checked, because polling requests reach the server through another worker connection.
   if (type === 'remote') {
-    it('should not intercept events sent before their handler is cleared and redeclared', async () => {
-      await usingHeldInterceptorWorkerMessages(async (messages) => {
+    it('should not intercept events with a handler cleared and redeclared after they were sent', async () => {
+      // The namespace connection of the socket arrives in the same channel.
+      function isJoinEventMessage(message: InterceptorServerEventMessage) {
+        return message.channel === 'interceptors/ws/messages/handle' && message.data.data.data.includes('user:join');
+      }
+
+      await usingHeldInterceptorWorkerMessages(isJoinEventMessage, async (messages) => {
         await usingWebSocketInterceptor<ChatSchema>(
           getSocketIOInterceptorOptions({}, { messageSaving: { enabled: true } }),
           async (interceptor) => {
@@ -87,12 +96,8 @@ export function declareEventsSocketIOProtocolTests(options: EventsSocketIOProtoc
             await usingSocket(baseURL, { transports: [WebSocketTransport] }, async (socket) => {
               await waitForSocketConnection(socket);
 
-              const heldMessagePromise = messages.hold((message) => {
-                return message.channel === 'interceptors/ws/messages/handle';
-              });
-
               socket.emit('user:join', { name: 'Name' });
-              await heldMessagePromise;
+              await messages.held;
 
               await handler.clear().with({ type: 'user:join' });
 

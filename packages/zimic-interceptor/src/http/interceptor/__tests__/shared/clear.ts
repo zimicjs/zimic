@@ -8,7 +8,11 @@ import { beforeEach, expect, expectTypeOf, it, vi } from 'vitest';
 import { expectHttpTimesCheckError } from '@/http/requestHandler/__tests__/shared/utils';
 import LocalHttpRequestHandler from '@/http/requestHandler/LocalHttpRequestHandler';
 import RemoteHttpRequestHandler from '@/http/requestHandler/RemoteHttpRequestHandler';
-import { usingHeldInterceptorWorkerMessages, usingHttpInterceptor } from '@tests/utils/interceptors';
+import {
+  InterceptorServerEventMessage,
+  usingHeldInterceptorWorkerMessages,
+  usingHttpInterceptor,
+} from '@tests/utils/interceptors';
 import { promiseIfRemote } from '@tests/utils/promises';
 
 import { HttpInterceptorOptions, UnhandledRequestStrategy } from '../../types/options';
@@ -307,10 +311,15 @@ export function declareClearHttpInterceptorTests(options: RuntimeSharedHttpInter
 
   // Local interceptors receive requests in the same process, so a request sent before a clear cannot arrive after it.
   if (type === 'remote') {
+    // Browsers may send a CORS preflight before the request, which is not held.
+    function isGetRequestMessage(message: InterceptorServerEventMessage) {
+      return message.channel === 'interceptors/http/requests/handle' && message.data.request.method === 'GET';
+    }
+
     // An older interceptor handles the request, because browsers resend requests rejected on a reused connection, and
     // the resent request reaches the server after the clear.
-    it('should not intercept requests sent before cleared with handlers declared after cleared', async () => {
-      await usingHeldInterceptorWorkerMessages(async (messages) => {
+    it('should not intercept requests sent before a clear with handlers declared after it', async () => {
+      await usingHeldInterceptorWorkerMessages(isGetRequestMessage, async (messages) => {
         await usingHttpInterceptor<{
           '/users': { GET: MethodSchema };
         }>(interceptorOptions, async (olderInterceptor) => {
@@ -322,13 +331,8 @@ export function declareClearHttpInterceptorTests(options: RuntimeSharedHttpInter
           await usingHttpInterceptor<{
             '/users': { GET: MethodSchema };
           }>(interceptorOptions, async (interceptor) => {
-            // Browsers may send a CORS preflight before the request, which is not held.
-            const heldMessagePromise = messages.hold((message) => {
-              return message.channel === 'interceptors/http/requests/handle' && message.data.request.method === 'GET';
-            });
-
             const responsePromise = fetch(joinURL(baseURL, '/users'), { method: 'GET' });
-            await heldMessagePromise;
+            await messages.held;
 
             await promiseIfRemote(interceptor.clear(), interceptor);
             const handler = await promiseIfRemote(interceptor.get('/users').respond({ status: 204 }), interceptor);
@@ -346,7 +350,7 @@ export function declareClearHttpInterceptorTests(options: RuntimeSharedHttpInter
     });
 
     it('should intercept requests sent before another interceptor is cleared', async () => {
-      await usingHeldInterceptorWorkerMessages(async (messages) => {
+      await usingHeldInterceptorWorkerMessages(isGetRequestMessage, async (messages) => {
         await usingHttpInterceptor<{
           '/users': { GET: MethodSchema };
         }>({ ...interceptorOptions, baseURL: joinURL(baseURL, '/other') }, async (otherInterceptor) => {
@@ -355,13 +359,8 @@ export function declareClearHttpInterceptorTests(options: RuntimeSharedHttpInter
           }>(interceptorOptions, async (interceptor) => {
             const handler = await promiseIfRemote(interceptor.get('/users').respond({ status: 204 }), interceptor);
 
-            // Browsers may send a CORS preflight before the request, which is not held.
-            const heldMessagePromise = messages.hold((message) => {
-              return message.channel === 'interceptors/http/requests/handle' && message.data.request.method === 'GET';
-            });
-
             const responsePromise = fetch(joinURL(baseURL, '/users'), { method: 'GET' });
-            await heldMessagePromise;
+            await messages.held;
 
             await promiseIfRemote(otherInterceptor.clear(), otherInterceptor);
 
