@@ -283,6 +283,39 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
         });
       });
 
+      it('should keep the disconnect packet for the next poll if a cleared client probes WebSocket', async () => {
+        await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
+          const session = await openPollingSession(baseURL);
+
+          await fetch(session.url, { method: 'POST', body: NAMESPACE_CONNECT_PACKET });
+
+          const connectReply = await (await fetch(session.url)).text();
+          expect(connectReply).toMatch(/^40\{"sid":/);
+
+          await usingUpgradingWebSocket(baseURL, session.id, async (upgradingSocket) => {
+            const probeReplyPromise = waitForWebSocketMessage(upgradingSocket);
+            upgradingSocket.send(UPGRADE_PROBE_PACKET);
+            expect(await probeReplyPromise).toBe(UPGRADE_PROBE_REPLY_PACKET);
+
+            await interceptor.clear();
+
+            const messageListener = vi.fn();
+            upgradingSocket.addEventListener('message', messageListener);
+
+            const closePromise = new Promise<void>((resolve) => {
+              upgradingSocket.addEventListener('close', () => resolve(), { once: true });
+            });
+
+            upgradingSocket.send(UPGRADE_PROBE_PACKET);
+            await closePromise;
+            expect(messageListener).not.toHaveBeenCalled();
+          });
+
+          const poll = await fetch(session.url);
+          expect(await poll.text()).toBe(NAMESPACE_DISCONNECT_PACKET);
+        });
+      });
+
       it('should keep polling clients connected after their WebSocket upgrade closes', async () => {
         await usingWebSocketInterceptor<AnySchema>(
           getSocketIOInterceptorOptions({}, { messageSaving: { enabled: true } }),
@@ -575,6 +608,25 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
 
         const closePoll = await fetch(session.url);
         expect(await closePoll.text()).toBe(CLOSE_PACKET);
+      });
+    });
+
+    it('should send the disconnect packet to clients that poll while the interceptor stops', async () => {
+      await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
+        const session = await openPollingSession(baseURL);
+
+        await fetch(session.url, { method: 'POST', body: NAMESPACE_CONNECT_PACKET });
+
+        const connectReply = await (await fetch(session.url)).text();
+        expect(connectReply).toMatch(/^40\{"sid":/);
+
+        const stopPromise = interceptor.stop();
+        await waitFor(() => expect(interceptor.clients).toHaveLength(0));
+
+        const poll = await fetch(session.url);
+        expect(await poll.text()).toBe(NAMESPACE_DISCONNECT_PACKET);
+
+        await stopPromise;
       });
     });
 
