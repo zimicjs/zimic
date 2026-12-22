@@ -226,7 +226,7 @@ class RemoteHttpInterceptorWorker extends HttpInterceptorWorker {
     }
   }
 
-  markHandlerAsCleared(handler: AnyHttpRequestHandlerImplementation) {
+  reportClearedHandler(handler: AnyHttpRequestHandlerImplementation) {
     this.resetServerWorkerInBackground([handler]);
   }
 

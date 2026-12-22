@@ -209,6 +209,13 @@ class WebSocketMessageHandlerImplementation<
   }
 
   clear() {
+    this.resetState();
+    this.interceptor.reportClearedHandler(this);
+    return this;
+  }
+
+  // Interceptors clear all of their handlers together and report the clear once, so they only reset each handler.
+  resetState() {
     this.#clearGeneration = {};
     this.hasDeclarations = false;
 
@@ -226,8 +233,6 @@ class WebSocketMessageHandlerImplementation<
     this.createResponseDeclaration = undefined;
     this.createResponseDelay = undefined;
     this.applyEffect = undefined;
-
-    return this;
   }
 
   private hasRestrictions() {

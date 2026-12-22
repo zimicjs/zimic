@@ -410,7 +410,7 @@ abstract class HttpInterceptorWorker {
     interceptor?: HttpInterceptorImplementation<Schema>;
   }): void;
 
-  abstract markHandlerAsCleared(handler: AnyHttpRequestHandlerImplementation): void;
+  abstract reportClearedHandler(handler: AnyHttpRequestHandlerImplementation): void;
 
   static setResponseAction(response: Response, action: UnhandledRequestStrategy.Action) {
     Object.defineProperty(response, RESPONSE_ACTION_SYMBOL, {

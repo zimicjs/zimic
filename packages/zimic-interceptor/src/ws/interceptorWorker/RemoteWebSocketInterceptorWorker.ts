@@ -428,7 +428,7 @@ class RemoteWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
     }
   }
 
-  markHandlerAsCleared(
+  reportClearedHandler(
     handler: AnyWebSocketMessageHandlerImplementation | AnyWebSocketConnectionHandlerImplementation,
   ) {
     this.resetServerWorkerInBackground([handler]);

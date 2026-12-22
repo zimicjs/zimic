@@ -32,7 +32,7 @@ class RemoteHttpRequestHandler<
   private synced: this;
 
   constructor(
-    private interceptor: HttpInterceptorImplementation<Schema, typeof RemoteHttpRequestHandler>,
+    interceptor: HttpInterceptorImplementation<Schema, typeof RemoteHttpRequestHandler>,
     method: Method,
     path: Path,
   ) {
@@ -110,7 +110,6 @@ class RemoteHttpRequestHandler<
 
   clear() {
     this.implementation.clear();
-    this.interceptor.markHandlerAsCleared(this.implementation);
     return this.pending;
   }
 

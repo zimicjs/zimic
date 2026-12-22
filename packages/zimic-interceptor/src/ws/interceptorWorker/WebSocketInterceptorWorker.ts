@@ -619,7 +619,7 @@ abstract class WebSocketInterceptorWorker {
     preserveInterceptorRegistration?: boolean;
   }): PossiblePromise<void>;
 
-  abstract markHandlerAsCleared(
+  abstract reportClearedHandler(
     handler: AnyWebSocketMessageHandlerImplementation | AnyWebSocketConnectionHandlerImplementation,
   ): void;
 }

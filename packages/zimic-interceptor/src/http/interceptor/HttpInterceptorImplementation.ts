@@ -379,8 +379,8 @@ class HttpInterceptorImplementation<
     }
   }
 
-  markHandlerAsCleared(handler: AnyHttpRequestHandlerImplementation) {
-    this.worker?.markHandlerAsCleared(handler);
+  reportClearedHandler(handler: AnyHttpRequestHandlerImplementation) {
+    this.worker?.reportClearedHandler(handler);
   }
 
   clear() {
@@ -393,7 +393,7 @@ class HttpInterceptorImplementation<
 
       for (const handlers of pathHandlers.values()) {
         for (const handler of handlers) {
-          handler.clear();
+          handler.resetState();
         }
       }
 

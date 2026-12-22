@@ -23,11 +23,7 @@ class LocalHttpRequestHandler<
 
   implementation: HttpRequestHandlerImplementation<Schema, Method, Path, StatusCode>;
 
-  constructor(
-    private interceptor: HttpInterceptorImplementation<Schema>,
-    method: Method,
-    path: Path,
-  ) {
+  constructor(interceptor: HttpInterceptorImplementation<Schema>, method: Method, path: Path) {
     this.implementation = new HttpRequestHandlerImplementation(interceptor, method, path, this);
   }
 
@@ -72,7 +68,6 @@ class LocalHttpRequestHandler<
 
   clear(): this {
     this.implementation.clear();
-    this.interceptor.markHandlerAsCleared(this.implementation);
     return this;
   }
 
