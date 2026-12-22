@@ -191,10 +191,11 @@ abstract class HttpInterceptorWorker {
 
   // The handlers of all interceptors in the worker are tried together, from the last created to the first, so a newer
   // handler wins regardless of the start order of its interceptor or the path it was declared with. Handlers cleared
-  // after the request was sent are skipped as if they were not declared.
+  // after the request was sent are skipped as if they were not declared. A request aborted before a handler matches it is
+  // not counted or tried with older handlers.
   protected async createResponseWithHandlers(
     request: HttpRequest,
-    options: { wasCleared?: ClearCheck<HttpClearTarget> } = {},
+    options: { wasCleared?: ClearCheck<HttpClearTarget>; abortSignal?: AbortSignal } = {},
   ): Promise<HttpRequestHandling> {
     const requestURL = createPathMatchingURL(request.url);
 
@@ -226,7 +227,7 @@ abstract class HttpInterceptorWorker {
 
         // An asynchronous match can outlive a clear, after which the handler does not handle the request, even if
         // redeclared. Whatever the match result, older handlers are not tried.
-        if (!this.isHandlerRegistered(method, handler)) {
+        if (!this.isHandlerRegistered(method, handler) || options.abortSignal?.aborted) {
           return { response: null, matchedSomeHandler };
         }
 

@@ -32,6 +32,7 @@ class RemoteHttpInterceptorWorker extends HttpInterceptorWorker {
   private auth?: RemoteHttpInterceptorWorkerOptions['auth'];
 
   private clearTracker = new RemoteClearTracker<HttpClearTarget>();
+  private requestAbortControllers = new Map<string, AbortController>();
 
   constructor(options: RemoteHttpInterceptorWorkerOptions) {
     super();
@@ -62,6 +63,7 @@ class RemoteHttpInterceptorWorker extends HttpInterceptorWorker {
       this.clearTracker = new RemoteClearTracker();
 
       this.webSocketClient.onChannel('event', 'interceptors/http/requests/handle', this.handleRequest);
+      this.webSocketClient.onChannel('event', 'interceptors/http/requests/abort', this.abortRequest);
 
       await this.webSocketClient.start({
         parameters: {
@@ -102,13 +104,24 @@ class RemoteHttpInterceptorWorker extends HttpInterceptorWorker {
   private handleRequest = async (
     message: WebSocketEventMessage<InterceptorServerWebSocketSchema, 'interceptors/http/requests/handle'>,
   ) => {
-    const request = deserializeRequest(message.data.request);
+    const { requestId, request: serializedRequest, numberOfResets } = message.data;
+    const request = deserializeRequest(serializedRequest);
+
+    const abortController = new AbortController();
+    this.requestAbortControllers.set(requestId, abortController);
 
     const { response: rawResponse, matchedSomeHandler } = await this.createResponseWithHandlers(request, {
-      wasCleared: this.clearTracker.createClearCheck(message.data.numberOfResets),
+      wasCleared: this.clearTracker.createClearCheck(numberOfResets),
+      abortSignal: abortController.signal,
+    }).finally(() => {
+      this.requestAbortControllers.delete(requestId);
     });
 
     if (!rawResponse) {
+      if (abortController.signal.aborted) {
+        return { response: null, matchedSomeHandler, wasUnhandledRequestLogged: false };
+      }
+
       // The server answers an unmatched preflight request with its default preflight response, so it is not warned.
       const isUnmatchedPreflightRequest = request.method === 'OPTIONS' && !matchedSomeHandler;
 
@@ -129,6 +142,12 @@ class RemoteHttpInterceptorWorker extends HttpInterceptorWorker {
     return { response: await serializeResponse(response), matchedSomeHandler, wasUnhandledRequestLogged: false };
   };
 
+  private abortRequest = (
+    message: WebSocketEventMessage<InterceptorServerWebSocketSchema, 'interceptors/http/requests/abort'>,
+  ) => {
+    this.requestAbortControllers.get(message.data.requestId)?.abort();
+  };
+
   private readPlatform(): HttpInterceptorPlatform {
     if (isServerSide()) {
       return 'node';
@@ -145,6 +164,7 @@ class RemoteHttpInterceptorWorker extends HttpInterceptorWorker {
   async stop() {
     await super.sharedStop(async () => {
       this.webSocketClient.offChannel('event', 'interceptors/http/requests/handle', this.handleRequest);
+      this.webSocketClient.offChannel('event', 'interceptors/http/requests/abort', this.abortRequest);
 
       this.clearHandlers();
 

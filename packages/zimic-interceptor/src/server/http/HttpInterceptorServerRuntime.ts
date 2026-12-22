@@ -99,23 +99,19 @@ class HttpInterceptorServerRuntime {
   }
 
   handleRequest = async (nodeRequest: IncomingMessage, nodeResponse: ServerResponse) => {
-    let request: Request;
-    let serializedRequest: SerializedHttpRequest;
-
     // Workers may reset while the request body is read, and a request sent before a clear must not count as sent after it.
     const numberOfResetsOnArrival = new Map(
       Array.from(this.httpWorkersBySocket.values(), (worker) => [worker, worker.numberOfResets]),
     );
 
-    try {
-      request = normalizeNodeRequest(nodeRequest, getFetchAPI());
-      serializedRequest = await serializeRequest(request);
-    } catch (error) {
-      // The Fetch API forbids some methods, such as `TRACE` and `CONNECT`, so their requests cannot be handled.
-      console.error(error);
-      rejectNodeResponse(nodeResponse);
+    const readRequestResult = await this.readRequest(nodeRequest, nodeResponse);
+
+    // Requests whose client disconnected before they are sent to a worker are dropped.
+    if (!readRequestResult || this.isClientDisconnected(nodeResponse)) {
       return;
     }
+
+    const { request, serializedRequest } = readRequestResult;
 
     // Only one worker is tried, and the same worker decides the unhandled request strategy even if workers reset or
     // disconnect while the request is handled. Other workers belong to other processes or authentication tokens, so
@@ -125,6 +121,7 @@ class HttpInterceptorServerRuntime {
     try {
       const { response, matchedSomeHandler, wasUnhandledRequestLogged } = await this.handleRequestInWorker(
         serializedRequest,
+        nodeResponse,
         worker,
         numberOfResetsOnArrival,
       );
@@ -160,8 +157,12 @@ class HttpInterceptorServerRuntime {
 
       rejectNodeResponse(nodeResponse);
     } catch (error) {
-      // An aborted reply means that the worker disconnected, which is not an error of the server.
+      // An aborted reply means that the client or the worker disconnected, which is not an error of the server.
       const isMessageAbortError = error instanceof WebSocketMessageAbortError;
+
+      if (isMessageAbortError && this.isClientDisconnected(nodeResponse)) {
+        return;
+      }
 
       if (!isMessageAbortError) {
         console.error(error);
@@ -174,8 +175,28 @@ class HttpInterceptorServerRuntime {
     }
   };
 
+  private async readRequest(nodeRequest: IncomingMessage, nodeResponse: ServerResponse) {
+    try {
+      const request = normalizeNodeRequest(nodeRequest, getFetchAPI());
+      return { request, serializedRequest: await serializeRequest(request) };
+    } catch (error) {
+      // Reading the body fails if the client disconnects while sending it, which is not an error of the server.
+      if (!this.isClientDisconnected(nodeResponse)) {
+        // The Fetch API forbids some methods, such as `TRACE` and `CONNECT`, so their requests cannot be handled.
+        console.error(error);
+        rejectNodeResponse(nodeResponse);
+      }
+      return undefined;
+    }
+  }
+
+  private isClientDisconnected(nodeResponse: ServerResponse) {
+    return nodeResponse.destroyed;
+  }
+
   private async handleRequestInWorker(
     request: SerializedHttpRequest,
+    nodeResponse: ServerResponse,
     worker: HttpWorker | undefined,
     numberOfResetsOnArrival: Map<HttpWorker, number>,
   ) {
@@ -186,11 +207,30 @@ class HttpInterceptorServerRuntime {
     // A worker that connected after the request arrived had sent no resets by then.
     const numberOfResets = numberOfResetsOnArrival.get(worker) ?? 0;
 
-    const reply = await this.webSocketServer.request(
-      'interceptors/http/requests/handle',
-      { request, numberOfResets },
-      { sockets: [worker.socket] },
-    );
+    const requestId = crypto.randomUUID();
+
+    // The response closes before the reply only if the client disconnects.
+    const abortRequest = () => {
+      this.webSocketServer.send('interceptors/http/requests/abort', { requestId }, { sockets: [worker.socket] });
+
+      this.webSocketServer.emitSocket('abortRequests', worker.socket, {
+        shouldAbortRequest: (request) =>
+          this.webSocketServer.isChannelEvent(request, 'interceptors/http/requests/handle') &&
+          request.data.requestId === requestId,
+      });
+    };
+
+    nodeResponse.once('close', abortRequest);
+
+    const reply = await this.webSocketServer
+      .request(
+        'interceptors/http/requests/handle',
+        { requestId, request, numberOfResets },
+        { sockets: [worker.socket] },
+      )
+      .finally(() => {
+        nodeResponse.off('close', abortRequest);
+      });
 
     const {
       response: serializedResponse,
