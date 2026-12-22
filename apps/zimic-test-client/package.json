@@ -28,6 +28,7 @@
     "@zimic/lint-staged-config": "workspace:*",
     "@zimic/tsconfig": "workspace:*",
     "@zimic/utils": "workspace:*",
+    "@zimic/vitest-config": "workspace:*",
     "@zimic/ws": "workspace:*",
     "axios": "^1.21.1",
     "concurrently": "^10.0.7",

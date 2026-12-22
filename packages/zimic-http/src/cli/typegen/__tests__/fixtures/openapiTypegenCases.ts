@@ -25,6 +25,7 @@ const openapiTypegenFixtureCases = {
     },
     {
       input: 'simple.yaml',
+      expectedOutput: 'simple.ts',
       extraArguments: ['--no-comments'],
       stdout: true,
     },

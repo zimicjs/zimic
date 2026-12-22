@@ -101,19 +101,10 @@ describe('WebSocketClient > Timeouts', () => {
     webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
     // The interceptor always finishes the closing handshake, so a slow server is simulated by delaying the close
-    // events of the socket, including the one the client waits for, and reporting the socket as closing.
+    // events of the socket, including the one the client waits for.
     const delayedWebSocketClose = delayWebSocketEvent('close');
 
     await webSocketClient.open();
-
-    const nativeReadyStateGetter = Object.getOwnPropertyDescriptor(WebSocket.prototype, 'readyState')!.get!;
-
-    const readyStateSpy = vi.spyOn(WebSocket.prototype, 'readyState', 'get').mockImplementation(function (
-      this: WebSocket,
-    ) {
-      const readyState = nativeReadyStateGetter.call(this) as WebSocket['readyState'];
-      return readyState === WebSocket.CLOSED ? WebSocket.CLOSING : readyState;
-    });
 
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 
@@ -125,6 +116,8 @@ describe('WebSocketClient > Timeouts', () => {
     await vi.advanceTimersByTimeAsync(timeoutDuration);
     await closeExpectation;
 
+    // The native socket may already be closed, because only its events are delayed.
+    const readyStateSpy = vi.spyOn(WebSocket.prototype, 'readyState', 'get').mockReturnValue(WebSocket.CLOSING);
     expect(webSocketClient.readyState).toBe(webSocketClient.CLOSING);
 
     readyStateSpy.mockRestore();

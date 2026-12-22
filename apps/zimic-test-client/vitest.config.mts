@@ -1,5 +1,6 @@
 /// <reference types="vitest" />
 import { playwright } from '@vitest/browser-playwright';
+import { countTestFilesInCoverage } from '@zimic/vitest-config';
 
 import fs from 'fs';
 import path from 'path';
@@ -90,5 +91,5 @@ export default defineConfig({
     // Including every entry point of the Zimic packages makes browser tests load them as consumers do.
     include: ['@vitest/coverage-istanbul', ...zimicRuntimePackageNames.map((packageName) => `${packageName}/**`)],
   },
-  plugins: [],
+  plugins: [countTestFilesInCoverage],
 });

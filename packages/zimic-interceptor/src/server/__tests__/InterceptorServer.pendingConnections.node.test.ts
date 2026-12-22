@@ -91,7 +91,9 @@ describe('Interceptor server > Pending WebSocket connections', () => {
 
           await openRejectionExpectation;
 
-          // Node 22 dispatches no close event for a refused handshake.
+          /* istanbul ignore next -- @preserve
+           * Ignoring because Node 22 dispatches no close event for a refused handshake, and each test run covers only the
+           * behavior of its Node.js version. */
           if (isCloseDispatchedOnRefusedWebSocket) {
             const closeEvent = await closeEventPromise;
             expect(closeEvent.code).toBe(WEB_SOCKET_CLOSE_CODES.ABNORMAL_CLOSURE);
@@ -392,16 +394,6 @@ describe('Interceptor server > Pending WebSocket connections', () => {
 
           const resetRequestId = crypto.randomUUID();
 
-          const resetReplyPromise = new Promise<void>((resolve) => {
-            otherWorker.on('message', (rawMessage: Buffer) => {
-              const message = JSON.parse(rawMessage.toString()) as { requestId?: string };
-
-              if (message.requestId === resetRequestId) {
-                resolve();
-              }
-            });
-          });
-
           // A reply on the same socket guarantees the server already processed the spoofed reply.
           otherWorker.send(
             JSON.stringify({
@@ -411,7 +403,8 @@ describe('Interceptor server > Pending WebSocket connections', () => {
               expectsReply: true,
             }),
           );
-          await resetReplyPromise;
+          const [resetReply] = (await once(otherWorker, 'message')) as [Buffer];
+          expect(JSON.parse(resetReply.toString())).toMatchObject({ requestId: resetRequestId });
 
           spoofedReplyProcessedPromise.resolve();
           await openPromise;

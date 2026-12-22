@@ -4,12 +4,13 @@ export type TypegenFixtureType = keyof typeof typegenFixtures;
 
 export type TypegenFixtureCaseName = keyof (typeof typegenFixtures)[TypegenFixtureType]['cases'];
 
-export interface TypegenFixtureCase {
+interface BaseTypegenFixtureCase {
   input: string;
-  expectedOutput?: string;
   extraArguments: string[];
-  stdout?: boolean;
   url?: boolean;
   fileURL?: boolean;
   outputDirectoryExists?: boolean;
 }
+
+export type TypegenFixtureCase = BaseTypegenFixtureCase &
+  ({ stdout: true; expectedOutput: string } | { stdout?: false; expectedOutput?: string });
