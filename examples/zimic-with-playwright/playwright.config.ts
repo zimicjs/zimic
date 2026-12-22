@@ -43,6 +43,7 @@ export default defineConfig({
       port,
       reuseExistingServer: false,
       timeout: 1000 * 30,
+      stdout: 'pipe',
       stderr: 'pipe',
       env: {
         GITHUB_API_BASE_URL: `${environment.GITHUB_API_BASE_URL}/${workerIndex}`,

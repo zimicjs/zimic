@@ -34,6 +34,7 @@ export default defineConfig({
   webServer: {
     command: `pnpm run dev --port ${environment.PORT}`,
     port: environment.PORT,
+    stdout: 'pipe',
     stderr: 'pipe',
     reuseExistingServer: true,
     timeout: 30 * 1000,
