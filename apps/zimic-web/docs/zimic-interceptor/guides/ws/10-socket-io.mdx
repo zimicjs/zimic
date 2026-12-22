@@ -186,7 +186,7 @@ The protocol starts and stops the polling interceptor and declares its handlers,
 
 Local interceptors serve Socket.IO over polling only. They require the `polling` option, and clients with the default transports of `socket.io-client` need no changes. Local interceptors offer no WebSocket upgrades to polling sessions, so their clients stay on polling.
 
-Clients restricted to `transports: ['websocket']` need [remote interceptors](#remote-interceptors). If a local interceptor receives a Socket.IO WebSocket connection, it closes it with code `4000` and reason `'Local Socket.IO interceptors support polling. Use a remote interceptor for WebSocket transports'`.
+Clients restricted to `transports: ['websocket']` need [remote interceptors](#remote-interceptors). If a local interceptor receives a Socket.IO WebSocket connection, it closes it with code `4000` and reason `'Local interceptors with the Socket.IO protocol support polling only. Use a remote interceptor for WebSocket transports'`.
 
 ### Remote interceptors
 

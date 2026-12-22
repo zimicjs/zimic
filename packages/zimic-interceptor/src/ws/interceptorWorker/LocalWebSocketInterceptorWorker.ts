@@ -326,8 +326,8 @@ class LocalWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
   ) {
     const queues: LocalWebSocketConnectionQueues = { connection, deliveries: Promise.resolve() };
 
-    // Local Socket.IO interceptors serve polling only and close the WebSockets they claim without sending to them, so
-    // the frames and close of a claim are not read.
+    // Local interceptors with the Socket.IO protocol serve polling only and close the WebSockets they claim without
+    // sending to them, so the frames and close of a claim are not read.
     return this.routeConnectionToHolders(
       {
         url: connection.url.href,
