@@ -2,11 +2,17 @@ import { createCachedDynamicImport } from '@zimic/utils/import';
 import { excludeNonPathParams } from '@zimic/utils/url';
 import { WEB_SOCKET_CLOSE_CODES } from '@zimic/utils/ws';
 import { WebSocketMessageData, WebSocketMessageSchema, WebSocketSchema, WebSocketSchemaMessage } from '@zimic/ws';
-import { SharedOptions as MSWWorkerSharedOptions, ws } from 'msw';
+import {
+  AnyHandler as MSWHandler,
+  http,
+  SharedOptions as MSWWorkerSharedOptions,
+  WebSocketHandler as MSWWebSocketHandler,
+  ws,
+} from 'msw';
 
 import LocalMSWWorkerStore from '@/interceptor/LocalMSWWorkerStore';
 import { removeArrayElement } from '@/utils/arrays';
-import { isURLUnderBaseURL, removeTrailingSlash } from '@/utils/urls';
+import { isURLUnderBaseURL } from '@/utils/urls';
 import {
   convertWebSocketMessageDataToBinaryType,
   serializeWebSocketMessageDataForSocket,
@@ -21,7 +27,7 @@ import {
 import WebSocketInterceptorImplementation, {
   AnyWebSocketInterceptorImplementation,
 } from '../interceptor/WebSocketInterceptorImplementation';
-import type { MSWWebSocketHandler, MSWWorker } from './types/msw';
+import type { MSWWorker } from './types/msw';
 import { LocalWebSocketInterceptorWorkerOptions } from './types/options';
 import WebSocketInterceptorWorker from './WebSocketInterceptorWorker';
 
@@ -66,7 +72,6 @@ interface WebSocketClientRegistration extends LocalWebSocketConnectionQueues {
 
 interface RegisteredWebSocketInterceptor {
   interceptor: AnyWebSocketInterceptorImplementation;
-  mswHandler: MSWWebSocketHandler;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   clients: Map<InternalWebSocketInterceptorClient<any>, WebSocketClientRegistration>;
 }
@@ -78,11 +83,6 @@ interface PendingLocalWebSocketConnection {
   holders: RegisteredWebSocketInterceptor[];
 }
 
-// Same pattern MSW uses to remove a leading socket.io path from connection URLs, including its unescaped dot.
-const MSW_SOCKET_IO_PATH_REGEX = /^\/socket.io\//;
-
-const SOCKET_IO_PATH = '/socket.io/';
-
 // MSW passes the `protocols` argument of the `WebSocket` constructor as given, so arrays are copied to keep later
 // changes by the caller out of the client.
 function normalizeRequestedProtocols(protocols: string | string[] | undefined) {
@@ -91,37 +91,6 @@ function normalizeRequestedProtocols(protocols: string | string[] | undefined) {
   }
 
   return typeof protocols === 'string' ? [protocols] : [...protocols];
-}
-
-function getMSWBaseURL(baseURL: string) {
-  const { origin, pathname } = new URL(baseURL);
-  const mswPathname = pathname.replace(MSW_SOCKET_IO_PATH_REGEX, '/');
-
-  if (mswPathname !== pathname) {
-    return `${origin}${mswPathname}`;
-  }
-
-  // A base path that a socket.io path can start with, such as the root path, also covers socket.io URLs, whose rewritten
-  // paths can be anything.
-  const canPrefixSocketIOPath = MSW_SOCKET_IO_PATH_REGEX.test(pathname + SOCKET_IO_PATH.slice(pathname.length));
-
-  if (canPrefixSocketIOPath) {
-    return `${origin}/`;
-  }
-
-  return baseURL;
-}
-
-// MSW matches links against URLs without search params, trailing slash, or leading socket.io path, so this link also
-// receives URLs no interceptor holds, which must pass through.
-function createConnectionURLRegex(baseURL: string) {
-  const mswBaseURL = getMSWBaseURL(baseURL);
-
-  const baseURLWithoutTrailingSlash = removeTrailingSlash(mswBaseURL);
-  const escapedBaseURL = baseURLWithoutTrailingSlash.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-
-  const hasTrailingSlash = baseURLWithoutTrailingSlash !== mswBaseURL;
-  return new RegExp(hasTrailingSlash ? `^${escapedBaseURL}(?:/|$)` : `^${escapedBaseURL}`);
 }
 
 // Resolves once a connection still opening opens or closes, so deliveries waiting on it never stall.
@@ -139,8 +108,9 @@ async function waitForConnectionToSettle(connection: LocalWebSocketClientConnect
 class LocalWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
   private store = new LocalMSWWorkerStore();
 
+  private mswHandlers: MSWHandler[] = [this.createMSWConnectionHandler(), this.createMSWUpgradeHandler()];
+
   private registeredInterceptors: RegisteredWebSocketInterceptor[] = [];
-  private routedConnections = new WeakSet<LocalWebSocketClientConnection>();
   private pendingConnections = new Set<PendingLocalWebSocketConnection>();
 
   constructor(_options: LocalWebSocketInterceptorWorkerOptions) {
@@ -193,6 +163,10 @@ class LocalWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
 
       this.clearHandlers();
 
+      // A reset without handlers makes MSW restore the ones of an earlier reset. If they include the handlers of this
+      // worker, they match nothing, because it no longer has interceptors.
+      mswWorker.resetHandlers(...this.listOtherMSWHandlers(mswWorker));
+
       this.store.restoreNativeWebSocket();
       this.store.stopMSWWorker(mswWorker);
       this.isRunning = false;
@@ -224,33 +198,63 @@ class LocalWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
       throw new NotRunningWebSocketInterceptorError();
     }
 
-    const link = ws.link(createConnectionURLRegex(interceptor.baseURLAsString));
-    const mswHandler = link.addEventListener('connection', () => undefined);
+    this.registeredInterceptors.push({ interceptor, clients: new Map() });
 
-    // MSW does not wait for link listeners, but it awaits `run` before opening a mocked socket, so a connection decided
-    // here does not open before its decision.
-    const runMSWHandler = mswHandler.run.bind(mswHandler);
+    // MSW tries handlers in order, and local HTTP interceptors match every request, so the upgrade handler moves before
+    // the ones of HTTP interceptors already running.
+    const mswWorker = this.mswWorkerOrThrow;
+    mswWorker.resetHandlers(...this.mswHandlers, ...this.listOtherMSWHandlers(mswWorker));
+  }
 
-    mswHandler.run = async (connection, resolutionContext) => {
-      const handlerConnection = await runMSWHandler(connection, resolutionContext);
+  // `ws.link` creates equivalent handlers, but each link also adds a `BroadcastChannel` listener that MSW never removes.
+  private createMSWConnectionHandler() {
+    const mswHandler = new MSWWebSocketHandler('*');
 
-      if (handlerConnection) {
-        const { client, server, info } = handlerConnection;
+    // MSW does not wait for connection listeners, but it awaits `run` before opening a mocked socket, so a connection
+    // decided here does not open before its decision.
+    mswHandler.run = async (connection) => {
+      const { client, info } = connection;
+      const matchedConnection = { ...connection, params: {} };
 
-        // MSW types connections by their protocol, but they are `WebSocketClientConnection` instances, which expose
-        // their socket.
-        await this.routeConnection(client as typeof client & Pick<LocalWebSocketClientConnection, 'socket'>, server, {
-          protocols: normalizeRequestedProtocols(info.protocols),
-        });
+      const routing = this.routeLocalConnectionToHolders(client, this.findConnectionHolders(client.url));
+
+      if (routing.claim) {
+        return matchedConnection;
       }
 
-      return handlerConnection;
+      // MSW passes through connections that no handler matches.
+      if (routing.holders.length === 0) {
+        return null;
+      }
+
+      const pendingConnection: PendingLocalWebSocketConnection = {
+        connection: client,
+        protocols: normalizeRequestedProtocols(info.protocols),
+        holders: routing.holders,
+      };
+
+      this.pendingConnections.add(pendingConnection);
+
+      await this.decideConnection(pendingConnection);
+
+      return matchedConnection;
     };
 
-    this.registeredInterceptors.push({ interceptor, mswHandler, clients: new Map() });
+    return mswHandler;
+  }
 
-    const mswWorker = this.mswWorkerOrThrow;
-    mswWorker.use(mswHandler);
+  // Clients such as the `ws` package open connections with HTTP upgrade requests instead of the global `WebSocket`.
+  private createMSWUpgradeHandler() {
+    return http.get(({ request }) => {
+      const isWebSocketUpgrade = request.headers.get('upgrade')?.toLowerCase() === 'websocket';
+      const connectionURL = new URL(request.url.replace(/^http/, 'ws'));
+
+      return isWebSocketUpgrade && this.findConnectionHolders(connectionURL).length > 0;
+    }, ws.onUpgrade);
+  }
+
+  private listOtherMSWHandlers(mswWorker: MSWWorker) {
+    return mswWorker.listHandlers().filter((handler) => !this.mswHandlers.includes(handler));
   }
 
   private sendToClient<Schema extends WebSocketSchema>(
@@ -313,44 +317,6 @@ class LocalWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
         console.error(error);
       }
     });
-  }
-
-  private async routeConnection(
-    connection: LocalWebSocketClientConnection,
-    server: { connect: () => void },
-    options: { protocols: string[] },
-  ) {
-    // Every link that received the connection runs this, but the connection must be routed only once.
-    if (this.routedConnections.has(connection)) {
-      return;
-    }
-
-    this.routedConnections.add(connection);
-
-    const holderCandidates = this.findConnectionHolders(connection.url);
-
-    const routing = this.routeLocalConnectionToHolders(connection, holderCandidates);
-
-    if (routing.claim) {
-      return;
-    }
-
-    const holderInterceptors = routing.holders;
-
-    if (holderInterceptors.length === 0) {
-      server.connect();
-      return;
-    }
-
-    const pendingConnection: PendingLocalWebSocketConnection = {
-      connection,
-      protocols: options.protocols,
-      holders: holderInterceptors,
-    };
-
-    this.pendingConnections.add(pendingConnection);
-
-    await this.decideConnection(pendingConnection);
   }
 
   private routeLocalConnectionToHolders(
@@ -530,13 +496,6 @@ class LocalWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
     for (const registeredInterceptor of selectedInterceptors) {
       removeArrayElement(this.registeredInterceptors, registeredInterceptor);
     }
-
-    const mswWorker = this.mswWorkerOrThrow;
-    const remainingHandlers = mswWorker.listHandlers().filter((handler) => {
-      return !selectedInterceptors.some((selectedInterceptor) => selectedInterceptor.mswHandler === handler);
-    });
-
-    mswWorker.resetHandlers(...remainingHandlers);
   }
 }
 

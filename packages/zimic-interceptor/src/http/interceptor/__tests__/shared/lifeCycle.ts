@@ -152,6 +152,9 @@ export function declareLifeCycleHttpInterceptorTests(options: RuntimeSharedHttpI
     });
   });
 
+  // No HTTP counterpart for "should not leave broadcast channel listeners behind after stopped": MSW uses a broadcast
+  // channel only to share WebSocket connections, which are long-lived.
+
   // Only remote interceptors connect to an interceptor server, and browser tests cannot stop their shared server.
   if (type === 'remote' && platform === 'node') {
     it('should log a warning once if the interceptor server stops while running', async () => {
