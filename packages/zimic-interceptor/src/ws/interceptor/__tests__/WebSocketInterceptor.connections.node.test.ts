@@ -77,6 +77,24 @@ describe.each(testMatrix)('WebSocketInterceptor (node, $type) > Connections', ({
         });
       });
 
+      it('should intercept connections after a local HTTP interceptor starts', async () => {
+        const httpBaseURL = getNodeBaseURL(type, server);
+        const baseURL = httpBaseURL.replace(/^http/, 'ws');
+
+        await usingWebSocketInterceptor<ChatSchema>({ type, baseURL }, async (interceptor) => {
+          await usingHttpInterceptor({ type, baseURL: httpBaseURL }, async () => {
+            const client = new ClientSocket(baseURL);
+
+            try {
+              await once(client, 'open');
+              expect(interceptor.clients).toHaveLength(1);
+            } finally {
+              client.terminate();
+            }
+          });
+        });
+      });
+
       it('should not intercept connections after stopped while another interceptor is running', async () => {
         const serverURL = getNodeBaseURL(type, server).replace(/^http/, 'ws');
         const stoppedBaseURL = joinURL(serverURL, 'stopped');

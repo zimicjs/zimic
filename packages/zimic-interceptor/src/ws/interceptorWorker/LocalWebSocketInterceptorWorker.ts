@@ -13,6 +13,7 @@ import {
 import LocalMSWWorkerStore from '@/interceptor/LocalMSWWorkerStore';
 import type { MSWWorker } from '@/interceptor/types/msw';
 import { removeArrayElement } from '@/utils/arrays';
+import { isWebSocketUpgradeRequest } from '@/utils/http';
 import { isURLUnderBaseURL } from '@/utils/urls';
 import {
   convertWebSocketMessageDataToBinaryType,
@@ -152,6 +153,11 @@ class LocalWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
       }
 
       await this.store.startMSWWorker(mswWorker, sharedOptions);
+
+      // An earlier reset may have restored the handlers of this worker. MSW runs every connection handler, so adding them
+      // again would handle each connection twice.
+      mswWorker.resetHandlers(...this.mswHandlers, ...this.listOtherMSWHandlers(mswWorker));
+
       this.store.applyWebSocketInterception();
       this.isRunning = true;
     });
@@ -199,11 +205,6 @@ class LocalWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
     }
 
     this.registeredInterceptors.push({ interceptor, clients: new Map() });
-
-    // MSW tries handlers in order, and local HTTP interceptors match every request, so the upgrade handler moves before
-    // the ones of HTTP interceptors already running.
-    const mswWorker = this.mswWorkerOrThrow;
-    mswWorker.resetHandlers(...this.mswHandlers, ...this.listOtherMSWHandlers(mswWorker));
   }
 
   // `ws.link` creates equivalent handlers, but each link also adds a `BroadcastChannel` listener that MSW never removes.
@@ -245,13 +246,11 @@ class LocalWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
     return true;
   }
 
-  // Clients such as the `ws` package open connections with HTTP upgrade requests instead of the global `WebSocket`.
   private createMSWUpgradeHandler() {
     return http.get(({ request }) => {
-      const isWebSocketUpgrade = request.headers.get('upgrade')?.toLowerCase() === 'websocket';
       const connectionURL = new URL(request.url.replace(/^http/, 'ws'));
 
-      return isWebSocketUpgrade && this.findConnectionHolders(connectionURL).length > 0;
+      return isWebSocketUpgradeRequest(request) && this.findConnectionHolders(connectionURL).length > 0;
     }, ws.onUpgrade);
   }
 

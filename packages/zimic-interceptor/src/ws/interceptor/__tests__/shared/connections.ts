@@ -6,7 +6,7 @@ import { WEB_SOCKET_CLOSE_CODES } from '@zimic/utils/ws';
 import { WebSocketClient, WebSocketSchema, WebSocketSchemaMessage } from '@zimic/ws';
 import { describe, expect, it, vi } from 'vitest';
 
-import { usingWebSocketInterceptor } from '@tests/utils/interceptors';
+import { usingHttpInterceptor, usingWebSocketInterceptor } from '@tests/utils/interceptors';
 import { promiseIfRemote } from '@tests/utils/promises';
 import {
   collectWebSocketClientMessages,
@@ -350,6 +350,25 @@ export function declareConnectionsWebSocketInterceptorTests(
       );
     },
   );
+
+  it('should list one client per connection after restarted if an HTTP interceptor stopped earlier', async () => {
+    const baseURL = getBaseURL();
+
+    await usingWebSocketInterceptor<ChatSchema>({ type, baseURL }, async (interceptor) => {
+      await usingHttpInterceptor({ type, baseURL: baseURL.replace(/^ws/, 'http') }, async (httpInterceptor) => {
+        await httpInterceptor.stop();
+      });
+
+      await interceptor.stop();
+      await interceptor.start();
+
+      await usingWebSocketClient<ChatSchema, '/'>(baseURL, async () => {
+        await waitFor(() => {
+          expect(interceptor.clients).toHaveLength(1);
+        });
+      });
+    });
+  });
 
   it('should not share connections with interceptors started after they open', async () => {
     const baseURL = getBaseURL();
