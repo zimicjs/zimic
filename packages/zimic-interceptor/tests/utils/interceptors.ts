@@ -1,8 +1,10 @@
 import { HttpSchema, HttpMethod } from '@zimic/http';
+import { createPromiseWithResolvers } from '@zimic/utils/data';
 import { PossiblePromise } from '@zimic/utils/types';
 import { joinURL } from '@zimic/utils/url';
 import { WebSocketSchema } from '@zimic/ws';
-import { expect, inject } from 'vitest';
+import type ClientSocket from 'isomorphic-ws';
+import { expect, inject, vi } from 'vitest';
 
 import { createHttpInterceptor } from '@/http';
 import LocalHttpInterceptor from '@/http/interceptor/LocalHttpInterceptor';
@@ -23,6 +25,9 @@ import {
   RemoteHttpInterceptorWorkerOptions,
 } from '@/http/interceptorWorker/types/options';
 import InterceptorServer from '@/server/InterceptorServer';
+import { InterceptorServerWebSocketSchema } from '@/server/types/schema';
+import { WebSocketChannel, WebSocketEventMessage } from '@/utils/webSocket/types';
+import WebSocketClient from '@/utils/webSocket/WebSocketClient';
 import { createWebSocketInterceptor } from '@/ws/interceptor/factory';
 import LocalWebSocketInterceptor from '@/ws/interceptor/LocalWebSocketInterceptor';
 import RemoteWebSocketInterceptor from '@/ws/interceptor/RemoteWebSocketInterceptor';
@@ -354,6 +359,74 @@ export async function usingWebSocketInterceptorWorker(
     await callback(worker);
   } finally {
     await worker.stop();
+  }
+}
+
+export type InterceptorServerEventMessage = {
+  [Channel in WebSocketChannel<InterceptorServerWebSocketSchema>]: WebSocketEventMessage<
+    InterceptorServerWebSocketSchema,
+    Channel
+  >;
+}[WebSocketChannel<InterceptorServerWebSocketSchema>];
+
+interface HeldInterceptorWorkerMessages {
+  // Resolves once the first message is held.
+  heldPromise: Promise<void>;
+  // Delivers the held messages in the order they were received.
+  release: () => void;
+}
+
+// No public path makes an interceptor worker read a server message late, so this holds the first event received by a
+// worker that matches `isFirstHeldMessage` and every event after it. Workers register their channel listeners when they
+// start, so the interceptors must start in the callback.
+export async function usingHeldInterceptorWorkerMessages(
+  isFirstHeldMessage: (message: InterceptorServerEventMessage) => boolean,
+  callback: (messages: HeldInterceptorWorkerMessages) => Promise<void>,
+) {
+  type WorkerClient = WebSocketClient<InterceptorServerWebSocketSchema>;
+  type EventListener = (message: InterceptorServerEventMessage, socket: ClientSocket) => unknown;
+
+  const heldPromise = createPromiseWithResolvers<void>();
+  const releasedPromise = createPromiseWithResolvers<void>();
+
+  let isHolding = false;
+
+  const prototype = WebSocketClient.prototype as {
+    onChannel: (this: WorkerClient, type: 'event' | 'reply', channel: string, listener: EventListener) => EventListener;
+  };
+
+  const { onChannel } = prototype;
+
+  const onChannelSpy = vi.spyOn(prototype, 'onChannel').mockImplementation(function (
+    this: WorkerClient,
+    type: 'event' | 'reply',
+    channel: string,
+    listener: EventListener,
+  ) {
+    if (type === 'reply') {
+      return onChannel.call(this, type, channel, listener);
+    }
+
+    return onChannel.call(this, type, channel, async (message, socket) => {
+      isHolding ||= isFirstHeldMessage(message);
+
+      if (isHolding) {
+        heldPromise.resolve();
+        await releasedPromise;
+      }
+
+      return listener(message, socket);
+    });
+  });
+
+  try {
+    await callback({
+      heldPromise,
+      release: () => releasedPromise.resolve(),
+    });
+  } finally {
+    releasedPromise.resolve();
+    onChannelSpy.mockRestore();
   }
 }
 

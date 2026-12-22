@@ -475,6 +475,12 @@ class WebSocketInterceptorImplementation<
     }
   }
 
+  reportClearedHandler(
+    handler: AnyWebSocketMessageHandlerImplementation | AnyWebSocketConnectionHandlerImplementation,
+  ) {
+    this.worker?.reportClearedHandler(handler);
+  }
+
   clear() {
     return this.clearAndOptionallyUnregister({ preserveInterceptorRegistration: true });
   }
@@ -490,7 +496,7 @@ class WebSocketInterceptorImplementation<
     this.protocol?.clear();
 
     for (const handler of this.handlers) {
-      handler.clear();
+      handler.resetState();
     }
 
     this.handlers.length = 0;

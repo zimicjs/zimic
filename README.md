@@ -154,11 +154,11 @@ Intercept the HTTP requests and WebSocket messages of your application and answe
 
 ## Examples
 
-Runnable projects show Zimic with Next.js (App and Pages Router), Vitest (Node.js, browser mode, JSDOM), Jest (Node.js, JSDOM), Playwright, and OpenAPI typegen. See the [examples](https://zimic.dev/docs/examples).
+See the [examples](https://zimic.dev/docs/examples).
 
 ## Sponsors
 
-If you like Zimic and want to support the project, consider [becoming a sponsor](https://github.com/sponsors/zimicjs)!
+If you like Zimic and want to support the project, consider [becoming a sponsor](https://github.com/sponsors/zimicjs).
 
 [![Zimic Sponsors](./apps/zimic-web/public/images/sponsors.svg)](https://zimic.dev#sponsors)
 
@@ -168,4 +168,4 @@ The changelog is available on our [GitHub Releases](https://github.com/zimicjs/z
 
 ## Contributing
 
-Interested in contributing to Zimic? Check out our [contributing guide](./CONTRIBUTING.md) to get started!
+Interested in contributing to Zimic? Check out our [contributing guide](./CONTRIBUTING.md) to get started.

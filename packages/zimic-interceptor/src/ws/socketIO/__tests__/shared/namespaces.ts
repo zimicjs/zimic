@@ -1,7 +1,7 @@
 import { createPromiseWithResolvers } from '@zimic/utils/data';
 import { waitFor } from '@zimic/utils/time';
 import color from 'picocolors';
-import type { PacketType } from 'socket.io-parser';
+import { PacketType } from 'socket.io-parser';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { formatValueToLog } from '@/utils/logging';
@@ -12,6 +12,8 @@ import {
   usingSocketManager,
   waitForSocketConnection,
   waitForSocketDisconnection,
+  waitForSocketManagerClose,
+  waitForSocketManagerOpen,
 } from '@tests/utils/socketIO';
 
 import type { WebSocketInterceptorClient } from '../../../interceptor/types/messages';
@@ -211,7 +213,7 @@ export function declareNamespacesSocketIOProtocolTests(options: SharedSocketIOPr
       );
     });
 
-    it('should not disconnect a namespace whose interceptor is cleared while its connection is decided', async () => {
+    it('should disconnect only the namespace whose interceptor is cleared while its connection is decided', async () => {
       const decisionStartedPromise = createPromiseWithResolvers<void>();
       const decisionReleasedPromise = createPromiseWithResolvers<void>();
 
@@ -244,8 +246,11 @@ export function declareNamespacesSocketIOProtocolTests(options: SharedSocketIOPr
 
           await markerPromise;
 
-          // Packets arrive in order, so receiving the marker first proves the admin namespace received nothing.
-          expect(receivedPackets.filter((packet) => packet.nsp === '/admin')).toEqual([]);
+          // Packets arrive in order, so receiving the marker proves the admin namespace received nothing else before it.
+          expect(receivedPackets.filter((packet) => packet.nsp === '/admin')).toEqual([
+            { nsp: '/admin', type: PacketType.DISCONNECT },
+          ]);
+          expect(adminInterceptor.clients).toHaveLength(0);
           expect(rootSocket.connected).toBe(true);
         });
       });
@@ -287,17 +292,86 @@ export function declareNamespacesSocketIOProtocolTests(options: SharedSocketIOPr
       },
     );
 
+    it('should disconnect only the namespace cleared after the connection opened when a socket joins it', async () => {
+      await usingNamespaceInterceptors(
+        { messageSaving: { enabled: true } },
+        async (rootInterceptor, adminInterceptor) => {
+          const rootHandler = await rootInterceptor.message().with({ type: 'event' }).times(1);
+
+          // A manager without sockets opens its Engine.IO connection without joining any namespace.
+          await usingSocketManager(baseURL, { transports }, async (manager) => {
+            await waitForSocketManagerOpen(manager);
+
+            await adminInterceptor.clear();
+
+            const rootSocket = manager.socket('/');
+            await waitForSocketConnection(rootSocket);
+
+            const adminSocket = manager.socket('/admin');
+            await waitForSocketDisconnection(adminSocket);
+
+            expect(adminInterceptor.clients).toHaveLength(0);
+
+            rootSocket.emit('event', 'data');
+            await waitFor(() => expect(rootHandler.messages).toHaveLength(1));
+            expect(rootSocket.connected).toBe(true);
+          });
+        },
+      );
+    });
+
+    it('should connect a namespace cleared after the connection opened when a socket joins it again', async () => {
+      await usingNamespaceInterceptors({}, async (_rootInterceptor, adminInterceptor) => {
+        // A manager without sockets opens its Engine.IO connection without joining any namespace.
+        await usingSocketManager(baseURL, { transports }, async (manager) => {
+          await waitForSocketManagerOpen(manager);
+
+          await adminInterceptor.clear();
+
+          // The root namespace keeps the connection open after the admin one disconnects.
+          const rootSocket = manager.socket('/');
+          await waitForSocketConnection(rootSocket);
+
+          const adminSocket = manager.socket('/admin');
+          await waitForSocketDisconnection(adminSocket);
+
+          adminSocket.connect();
+          await waitForSocketConnection(adminSocket);
+
+          expect(adminInterceptor.clients).toHaveLength(1);
+        });
+      });
+    });
+
+    it('should connect namespaces joined right after a namespace cleared after the connection opened', async () => {
+      await usingNamespaceInterceptors({}, async (rootInterceptor, adminInterceptor) => {
+        // A manager without sockets opens its Engine.IO connection without joining any namespace.
+        await usingSocketManager(baseURL, { transports, reconnection: false }, async (manager) => {
+          await waitForSocketManagerOpen(manager);
+
+          await adminInterceptor.clear();
+
+          const adminSocket = manager.socket('/admin');
+          const adminDisconnectionPromise = waitForSocketDisconnection(adminSocket);
+
+          const rootSocket = manager.socket('/');
+          await waitForSocketConnection(rootSocket);
+          await adminDisconnectionPromise;
+
+          expect(rootSocket.connected).toBe(true);
+          expect(rootInterceptor.clients).toHaveLength(1);
+          expect(adminInterceptor.clients).toHaveLength(0);
+        });
+      });
+    });
+
     it('should close connections that joined no namespace when the last interceptor stops', async () => {
       await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
         // A manager without sockets opens its Engine.IO connection without joining any namespace.
         await usingSocketManager(baseURL, { transports }, async (manager) => {
-          await new Promise<void>((resolve) => {
-            manager.once('open', () => resolve());
-          });
+          await waitForSocketManagerOpen(manager);
 
-          const closePromise = new Promise<void>((resolve) => {
-            manager.once('close', () => resolve());
-          });
+          const closePromise = waitForSocketManagerClose(manager);
 
           await interceptor.stop();
           await closePromise;

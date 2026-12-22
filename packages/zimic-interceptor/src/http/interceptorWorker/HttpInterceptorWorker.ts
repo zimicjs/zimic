@@ -19,6 +19,7 @@ import { isDefined } from '@zimic/utils/data';
 import { Default, PossiblePromise } from '@zimic/utils/types';
 import { createRegexFromPath, validatePathParams } from '@zimic/utils/url';
 
+import type { ClearCheck } from '@/interceptor/RemoteClearTracker';
 import { removeArrayElement } from '@/utils/arrays';
 import { isClientSide } from '@/utils/environment';
 import { methodCanHaveResponseBody } from '@/utils/http';
@@ -48,6 +49,8 @@ import { DEFAULT_UNHANDLED_REQUEST_STRATEGY } from './constants';
 import { HttpInterceptorWorkerType } from './types/options';
 
 const RESPONSE_ACTION_SYMBOL = Symbol.for('HttpResponse.action');
+
+export type HttpClearTarget = AnyHttpInterceptorImplementation | AnyHttpRequestHandlerImplementation;
 
 interface HttpHandler {
   interceptor: AnyHttpInterceptorImplementation;
@@ -187,8 +190,13 @@ abstract class HttpInterceptorWorker {
   }
 
   // The handlers of all interceptors in the worker are tried together, from the last created to the first, so a newer
-  // handler wins regardless of the start order of its interceptor or the path it was declared with.
-  protected async createResponseWithHandlers(request: HttpRequest): Promise<HttpRequestHandling> {
+  // handler wins regardless of the start order of its interceptor or the path it was declared with. Handlers cleared
+  // after the request was sent are skipped as if they were not declared. A request aborted before a handler matches it is
+  // not counted or tried with older handlers.
+  protected async createResponseWithHandlers(
+    request: HttpRequest,
+    options: { wasCleared?: ClearCheck<HttpClearTarget>; abortSignal?: AbortSignal } = {},
+  ): Promise<HttpRequestHandling> {
     const requestURL = createPathMatchingURL(request.url);
 
     const failedRequestMatches: FailedHttpRequestMatch[] = [];
@@ -197,11 +205,15 @@ abstract class HttpInterceptorWorker {
     const parsedRequestsByRoute = new Map<string, HttpInterceptorRequest<string, HttpMethodSchema>>();
 
     const method = request.method as HttpMethod;
-    // Methods outside `HTTP_METHODS`, such as `PROPFIND`, have no handlers, so their requests are unhandled.
+
     const methodHandlers = HTTP_METHODS.includes(method) ? this.httpHandlersByMethod[method] : [];
 
     // Handlers can be added or cleared while a response is created, so the request is matched against a copy.
-    for (const handler of methodHandlers.toReversed()) {
+    const candidateHandlers = methodHandlers.toReversed().filter((handler) => {
+      return !options.wasCleared?.(handler.interceptor, handler.implementation);
+    });
+
+    for (const handler of candidateHandlers) {
       if (!this.isHandlerRegistered(method, handler) || !this.matchesHandlerRoute(requestURL, handler)) {
         continue;
       }
@@ -215,7 +227,7 @@ abstract class HttpInterceptorWorker {
 
         // An asynchronous match can outlive a clear, after which the handler does not handle the request, even if
         // redeclared. Whatever the match result, older handlers are not tried.
-        if (!this.isHandlerRegistered(method, handler)) {
+        if (!this.isHandlerRegistered(method, handler) || options.abortSignal?.aborted) {
           return { response: null, matchedSomeHandler };
         }
 
@@ -398,6 +410,8 @@ abstract class HttpInterceptorWorker {
   abstract clearHandlers<Schema extends HttpSchema>(options?: {
     interceptor?: HttpInterceptorImplementation<Schema>;
   }): void;
+
+  abstract reportClearedHandler(handler: AnyHttpRequestHandlerImplementation): void;
 
   static setResponseAction(response: Response, action: UnhandledRequestStrategy.Action) {
     Object.defineProperty(response, RESPONSE_ACTION_SYMBOL, {
