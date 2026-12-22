@@ -271,6 +271,40 @@ export function declareClearHttpInterceptorTests(options: RuntimeSharedHttpInter
     });
   });
 
+  it('should intercept requests with older handlers cleared and redeclared while newer handlers are matching them', async () => {
+    const restrictionStartedPromise = createPromiseWithResolvers<void>();
+    const restrictionReleasedPromise = createPromiseWithResolvers<void>();
+
+    const restriction = vi.fn(async () => {
+      restrictionStartedPromise.resolve();
+      await restrictionReleasedPromise;
+      return false;
+    });
+
+    await usingHttpInterceptor<{
+      '/users': { GET: MethodSchema };
+    }>(interceptorOptions, async (interceptor) => {
+      const olderHandler = await promiseIfRemote(interceptor.get('/users').respond({ status: 204 }), interceptor);
+
+      const handler = await promiseIfRemote(
+        interceptor.get('/users').with(restriction).respond({ status: 204 }),
+        interceptor,
+      );
+
+      const responsePromise = fetch(joinURL(baseURL, '/users'), { method: 'GET' });
+      await restrictionStartedPromise;
+
+      await promiseIfRemote(olderHandler.clear().respond({ status: 204 }), interceptor);
+      restrictionReleasedPromise.resolve();
+
+      const response = await responsePromise;
+      expect(response.status).toBe(204);
+
+      expect(handler.requests).toHaveLength(0);
+      expect(olderHandler.requests).toHaveLength(1);
+    });
+  });
+
   // Local interceptors receive requests in the same process, so a request sent before a clear cannot arrive after it.
   if (type === 'remote') {
     // An older interceptor handles the request, because browsers resend requests rejected on a reused connection, and

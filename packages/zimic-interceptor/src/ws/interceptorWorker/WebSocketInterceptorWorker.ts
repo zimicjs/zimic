@@ -3,6 +3,7 @@ import { PossiblePromise } from '@zimic/utils/types';
 import { createRegexFromPath, validatePathParams } from '@zimic/utils/url';
 import { WebSocketMessageData, WebSocketMessageSchema, WebSocketSchema } from '@zimic/ws';
 
+import type { ClearCheck } from '@/interceptor/RemoteClearTracker';
 import { removeArrayElement } from '@/utils/arrays';
 import { isClientSide } from '@/utils/environment';
 import { createPathMatchingURL, parsePathParams } from '@/utils/urls';
@@ -88,10 +89,14 @@ export type WebSocketConnectionHandling =
 
 const UNHANDLED_CONNECTION_HANDLING: WebSocketConnectionHandling = Object.freeze({ action: 'accept' });
 
-// Handlers cleared after the server sent a message or connection are skipped as if they were not declared.
-export interface WebSocketHandlerClearChecks {
-  wasClearedAfterMessage?: (handler: WebSocketMessageHandler) => boolean;
-  wasClearedAfterConnection?: (handler: WebSocketConnectionHandler) => boolean;
+export type WebSocketClearTarget =
+  | AnyWebSocketInterceptorImplementation
+  | AnyWebSocketMessageHandlerImplementation
+  | AnyWebSocketConnectionHandlerImplementation;
+
+// Handlers cleared after a message or connection was sent are skipped as if they were not declared.
+interface WebSocketHandlerMatchingOptions {
+  wasCleared?: ClearCheck<WebSocketClearTarget>;
 }
 
 type UnparsedWebSocketConnectionHandshake = Omit<WebSocketConnectionHandshake, 'searchParams'> & { url: string };
@@ -111,6 +116,9 @@ abstract class WebSocketInterceptorWorker {
   // because a real server still receives the messages sent before the close.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private releasedClients = new WeakSet<InternalWebSocketInterceptorClient<any>>();
+
+  // Protocols decode messages and open clients while they handle a frame, so remote workers set this for that time.
+  protected wasClearedAfterClaimedFrame?: ClearCheck<WebSocketClearTarget>;
 
   abstract start(): Promise<void>;
 
@@ -227,21 +235,21 @@ abstract class WebSocketInterceptorWorker {
   protected async handleConnectionWithHandlers(
     connection: UnparsedWebSocketConnectionHandshake,
     isHolding: (interceptor: AnyWebSocketInterceptorImplementation) => boolean,
-    options: WebSocketHandlerClearChecks = {},
+    options: WebSocketHandlerMatchingOptions = {},
   ): Promise<WebSocketConnectionHandling> {
     const connectionURL = createPathMatchingURL(connection.url);
 
     const failedConnectionMatches: FailedWebSocketConnectionMatch[] = [];
 
     // Handlers can be added or cleared while a connection is decided, so the connection is matched against a copy.
-    for (const handler of this.connectionHandlers.toReversed()) {
+    const candidateHandlers = this.connectionHandlers.toReversed().filter((handler) => {
+      return !options.wasCleared?.(handler.interceptor, handler.implementation);
+    });
+
+    for (const handler of candidateHandlers) {
       const holder = handler.interceptor;
 
-      if (
-        !isHolding(holder) ||
-        options.wasClearedAfterConnection?.(handler) ||
-        !this.matchesHandlerPath(connectionURL, handler)
-      ) {
+      if (!isHolding(holder) || !this.matchesHandlerPath(connectionURL, handler)) {
         continue;
       }
 
@@ -402,7 +410,7 @@ abstract class WebSocketInterceptorWorker {
   protected async handleRawMessageWithHandlers(
     rawMessage: WebSocketMessageData<WebSocketMessageSchema>,
     holders: WebSocketConnectionHolder[],
-    options: WebSocketHandlerClearChecks = {},
+    options: WebSocketHandlerMatchingOptions = {},
   ) {
     const message = await normalizeWebSocketMessageData<WebSocketMessageSchema>(rawMessage);
     await this.handleMessageWithHandlers(message, holders, options);
@@ -416,17 +424,9 @@ abstract class WebSocketInterceptorWorker {
   ) {
     const holders = [{ interceptor, client }];
 
-    await this.handleMessageWithHandlers(
-      message as WebSocketInterceptorMessageData<WebSocketMessageSchema>,
-      holders,
-      this.getProtocolFrameClearChecks(),
-    );
-  }
-
-  // Protocols decode messages and open clients while they handle a frame. Remote workers check them against the
-  // handlers cleared after the frame was sent.
-  protected getProtocolFrameClearChecks(): WebSocketHandlerClearChecks {
-    return {};
+    await this.handleMessageWithHandlers(message as WebSocketInterceptorMessageData<WebSocketMessageSchema>, holders, {
+      wasCleared: this.wasClearedAfterClaimedFrame,
+    });
   }
 
   // As with a pending WebSocket connection, an interceptor that lets the client go while it is decided does not list it.
@@ -441,7 +441,7 @@ abstract class WebSocketInterceptorWorker {
     const handling = await this.handleConnectionWithHandlers(
       { url: options.url, protocols: [], auth: options.auth },
       isHolding,
-      this.getProtocolFrameClearChecks(),
+      { wasCleared: this.wasClearedAfterClaimedFrame },
     );
 
     if (!isHolding(interceptor)) {
@@ -496,16 +496,16 @@ abstract class WebSocketInterceptorWorker {
   protected async handleMessageWithHandlers(
     message: WebSocketInterceptorMessageData<WebSocketMessageSchema>,
     holders: WebSocketConnectionHolder[],
-    options: WebSocketHandlerClearChecks,
+    options: WebSocketHandlerMatchingOptions,
   ) {
     const failedMessageMatches: FailedWebSocketMessageMatch[] = [];
 
     // Handlers can be added or cleared while a message is handled, so the message is matched against a copy.
-    for (const handler of this.messageHandlers.toReversed()) {
-      if (options.wasClearedAfterMessage?.(handler)) {
-        continue;
-      }
+    const candidateHandlers = this.messageHandlers.toReversed().filter((handler) => {
+      return !options.wasCleared?.(handler.interceptor, handler.implementation);
+    });
 
+    for (const handler of candidateHandlers) {
       // A holder that let the connection go while a newer handler was handling the message no longer handles it.
       const holder = holders.find((holder) => {
         return holder.interceptor === handler.interceptor && this.isHoldingConnection(holder);

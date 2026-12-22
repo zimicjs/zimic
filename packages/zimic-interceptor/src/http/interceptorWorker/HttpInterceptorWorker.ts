@@ -19,6 +19,7 @@ import { isDefined } from '@zimic/utils/data';
 import { Default, PossiblePromise } from '@zimic/utils/types';
 import { createRegexFromPath, validatePathParams } from '@zimic/utils/url';
 
+import type { ClearCheck } from '@/interceptor/RemoteClearTracker';
 import { removeArrayElement } from '@/utils/arrays';
 import { isClientSide } from '@/utils/environment';
 import { methodCanHaveResponseBody } from '@/utils/http';
@@ -48,6 +49,8 @@ import { DEFAULT_UNHANDLED_REQUEST_STRATEGY } from './constants';
 import { HttpInterceptorWorkerType } from './types/options';
 
 const RESPONSE_ACTION_SYMBOL = Symbol.for('HttpResponse.action');
+
+export type HttpClearTarget = AnyHttpInterceptorImplementation | AnyHttpRequestHandlerImplementation;
 
 interface HttpHandler {
   interceptor: AnyHttpInterceptorImplementation;
@@ -191,7 +194,7 @@ abstract class HttpInterceptorWorker {
   // after the request was sent are skipped as if they were not declared.
   protected async createResponseWithHandlers(
     request: HttpRequest,
-    options: { wasClearedAfterRequest?: (handler: HttpHandler) => boolean } = {},
+    options: { wasCleared?: ClearCheck<HttpClearTarget> } = {},
   ): Promise<HttpRequestHandling> {
     const requestURL = createPathMatchingURL(request.url);
 
@@ -205,12 +208,12 @@ abstract class HttpInterceptorWorker {
     const methodHandlers = HTTP_METHODS.includes(method) ? this.httpHandlersByMethod[method] : [];
 
     // Handlers can be added or cleared while a response is created, so the request is matched against a copy.
-    for (const handler of methodHandlers.toReversed()) {
-      if (
-        !this.isHandlerRegistered(method, handler) ||
-        options.wasClearedAfterRequest?.(handler) ||
-        !this.matchesHandlerRoute(requestURL, handler)
-      ) {
+    const candidateHandlers = methodHandlers.toReversed().filter((handler) => {
+      return !options.wasCleared?.(handler.interceptor, handler.implementation);
+    });
+
+    for (const handler of candidateHandlers) {
+      if (!this.isHandlerRegistered(method, handler) || !this.matchesHandlerRoute(requestURL, handler)) {
         continue;
       }
 

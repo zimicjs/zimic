@@ -6,6 +6,7 @@ import {
   INTERCEPTOR_SERVER_RPC_VERSION,
   INTERCEPTOR_SERVER_RPC_VERSION_PARAMETER,
 } from '@/interceptor/constants';
+import RemoteClearTracker from '@/interceptor/RemoteClearTracker';
 import {
   InterceptorServerWebSocketSchema,
   WebSocketClientConnectionReply,
@@ -34,31 +35,20 @@ import {
   serializeWebSocketMessageDataForTransport,
 } from '../utils/messageData';
 import { RemoteWebSocketInterceptorWorkerOptions } from './types/options';
-import WebSocketInterceptorWorker, { WebSocketHandlerClearChecks } from './WebSocketInterceptorWorker';
-
-type WebSocketHandlerClearTarget =
-  | AnyWebSocketInterceptorImplementation
-  | AnyWebSocketMessageHandlerImplementation
-  | AnyWebSocketConnectionHandlerImplementation;
+import WebSocketInterceptorWorker, { WebSocketClearTarget } from './WebSocketInterceptorWorker';
 
 interface RegisteredWebSocketInterceptor {
   id: string;
   interceptor: AnyWebSocketInterceptorImplementation;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   clients: Map<string, InternalWebSocketInterceptorClient<any>>;
-  // The number of resets sent to the server when the interceptor was last cleared.
-  numberOfResetsWhenCleared: number;
 }
 
 class RemoteWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
   private registeredInterceptors = new Map<RegisteredWebSocketInterceptor['id'], RegisteredWebSocketInterceptor>();
   private decidingClientIds = new Set<string>();
   private claimedConnections = new Map<string, WebSocketInterceptorProtocolConnectionClaim>();
-  private numberOfResets = 0;
-  // The number of resets sent when each interceptor or handler was last cleared.
-  private numberOfResetsWhenCleared = new WeakMap<WebSocketHandlerClearTarget, number>();
-  // The resets the server had processed when the claimed frame being handled arrived, if any.
-  private numberOfResetsBeforeClaimedFrame?: number;
+  private clearTracker = new RemoteClearTracker<WebSocketClearTarget>();
   private sendQueue = Promise.resolve();
   private auth?: RemoteWebSocketInterceptorWorkerOptions['auth'];
 
@@ -81,8 +71,7 @@ class RemoteWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
   async start() {
     await super.sharedStart(async () => {
       // The server counts resets per worker socket, so a new socket starts the count again.
-      this.numberOfResets = 0;
-      this.numberOfResetsWhenCleared = new WeakMap();
+      this.clearTracker = new RemoteClearTracker();
 
       await this.webSocketClient.start({
         parameters: {
@@ -145,13 +134,12 @@ class RemoteWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
       id: crypto.randomUUID(),
       interceptor,
       clients: new Map(),
-      numberOfResetsWhenCleared: 0,
     };
 
     this.registeredInterceptors.set(registeredInterceptor.id, registeredInterceptor);
 
     try {
-      await this.resetServerWorker([]);
+      await this.resetServerWorker();
     } catch (error) {
       this.registeredInterceptors.delete(registeredInterceptor.id);
       throw error;
@@ -259,13 +247,15 @@ class RemoteWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
     InterceptorServerWebSocketSchema,
     'interceptors/ws/clients/connect'
   >): Promise<WebSocketClientConnectionReply> => {
+    const wasCleared = this.clearTracker.createClearCheck(connection.numberOfResets);
+
     // A removed interceptor, or one cleared after the server sent the connection, does not accept it, as a local
     // interceptor cleared while a connection opens lets it go. The reset of that interceptor reaches the server before
     // this reply, so the server no longer counts it as a holder.
     const isHolding = (registeredInterceptor: RegisteredWebSocketInterceptor) => {
       return (
         this.registeredInterceptors.get(registeredInterceptor.id) === registeredInterceptor &&
-        registeredInterceptor.numberOfResetsWhenCleared <= connection.numberOfResets
+        !wasCleared(registeredInterceptor.interceptor)
       );
     };
 
@@ -291,7 +281,7 @@ class RemoteWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
           return registeredInterceptor.interceptor === interceptor && isHolding(registeredInterceptor);
         });
       },
-      { wasClearedAfterConnection: this.createHandlerClearCheck(connection.numberOfResets) },
+      { wasCleared },
     );
 
     // The client closed while the connection was decided, or the server stopped waiting for the decision and closed it.
@@ -360,17 +350,19 @@ class RemoteWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
   private handleMessage = async ({
     data: message,
   }: WebSocketEventMessage<InterceptorServerWebSocketSchema, 'interceptors/ws/messages/handle'>) => {
+    const wasCleared = this.clearTracker.createClearCheck(message.numberOfResets);
     const claim = this.claimedConnections.get(message.clientId);
 
     if (claim) {
-      // Messages and clients a protocol opens while it handles the frame are checked against it. Those it opens later,
-      // such as from an asynchronous parser, are not checked.
-      this.numberOfResetsBeforeClaimedFrame = message.numberOfResets;
+      // Messages and clients a protocol opens after this call, such as from an asynchronous parser, are not checked. The
+      // ones it opens from polling requests are not checked either, because those requests reach the server through
+      // another worker connection, so their order relative to the resets of this one is unknown.
+      this.wasClearedAfterClaimedFrame = wasCleared;
 
       try {
         claim.onFrame(deserializeWebSocketMessageDataFromTransport(message.data));
       } finally {
-        this.numberOfResetsBeforeClaimedFrame = undefined;
+        this.wasClearedAfterClaimedFrame = undefined;
       }
 
       return;
@@ -385,34 +377,8 @@ class RemoteWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
 
     const deserializedMessageData = deserializeWebSocketMessageDataFromTransport(message.data);
 
-    await this.handleRawMessageWithHandlers(deserializedMessageData, holders, {
-      wasClearedAfterMessage: this.createHandlerClearCheck(message.numberOfResets),
-    });
+    await this.handleRawMessageWithHandlers(deserializedMessageData, holders, { wasCleared });
   };
-
-  private createHandlerClearCheck(numberOfResetsBeforeSent: number) {
-    return (handler: {
-      interceptor: AnyWebSocketInterceptorImplementation;
-      implementation: WebSocketHandlerClearTarget;
-    }) => {
-      const numberOfResetsWhenCleared = Math.max(
-        this.numberOfResetsWhenCleared.get(handler.interceptor) ?? 0,
-        this.numberOfResetsWhenCleared.get(handler.implementation) ?? 0,
-      );
-      return numberOfResetsWhenCleared > numberOfResetsBeforeSent;
-    };
-  }
-
-  // Polling requests reach the server through another worker connection, so their order relative to the resets of this
-  // one is unknown and messages and clients opened from them are not checked.
-  protected getProtocolFrameClearChecks(): WebSocketHandlerClearChecks {
-    if (this.numberOfResetsBeforeClaimedFrame === undefined) {
-      return {};
-    }
-
-    const wasClearedAfterFrame = this.createHandlerClearCheck(this.numberOfResetsBeforeClaimedFrame);
-    return { wasClearedAfterMessage: wasClearedAfterFrame, wasClearedAfterConnection: wasClearedAfterFrame };
-  }
 
   private findClientId<Schema extends WebSocketSchema>(client: InternalWebSocketInterceptorClient<Schema>) {
     for (const registeredInterceptor of this.registeredInterceptors.values()) {
@@ -442,8 +408,6 @@ class RemoteWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
       return options.interceptor === undefined || registeredInterceptor.interceptor === options.interceptor;
     });
 
-    const clearedInterceptors: RegisteredWebSocketInterceptor[] = [];
-
     for (const registeredInterceptor of selectedInterceptors) {
       for (const client of registeredInterceptor.clients.values()) {
         this.releaseClient(registeredInterceptor.interceptor, client);
@@ -451,7 +415,6 @@ class RemoteWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
 
       if (options.preserveInterceptorRegistration) {
         registeredInterceptor.clients.clear();
-        clearedInterceptors.push(registeredInterceptor);
       } else {
         this.registeredInterceptors.delete(registeredInterceptor.id);
       }
@@ -459,27 +422,20 @@ class RemoteWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
 
     // Clears do not wait for the server. Stops do, so the server no longer routes connections to stopped interceptors.
     if (options.preserveInterceptorRegistration) {
-      this.resetServerWorkerInBackground(clearedInterceptors);
-
-      // Connections sent before the clear keep their holders from accepting them, but protocols open clients from frames
-      // of connections they already claimed, so those frames are checked against the clear.
-      for (const { interceptor } of clearedInterceptors) {
-        this.numberOfResetsWhenCleared.set(interceptor, this.numberOfResets);
-      }
+      this.resetServerWorkerInBackground(selectedInterceptors.map(({ interceptor }) => interceptor));
     } else {
-      await this.resetServerWorker(clearedInterceptors);
+      await this.resetServerWorker();
     }
   }
 
   markHandlerAsCleared(
     handler: AnyWebSocketMessageHandlerImplementation | AnyWebSocketConnectionHandlerImplementation,
   ) {
-    this.resetServerWorkerInBackground([]);
-    this.numberOfResetsWhenCleared.set(handler, this.numberOfResets);
+    this.resetServerWorkerInBackground([handler]);
   }
 
-  private resetServerWorkerInBackground(clearedInterceptors: RegisteredWebSocketInterceptor[]) {
-    this.resetServerWorker(clearedInterceptors).catch(
+  private resetServerWorkerInBackground(clearedTargets: WebSocketClearTarget[]) {
+    this.resetServerWorker(clearedTargets).catch(
       /* istanbul ignore next -- @preserve
        * Clears return nothing to reject, so failures other than aborts are logged. They happen only if the server stops
        * replying, which tests do not simulate. */
@@ -489,23 +445,23 @@ class RemoteWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
     );
   }
 
-  private async resetServerWorker(clearedInterceptors: RegisteredWebSocketInterceptor[]) {
+  private async resetServerWorker(clearedTargets: WebSocketClearTarget[] = []) {
     if (!this.webSocketClient.isRunning) {
       return;
     }
 
-    this.numberOfResets++;
+    this.clearTracker.recordReset(clearedTargets);
 
-    for (const registeredInterceptor of clearedInterceptors) {
-      registeredInterceptor.numberOfResetsWhenCleared = this.numberOfResets;
-    }
+    const registeredInterceptors = Array.from(this.registeredInterceptors.values());
 
     const reset: WebSocketWorkerReset = {
-      interceptors: Array.from(this.registeredInterceptors.values(), (registeredInterceptor) => ({
-        id: registeredInterceptor.id,
-        baseURL: registeredInterceptor.interceptor.baseURLAsString,
+      interceptors: registeredInterceptors.map(({ id, interceptor }) => ({
+        id,
+        baseURL: interceptor.baseURLAsString,
       })),
-      clearedInterceptorIds: clearedInterceptors.map((registeredInterceptor) => registeredInterceptor.id),
+      clearedInterceptorIds: registeredInterceptors
+        .filter(({ interceptor }) => clearedTargets.includes(interceptor))
+        .map(({ id }) => id),
     };
 
     try {

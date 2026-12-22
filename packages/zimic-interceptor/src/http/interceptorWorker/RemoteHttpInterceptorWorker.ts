@@ -5,6 +5,7 @@ import {
   INTERCEPTOR_SERVER_RPC_VERSION,
   INTERCEPTOR_SERVER_RPC_VERSION_PARAMETER,
 } from '@/interceptor/constants';
+import RemoteClearTracker from '@/interceptor/RemoteClearTracker';
 import UnsupportedResponseBypassError from '@/server/errors/UnsupportedResponseBypassError';
 import { HttpWorkerReset, InterceptorServerWebSocketSchema } from '@/server/types/schema';
 import { isClientSide, isServerSide } from '@/utils/environment';
@@ -22,7 +23,7 @@ import HttpInterceptorImplementation, {
 } from '../interceptor/HttpInterceptorImplementation';
 import { HttpInterceptorPlatform, UnhandledRequestStrategy } from '../interceptor/types/options';
 import { AnyHttpRequestHandlerImplementation } from '../requestHandler/HttpRequestHandlerImplementation';
-import HttpInterceptorWorker from './HttpInterceptorWorker';
+import HttpInterceptorWorker, { HttpClearTarget } from './HttpInterceptorWorker';
 import { RemoteHttpInterceptorWorkerOptions } from './types/options';
 
 class RemoteHttpInterceptorWorker extends HttpInterceptorWorker {
@@ -30,13 +31,7 @@ class RemoteHttpInterceptorWorker extends HttpInterceptorWorker {
   private isConnectedToServer = false;
   private auth?: RemoteHttpInterceptorWorkerOptions['auth'];
 
-  // The server counts resets per worker socket, so a new socket starts the count again.
-  private numberOfResets = 0;
-  // The number of resets sent when each interceptor or handler was last cleared.
-  private numberOfResetsWhenCleared = new WeakMap<
-    AnyHttpInterceptorImplementation | AnyHttpRequestHandlerImplementation,
-    number
-  >();
+  private clearTracker = new RemoteClearTracker<HttpClearTarget>();
 
   constructor(options: RemoteHttpInterceptorWorkerOptions) {
     super();
@@ -63,8 +58,8 @@ class RemoteHttpInterceptorWorker extends HttpInterceptorWorker {
 
   async start() {
     await super.sharedStart(async () => {
-      this.numberOfResets = 0;
-      this.numberOfResetsWhenCleared = new WeakMap();
+      // The server counts resets per worker socket, so a new socket starts the count again.
+      this.clearTracker = new RemoteClearTracker();
 
       this.webSocketClient.onChannel('event', 'interceptors/http/requests/handle', this.handleRequest);
 
@@ -110,13 +105,7 @@ class RemoteHttpInterceptorWorker extends HttpInterceptorWorker {
     const request = deserializeRequest(message.data.request);
 
     const { response: rawResponse, matchedSomeHandler } = await this.createResponseWithHandlers(request, {
-      wasClearedAfterRequest: (handler) => {
-        const numberOfResetsWhenCleared = Math.max(
-          this.numberOfResetsWhenCleared.get(handler.interceptor) ?? 0,
-          this.numberOfResetsWhenCleared.get(handler.implementation) ?? 0,
-        );
-        return numberOfResetsWhenCleared > message.data.numberOfResets;
-      },
+      wasCleared: this.clearTracker.createClearCheck(message.data.numberOfResets),
     });
 
     if (!rawResponse) {
@@ -172,12 +161,12 @@ class RemoteHttpInterceptorWorker extends HttpInterceptorWorker {
     await this.webSocketClient.stop();
   }
 
-  private async resetServerWorker() {
+  private async resetServerWorker(clearedTargets: HttpClearTarget[] = []) {
     if (!this.isConnectedToServer || !this.webSocketClient.isRunning) {
       return;
     }
 
-    this.numberOfResets++;
+    this.clearTracker.recordReset(clearedTargets);
 
     const reset: HttpWorkerReset = {
       interceptorBaseURLs: this.runningInterceptors.map((interceptor) => interceptor.baseURLAsString),
@@ -233,19 +222,19 @@ class RemoteHttpInterceptorWorker extends HttpInterceptorWorker {
     this.clearHttpHandlers(options.interceptor);
 
     if (options.interceptor) {
-      this.markAsCleared(options.interceptor);
+      this.resetServerWorkerInBackground([options.interceptor]);
     }
   }
 
   markHandlerAsCleared(handler: AnyHttpRequestHandlerImplementation) {
-    this.markAsCleared(handler);
+    this.resetServerWorkerInBackground([handler]);
   }
 
   // The reset lets the server tell requests received before the clear apart from later ones, so clears send it without
   // waiting for the reply. It travels on another connection than the requests, so a request sent right after a clear can
   // rarely reach the server first and count as sent before the clear.
-  private markAsCleared(target: AnyHttpInterceptorImplementation | AnyHttpRequestHandlerImplementation) {
-    this.resetServerWorker().catch(
+  private resetServerWorkerInBackground(clearedTargets: HttpClearTarget[]) {
+    this.resetServerWorker(clearedTargets).catch(
       /* istanbul ignore next -- @preserve
        * Clears return nothing to reject, so failures other than aborts are logged. They happen only if the server stops
        * replying, which tests do not simulate. */
@@ -253,8 +242,6 @@ class RemoteHttpInterceptorWorker extends HttpInterceptorWorker {
         console.error(error);
       },
     );
-
-    this.numberOfResetsWhenCleared.set(target, this.numberOfResets);
   }
 }
 
