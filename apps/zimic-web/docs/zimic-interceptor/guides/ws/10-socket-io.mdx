@@ -192,7 +192,9 @@ Clients restricted to `transports: ['websocket']` need [remote interceptors](#re
 
 Remote interceptors serve polling and WebSocket transports. Polling sessions upgrade to WebSocket and keep the same [client](/docs/zimic-interceptor/api/ws/5-websocket-interceptor-client.mdx), so the messages of a socket reach the same handlers before and after the upgrade.
 
-With polling, an event or a connection sent just before you clear its [message handler](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlerclear) or [connection handler](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlerclear) can still reach that handler if you declare it again right away. The same can happen to a connection sent just before [`interceptor.clear()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorclear) if the client already uses another namespace over the same connection.
+With polling, an event or a connection sent just before you clear its [message handler](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlerclear) or [connection handler](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlerclear) can still reach that handler if you declare it again right away.
+
+With any transport, a client that starts connecting just before [`interceptor.clear()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorclear) can still reach the handlers declared after it. If the client had connected but joined no namespace yet, it is disconnected the first time it joins the cleared one. Call `socket.connect()` to join again.
 
 If your clients use `transports: ['websocket']` only, you can omit the `polling` option, which disables polling.
 

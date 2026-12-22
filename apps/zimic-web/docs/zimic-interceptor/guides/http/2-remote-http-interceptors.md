@@ -175,7 +175,7 @@ test('example', async () => {
 
 Remote interceptor operations are asynchronous. Await each handler declaration, [`interceptor.clear()`](/docs/zimic-interceptor/api/http/2-http-interceptor.mdx#interceptorclear), and [`interceptor.checkTimes()`](/docs/zimic-interceptor/api/http/2-http-interceptor.mdx#interceptorchecktimes) before making requests that depend on them. In [local interceptors](/docs/zimic-interceptor/guides/http/1-local-http-interceptors.md#mocking-requests), these operations are synchronous instead.
 
-`interceptor.clear()` takes effect immediately and does not wait for the [interceptor server](/docs/zimic-interceptor/cli/1-server.md). In rare cases, such as a server on another machine, a request sent right after a clear can be treated as sent before it and skip the new handlers.
+`interceptor.clear()` and [`handler.clear()`](/docs/zimic-interceptor/api/http/3-http-request-handler.mdx#handlerclear) take effect immediately and do not wait for the [interceptor server](/docs/zimic-interceptor/cli/1-server.md). In rare cases, such as a server on another machine, a request sent right after a clear can be treated as sent before it and skip the handlers declared after the clear.
 
 :::tip TIP: <span>Finding missing awaits</span>
 
