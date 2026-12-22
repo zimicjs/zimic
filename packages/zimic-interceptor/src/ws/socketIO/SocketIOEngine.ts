@@ -647,13 +647,8 @@ class SocketIOEngine {
           // session closed from now on closes the connection on the upgrade packet, once the client switched to it.
           session.upgradingConnection = undefined;
           connection.send(UPGRADE_PROBE_REPLY_PACKET);
-          // Completes the pending poll so the client can pause polling and finish the upgrade.
-          pollingTransport.send(NOOP_PACKET);
+          pollingTransport.startUpgrade();
         } else if (frame === UPGRADE_PACKET) {
-          if (pollingTransport.hasPendingPoll) {
-            pollingTransport.send(NOOP_PACKET);
-          }
-
           session.transport = connection;
           session.upgradingConnection = undefined;
           pollingTransport.drainFrames().forEach((queuedFrame) => connection.send(queuedFrame));
@@ -666,6 +661,8 @@ class SocketIOEngine {
       onClose: () => {
         if (session.transport === connection) {
           this.closeSession(session);
+        } else {
+          pollingTransport.cancelUpgrade();
         }
       },
     };

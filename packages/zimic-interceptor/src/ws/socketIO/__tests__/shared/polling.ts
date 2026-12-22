@@ -309,7 +309,49 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
         );
       });
 
-      it('should complete pending polls of clients finishing their upgrade', async () => {
+      it('should complete every poll of clients upgrading to WebSocket', async () => {
+        const pollingURL = `${baseURL.replace(/^ws/, 'http')}/?EIO=4&transport=polling`;
+
+        await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async () => {
+          const openPacket = await (await fetch(pollingURL)).text();
+          const { sid } = JSON.parse(openPacket.slice(1)) as { sid: string };
+          const sessionURL = `${pollingURL}&sid=${sid}`;
+
+          const upgradingSocket = new WebSocket(`${baseURL}/?EIO=4&transport=websocket&sid=${sid}`);
+
+          try {
+            const probeReplyPromise = new Promise<unknown>((resolve) => {
+              upgradingSocket.addEventListener('message', (event) => resolve(event.data), { once: true });
+            });
+
+            await new Promise<void>((resolve) => {
+              upgradingSocket.addEventListener('open', () => resolve(), { once: true });
+            });
+
+            // Either poll may reach the session first, and the other one overlaps it, which shows the first is pending.
+            const polls = [fetch(sessionURL), fetch(sessionURL)];
+            const overlappingPoll = await Promise.race(polls);
+            expect(overlappingPoll.status).toBe(400);
+
+            upgradingSocket.send('2probe');
+
+            const pendingPoll = (await Promise.all(polls)).find((poll) => poll !== overlappingPoll);
+            expect(pendingPoll?.status).toBe(200);
+            expect(await pendingPoll?.text()).toBe('6');
+
+            expect(await probeReplyPromise).toBe('3probe');
+
+            // The completed poll may reach the client before the probe reply, so it polls again before pausing.
+            const nextPoll = await fetch(sessionURL);
+            expect(nextPoll.status).toBe(200);
+            expect(await nextPoll.text()).toBe('6');
+          } finally {
+            upgradingSocket.close();
+          }
+        });
+      });
+
+      it('should keep polls pending again after a WebSocket upgrade closes', async () => {
         const pollingURL = `${baseURL.replace(/^ws/, 'http')}/?EIO=4&transport=polling`;
 
         await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async () => {
@@ -330,24 +372,15 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
 
             upgradingSocket.send('2probe');
             expect(await probeReplyPromise).toBe('3probe');
-
-            // No poll was pending during the probe, so its noop was queued.
-            const probePoll = await fetch(sessionURL);
-            expect(await probePoll.text()).toBe('6');
-
-            // Either poll may reach the session first, and the other one overlaps it, which shows the first is pending.
-            const polls = [fetch(sessionURL), fetch(sessionURL)];
-            const overlappingPoll = await Promise.race(polls);
-            expect(overlappingPoll.status).toBe(400);
-
-            upgradingSocket.send('5');
-
-            const pendingPoll = (await Promise.all(polls)).find((poll) => poll !== overlappingPoll);
-            expect(pendingPoll?.status).toBe(200);
-            expect(await pendingPoll?.text()).toBe('6');
           } finally {
             upgradingSocket.close();
           }
+
+          // Only a poll overlapping a pending one fails. The interceptor may notice the close after the first polls.
+          await waitFor(async () => {
+            const poll = await Promise.race([fetch(sessionURL), fetch(sessionURL)]);
+            expect(poll.status).toBe(400);
+          });
         });
       });
 
