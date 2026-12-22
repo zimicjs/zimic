@@ -213,36 +213,36 @@ class LocalWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
     // MSW does not wait for connection listeners, but it awaits `run` before opening a mocked socket, so a connection
     // decided here does not open before its decision.
     mswHandler.run = async (connection) => {
-      const matchedConnection = { ...connection, params: {} };
-
-      const routing = this.routeLocalConnectionToHolders(
+      const isIntercepted = await this.interceptConnection(
         connection.client,
-        this.findConnectionHolders(connection.client.url),
+        normalizeRequestedProtocols(connection.info.protocols),
       );
 
-      if (routing.claim) {
-        return matchedConnection;
-      }
-
       // MSW passes through connections that no handler matches.
-      if (routing.holders.length === 0) {
-        return null;
-      }
-
-      const pendingConnection: PendingLocalWebSocketConnection = {
-        connection: connection.client,
-        protocols: normalizeRequestedProtocols(connection.info.protocols),
-        holders: routing.holders,
-      };
-
-      this.pendingConnections.add(pendingConnection);
-
-      await this.decideConnection(pendingConnection);
-
-      return matchedConnection;
+      return isIntercepted ? { ...connection, params: {} } : null;
     };
 
     return mswHandler;
+  }
+
+  // Resolves once the connection is decided, to whether an interceptor took it.
+  private async interceptConnection(connection: LocalWebSocketClientConnection, protocols: string[]) {
+    const routing = this.routeLocalConnectionToHolders(connection, this.findConnectionHolders(connection.url));
+
+    if (routing.claim) {
+      return true;
+    }
+
+    if (routing.holders.length === 0) {
+      return false;
+    }
+
+    const pendingConnection: PendingLocalWebSocketConnection = { connection, protocols, holders: routing.holders };
+    this.pendingConnections.add(pendingConnection);
+
+    await this.decideConnection(pendingConnection);
+
+    return true;
   }
 
   // Clients such as the `ws` package open connections with HTTP upgrade requests instead of the global `WebSocket`.
