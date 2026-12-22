@@ -961,8 +961,13 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
       });
     });
 
-    it('should stop the polling interceptor while timers are faked', async () => {
+    it('should stop the polling interceptor while timers are faked even if a connected client never polls again', async () => {
       await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
+        const session = await openPollingSession(baseURL);
+
+        await fetch(session.url, { method: 'POST', body: NAMESPACE_CONNECT_PACKET });
+        await waitFor(() => expect(interceptor.clients).toHaveLength(1));
+
         vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 
         try {
