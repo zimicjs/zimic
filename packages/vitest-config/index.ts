@@ -11,16 +11,18 @@ export const countTestFilesInCoverage: Plugin = {
 
     // Vitest always excludes the test files of each project from the coverage and has no option to count them.
     const testPatterns = [...vitest.config.include, ...project.config.include];
-    const countedExclude = coverage.exclude.filter((pattern) => !testPatterns.includes(pattern));
+    const excludeWithoutTestFiles = coverage.exclude.filter((pattern) => !testPatterns.includes(pattern));
 
-    if (countedExclude.length === coverage.exclude.length) {
+    // All projects share the same exclusion list, so an earlier project may have already removed the same patterns.
+    const isExclusionAlreadyProcessed = coverage.exclude.includes(TYPE_TEST_PATTERN);
+
+    if (!isExclusionAlreadyProcessed && excludeWithoutTestFiles.length === coverage.exclude.length) {
       throw new Error(
         `Could not count the test files of project '${project.name}' in the coverage: ` +
           'Vitest did not add their patterns to `coverage.exclude`.',
       );
     }
 
-    // Changed in place because the coverage provider may already hold this array.
-    coverage.exclude.splice(0, coverage.exclude.length, ...countedExclude, TYPE_TEST_PATTERN);
+    coverage.exclude = [...excludeWithoutTestFiles, TYPE_TEST_PATTERN];
   },
 };
