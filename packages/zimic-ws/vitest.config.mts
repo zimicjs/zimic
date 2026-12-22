@@ -21,6 +21,8 @@ export default defineConfig({
           environment: 'node',
           include: ['./{src,tests}/**/*.test.ts', './{src,tests}/**/*.node.test.ts'],
           exclude: ['**/*.browser.test.ts'],
+          // MSW reads `localStorage` when it loads, and Node.js warns about it unless web storage is off.
+          execArgv: ['--no-experimental-webstorage'],
         },
       },
       {
@@ -67,9 +69,9 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
-      '@tests': path.resolve(__dirname, './tests'),
-      '@@': path.resolve(__dirname, '.'),
+      '@': path.resolve(import.meta.dirname, './src'),
+      '@tests': path.resolve(import.meta.dirname, './tests'),
+      '@@': path.resolve(import.meta.dirname, '.'),
     },
   },
   optimizeDeps: {

@@ -33,8 +33,6 @@ async function loadInterceptorMockData() {
   await githubInterceptor.start();
   await githubMockData.apply();
 
-  console.log('Interceptor mock data loaded.');
-
   await runOnReadyCommand();
 
   await githubInterceptor.stop();

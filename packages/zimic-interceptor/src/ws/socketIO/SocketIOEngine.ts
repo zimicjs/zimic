@@ -161,6 +161,41 @@ function reportUnsupportedEngineIOVersion(version: string | null) {
   return message;
 }
 
+// Read when this module loads, so fake timers installed by tests afterward do not keep interceptors from stopping.
+// Timers are objects in Node.js and numbers in browsers.
+const nativeSetTimeout: (callback: () => void, duration: number) => NodeJS.Timeout | number = globalThis.setTimeout;
+
+function waitForNativeTimeout(duration: number, options: { keepsProcessAlive?: boolean } = {}) {
+  const { keepsProcessAlive = true } = options;
+
+  return new Promise<void>((resolve) => {
+    const timer = nativeSetTimeout(resolve, duration);
+
+    if (!keepsProcessAlive && typeof timer === 'object') {
+      timer.unref();
+    }
+  });
+}
+
+function waitForNextTask() {
+  return waitForNativeTimeout(0);
+}
+
+// Connected clients poll again right after each response, so one that does not poll during these waits is considered
+// gone. A blocked event loop also delays clients that share it, so the time is split for one block to end only one wait.
+const UNDELIVERED_PACKETS_EXPIRATION_WAITS = 10;
+const UNDELIVERED_PACKETS_EXPIRATION_WAIT_DURATION = 50;
+const UNDELIVERED_PACKETS_CHECK_INTERVAL = 10;
+
+// Closing a session completes its pending poll, but the polling interceptor drops responses still being created when it
+// stops, which would reject the poll instead of sending the close packet. If it saves requests, it also reads a clone of
+// each response, which takes several tasks in browsers. An equal read started later completes after it.
+async function waitForPollResponses() {
+  await waitForNextTask();
+  await new Response(CLOSE_PACKET).clone().text();
+  await waitForNextTask();
+}
+
 const engines = new Map<string, SocketIOEngine>();
 
 function getSocketIOEngineKey(interceptor: SocketIOEngineInterceptor) {
@@ -170,6 +205,8 @@ function getSocketIOEngineKey(interceptor: SocketIOEngineInterceptor) {
 class SocketIOEngine {
   private protocols = new Map<string, AnySocketIOProtocol>();
   private sessions = new Map<string, SocketIOEngineSession>();
+  // Transports of sessions closed with packets that their clients have not received, by session ID.
+  private undeliveredTransports = new Map<string, SocketIOPollingTransport>();
   private encoder: InstanceType<SocketIOParser['Encoder']>;
   private pollingStart: Promise<void>;
 
@@ -195,6 +232,13 @@ class SocketIOEngine {
 
     if (isHandshake) {
       return this.openPollingSession(request);
+    }
+
+    const undeliveredTransport = this.undeliveredTransports.get(sessionId);
+
+    if (undeliveredTransport) {
+      this.undeliveredTransports.delete(sessionId);
+      return { status: 200, body: await undeliveredTransport.poll() } as const;
     }
 
     const session = this.sessions.get(sessionId);
@@ -247,13 +291,29 @@ class SocketIOEngine {
     }
 
     const session = this.sessions.get(sessionId);
+    const hasUndeliveredPackets = this.undeliveredTransports.has(sessionId);
 
-    if (!session) {
+    if (!session && !hasUndeliveredPackets) {
       return { status: 400, body: ENGINE_IO_ERRORS.UNKNOWN_SESSION_ID } as const;
     }
 
     const packets = typeof request.body === 'string' ? decodePayload(request.body, 'arraybuffer') : [];
 
+    if (session) {
+      this.receivePackets(session, packets);
+    }
+
+    // A client that closes its session does not poll again.
+    if (packets.some((packet) => packet.type === 'close')) {
+      this.undeliveredTransports.delete(sessionId);
+    }
+
+    // Clients waiting for undelivered packets also get a success response, because an error would close them before the
+    // poll that receives the packets.
+    return { status: 200, body: 'ok' } as const;
+  }
+
+  private receivePackets(session: SocketIOEngineSession, packets: EngineIOPacket[]) {
     for (const packet of packets) {
       if (packet.type === 'close') {
         this.closeSession(session);
@@ -265,8 +325,6 @@ class SocketIOEngine {
         break;
       }
     }
-
-    return { status: 200, body: 'ok' } as const;
   }
 
   // As a Socket.IO server, the engine closes sessions that send packets it cannot decode.
@@ -382,6 +440,12 @@ class SocketIOEngine {
     }
 
     clearInterval(session.pingTimer);
+
+    if (session.transport instanceof SocketIOPollingTransport && session.transport.hasQueuedFrames) {
+      this.undeliveredTransports.set(session.id, session.transport);
+      void this.expireUndeliveredPackets(session.id);
+    }
+
     session.transport.close();
     session.upgradingConnection?.close();
 
@@ -440,9 +504,29 @@ class SocketIOEngine {
   private async stopPollingAndRemove() {
     try {
       await Promise.allSettled([this.pollingStart]);
-      await this.options.polling?.stop();
+
+      if (this.options.polling) {
+        await this.waitForUndeliveredPackets();
+        await waitForPollResponses();
+        await this.options.polling.stop();
+      }
     } finally {
       engines.delete(getSocketIOEngineKey(this.interceptor));
+    }
+  }
+
+  private async expireUndeliveredPackets(sessionId: string) {
+    for (let waitIndex = 0; waitIndex < UNDELIVERED_PACKETS_EXPIRATION_WAITS; waitIndex++) {
+      await waitForNativeTimeout(UNDELIVERED_PACKETS_EXPIRATION_WAIT_DURATION, { keepsProcessAlive: false });
+    }
+
+    this.undeliveredTransports.delete(sessionId);
+  }
+
+  // Ends even if a client is gone, because undelivered packets expire.
+  private async waitForUndeliveredPackets() {
+    while (this.undeliveredTransports.size > 0) {
+      await waitForNativeTimeout(UNDELIVERED_PACKETS_CHECK_INTERVAL);
     }
   }
 
@@ -636,7 +720,13 @@ class SocketIOEngine {
         const isSessionClosed = !this.sessions.has(session.id);
 
         // A client that paused polling to upgrade receives no close packet, so the upgrading connection closes instead.
+        // Once the client switches to it, the connection also delivers the packets queued for polls.
         if (isSessionClosed) {
+          if (frame === UPGRADE_PACKET) {
+            this.undeliveredTransports.delete(session.id);
+            pollingTransport.drainFrames().forEach((queuedFrame) => connection.send(queuedFrame));
+          }
+
           connection.close();
           return;
         }
@@ -646,13 +736,8 @@ class SocketIOEngine {
           // session closed from now on closes the connection on the upgrade packet, once the client switched to it.
           session.upgradingConnection = undefined;
           connection.send(UPGRADE_PROBE_REPLY_PACKET);
-          // Completes the pending poll so the client can pause polling and finish the upgrade.
-          pollingTransport.send(NOOP_PACKET);
+          pollingTransport.startUpgrade();
         } else if (frame === UPGRADE_PACKET) {
-          if (pollingTransport.hasPendingPoll) {
-            pollingTransport.send(NOOP_PACKET);
-          }
-
           session.transport = connection;
           session.upgradingConnection = undefined;
           pollingTransport.drainFrames().forEach((queuedFrame) => connection.send(queuedFrame));
@@ -665,6 +750,8 @@ class SocketIOEngine {
       onClose: () => {
         if (session.transport === connection) {
           this.closeSession(session);
+        } else {
+          pollingTransport.cancelUpgrade();
         }
       },
     };

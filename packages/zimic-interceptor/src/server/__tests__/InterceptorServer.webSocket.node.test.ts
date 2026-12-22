@@ -221,14 +221,21 @@ describe('Interceptor server > WebSocket', () => {
             expect(interceptor.clients).toHaveLength(1);
           });
 
-          const closeEventPromise = waitForWebSocketClientClose(client);
+          // The interceptor warns that the server closed its connection.
+          await usingIgnoredConsole(['warn'], async (console) => {
+            const closeEventPromise = waitForWebSocketClientClose(client);
 
-          await server!.stop();
+            await server!.stop();
 
-          const closeEvent = await closeEventPromise;
-          expect(closeEvent.wasClean).toBe(true);
-          expect(server!.isRunning).toBe(false);
-          expect(client.readyState).toBe(WebSocketClient.CLOSED);
+            const closeEvent = await closeEventPromise;
+            expect(closeEvent.wasClean).toBe(true);
+            expect(server!.isRunning).toBe(false);
+            expect(client.readyState).toBe(WebSocketClient.CLOSED);
+
+            await waitFor(() => {
+              expect(console.warn).toHaveBeenCalledTimes(1);
+            });
+          });
         } finally {
           await client.close();
         }

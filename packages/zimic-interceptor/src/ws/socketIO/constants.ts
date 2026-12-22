@@ -2,7 +2,7 @@
 export const SOCKET_IO_REJECTION_CLOSE_CODE = 4000;
 
 export const UNSUPPORTED_LOCAL_TRANSPORT_CLOSE_REASON =
-  'Local Socket.IO interceptors support polling. Use a remote interceptor for WebSocket transports';
+  'Local interceptors with the Socket.IO protocol support polling only. Use a remote interceptor for WebSocket transports';
 
 export const POLLING_PACKET_SEPARATOR = '\x1e';
 

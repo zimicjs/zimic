@@ -66,8 +66,8 @@ export async function waitForSocketConnection(socket: Socket) {
   });
 }
 
-export async function waitForSocketDisconnection(socket: Socket) {
-  await new Promise<void>((resolve) => {
-    socket.once('disconnect', () => resolve());
+export function waitForSocketDisconnection(socket: Socket) {
+  return new Promise<Socket.DisconnectReason>((resolve) => {
+    socket.once('disconnect', resolve);
   });
 }

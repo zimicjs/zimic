@@ -81,9 +81,9 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
-      '@tests': path.resolve(__dirname, './tests'),
-      '@@': path.resolve(__dirname, '.'),
+      '@': path.resolve(import.meta.dirname, './src'),
+      '@tests': path.resolve(import.meta.dirname, './tests'),
+      '@@': path.resolve(import.meta.dirname, '.'),
     },
   },
   plugins: [countTestFilesInCoverage],
