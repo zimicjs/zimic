@@ -40,10 +40,7 @@ describe.each(testMatrix)('HttpInterceptor (node, $type) > Aborted requests', ({
   if (type === 'remote') {
     // Browsers do not stream request bodies over HTTP/1.1, so this test runs only on the server side.
     it('should not intercept requests aborted while their body is being sent', async () => {
-      const onUnhandledRequest = vi.fn<UnhandledRequestStrategy.RemoteDeclarationFactory>(() => ({
-        action: 'reject',
-        log: true,
-      }));
+      const onUnhandledRequest = vi.fn<UnhandledRequestStrategy.RemoteDeclarationFactory>();
 
       await usingIgnoredConsole(['warn', 'error'], async (console) => {
         await usingHttpInterceptor<{
