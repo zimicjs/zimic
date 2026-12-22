@@ -317,6 +317,29 @@ export function declareNamespacesSocketIOProtocolTests(options: SharedSocketIOPr
       );
     });
 
+    it('should connect a namespace cleared after the connection opened when a socket joins it again', async () => {
+      await usingNamespaceInterceptors({}, async (_rootInterceptor, adminInterceptor) => {
+        // A manager without sockets opens its Engine.IO connection without joining any namespace.
+        await usingSocketManager(baseURL, { transports }, async (manager) => {
+          await waitForSocketManagerOpen(manager);
+
+          await adminInterceptor.clear();
+
+          // The root namespace keeps the connection open after the admin one disconnects.
+          const rootSocket = manager.socket('/');
+          await waitForSocketConnection(rootSocket);
+
+          const adminSocket = manager.socket('/admin');
+          await waitForSocketDisconnection(adminSocket);
+
+          adminSocket.connect();
+          await waitForSocketConnection(adminSocket);
+
+          expect(adminInterceptor.clients).toHaveLength(1);
+        });
+      });
+    });
+
     it('should connect namespaces joined right after a namespace cleared after the connection opened', async () => {
       await usingNamespaceInterceptors({}, async (rootInterceptor, adminInterceptor) => {
         // A manager without sockets opens its Engine.IO connection without joining any namespace.

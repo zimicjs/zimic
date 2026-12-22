@@ -103,6 +103,51 @@ describe.each(testMatrix)('HttpInterceptor (node, $type) > Aborted requests', ({
       });
     });
 
+    it('should intercept requests being matched when another request is aborted', async () => {
+      const restrictionsStartedPromise = createPromiseWithResolvers<void>();
+      const restrictionsReleasedPromise = createPromiseWithResolvers<void>();
+
+      const restriction = vi.fn(async () => {
+        if (restriction.mock.calls.length === 2) {
+          restrictionsStartedPromise.resolve();
+        }
+        await restrictionsReleasedPromise;
+        return true;
+      });
+
+      function isAbortMessage(message: InterceptorServerEventMessage) {
+        return message.channel === 'interceptors/http/requests/abort';
+      }
+
+      await usingHeldInterceptorWorkerMessages(isAbortMessage, async (messages) => {
+        await usingHttpInterceptor<{
+          '/users': { GET: { response: { 204: {} } } };
+        }>({ type, baseURL }, async (interceptor) => {
+          const handler = await interceptor.get('/users').with(restriction).respond({ status: 204 });
+
+          const abortController = new AbortController();
+          const abortedResponsePromise = fetch(joinURL(baseURL, '/users'), {
+            method: 'GET',
+            signal: abortController.signal,
+          });
+          const responsePromise = fetch(joinURL(baseURL, '/users'), { method: 'GET' });
+          await restrictionsStartedPromise;
+
+          abortController.abort();
+          await expect(abortedResponsePromise).rejects.toThrow();
+
+          await messages.held;
+          messages.release();
+          restrictionsReleasedPromise.resolve();
+
+          const response = await responsePromise;
+          expect(response.status).toBe(204);
+
+          expect(handler.requests).toHaveLength(1);
+        });
+      });
+    });
+
     it('should not log requests aborted while their unhandled request strategy is being decided', async () => {
       const decisionStartedPromise = createPromiseWithResolvers<void>();
       const decisionReleasedPromise = createPromiseWithResolvers<void>();
