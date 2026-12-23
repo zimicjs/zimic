@@ -1,4 +1,4 @@
-import { assertTypeOf } from '@zimic/utils/validation';
+import { assertEnum, assertTypeOf } from '@zimic/utils/validation';
 import { WebSocketSchema } from '@zimic/ws';
 
 import UnknownWebSocketInterceptorTypeError from './errors/UnknownWebSocketInterceptorTypeError';
@@ -8,6 +8,7 @@ import {
   WebSocketInterceptorOptions,
   LocalWebSocketInterceptorOptions,
   RemoteWebSocketInterceptorOptions,
+  UnhandledConnectionStrategy,
 } from './types/options';
 import {
   LocalWebSocketInterceptor as PublicLocalWebSocketInterceptor,
@@ -62,6 +63,17 @@ export function createWebSocketInterceptor<Schema extends WebSocketSchema>(
   assertTypeOf('options.connectionSaving', options.connectionSaving, 'object', { optional: true });
   assertTypeOf('options.connectionSaving.enabled', options.connectionSaving?.enabled, 'boolean', { optional: true });
   assertTypeOf('options.connectionSaving.safeLimit', options.connectionSaving?.safeLimit, 'number', { optional: true });
+
+  assertTypeOf('options.onUnhandledConnection', options.onUnhandledConnection, ['object', 'function'], {
+    optional: true,
+  });
+
+  if (typeof options.onUnhandledConnection === 'object') {
+    const validActions: UnhandledConnectionStrategy.Action[] = ['accept', 'reject'];
+
+    assertEnum('options.onUnhandledConnection.action', options.onUnhandledConnection.action, validActions);
+    assertTypeOf('options.onUnhandledConnection.log', options.onUnhandledConnection.log, 'boolean', { optional: true });
+  }
 
   assertTypeOf('options.onUnhandledMessage', options.onUnhandledMessage, ['object', 'function'], { optional: true });
 

@@ -6,6 +6,7 @@ import { WebSocketMessageData, WebSocketMessageSchema, WebSocketSchema } from '@
 import type { ClearCheck } from '@/interceptor/RemoteClearTracker';
 import { removeArrayElement } from '@/utils/arrays';
 import { isClientSide } from '@/utils/environment';
+import { logUnhandledConnection } from '@/utils/logging';
 import { createPathMatchingURL, parsePathParams } from '@/utils/urls';
 
 import type { WebSocketConnectionHandlerRejectDeclaration } from '../connectionHandler/types/public';
@@ -98,8 +99,6 @@ interface AcceptedWebSocketConnectionHandling {
 export type WebSocketConnectionHandling =
   AcceptedWebSocketConnectionHandling | WebSocketConnectionHandlerRejectDeclaration;
 
-const UNHANDLED_CONNECTION_HANDLING: WebSocketConnectionHandling = Object.freeze({ action: 'accept' });
-
 export type WebSocketClearTarget =
   | AnyWebSocketInterceptorImplementation
   | AnyWebSocketMessageHandlerImplementation
@@ -108,6 +107,10 @@ export type WebSocketClearTarget =
 // Handlers cleared after a message or connection was sent are skipped as if they were not declared.
 interface WebSocketHandlerMatchingOptions {
   wasCleared?: ClearCheck<WebSocketClearTarget>;
+}
+
+interface WebSocketConnectionHandlingOptions extends WebSocketHandlerMatchingOptions {
+  wasClosedWhileDeciding?: () => boolean;
 }
 
 type UnparsedWebSocketConnectionHandshake = Omit<WebSocketConnectionHandshake, 'searchParams'> & { url: string };
@@ -236,14 +239,31 @@ abstract class WebSocketInterceptorWorker {
       interceptor === undefined ? [] : this.connectionHandlers.filter((handler) => handler.interceptor !== interceptor);
   }
 
-  // As with messages, the handlers of all interceptors that would hold the connection are tried together, from the last
-  // created to the first, and the first match decides the handshake. The connection is accepted if no handler handles
-  // it. Interceptors that let the connection go while it is decided no longer hold it, as reported by `isHolding`.
-  protected async handleConnectionWithHandlers(
+  // Interceptors that let the connection go while it is decided no longer hold it, as reported by `isHolding`.
+  protected async handleConnection(
     connection: UnparsedWebSocketConnectionHandshake,
     isHolding: (interceptor: AnyWebSocketInterceptorImplementation) => boolean,
-    options: WebSocketHandlerMatchingOptions = {},
+    options: WebSocketConnectionHandlingOptions,
   ): Promise<WebSocketConnectionHandling> {
+    const handling = await this.handleConnectionWithHandlers(connection, isHolding, options);
+
+    if (handling) {
+      return handling;
+    }
+
+    // As with aborted HTTP requests, no strategy applies to a connection closed by its client, which gets no answer.
+    return this.handleUnhandledConnection(connection, (interceptor) => {
+      return isHolding(interceptor) && !options.wasClosedWhileDeciding?.();
+    });
+  }
+
+  // As with messages, the handlers of all interceptors that would hold the connection are tried together, from the last
+  // created to the first, and the first match decides the handshake. Resolves to null if the connection is unhandled.
+  private async handleConnectionWithHandlers(
+    connection: UnparsedWebSocketConnectionHandshake,
+    isHolding: (interceptor: AnyWebSocketInterceptorImplementation) => boolean,
+    options: WebSocketHandlerMatchingOptions,
+  ): Promise<WebSocketConnectionHandling | null> {
     const connectionURL = createPathMatchingURL(connection.url);
 
     const failedConnectionMatches: FailedWebSocketConnectionMatch[] = [];
@@ -268,7 +288,7 @@ abstract class WebSocketInterceptorWorker {
         // As with an HTTP handler cleared while matching a request, older handlers are not tried, whatever the match
         // result.
         if (!isHolding(holder)) {
-          return UNHANDLED_CONNECTION_HANDLING;
+          return null;
         }
 
         if (!connectionMatch.success) {
@@ -286,7 +306,7 @@ abstract class WebSocketInterceptorWorker {
         const decision = await holder.handleMatchedConnection(handler.implementation, request);
 
         if (decision === null) {
-          return UNHANDLED_CONNECTION_HANDLING;
+          return null;
         }
 
         if (decision.action === 'reject') {
@@ -299,13 +319,44 @@ abstract class WebSocketInterceptorWorker {
 
         // A handler that threw may have already counted the connection, such as toward its `times` limit, so older
         // handlers are not tried.
-        return UNHANDLED_CONNECTION_HANDLING;
+        return null;
       }
     }
 
     this.markConnectionAsUnhandled(failedConnectionMatches, isHolding);
 
-    return UNHANDLED_CONNECTION_HANDLING;
+    return null;
+  }
+
+  // As with messages, the newest interceptor still holding the connection decides its strategy. One that lets the
+  // connection go while computing its strategy leaves the decision to the next newest. If none is left, the connection
+  // is closed whatever the action.
+  private async handleUnhandledConnection(
+    connection: UnparsedWebSocketConnectionHandshake,
+    isHolding: (interceptor: AnyWebSocketInterceptorImplementation) => boolean,
+  ): Promise<WebSocketConnectionHandling> {
+    let newestHolder = this.runningInterceptors.findLast(isHolding);
+
+    while (newestHolder) {
+      const strategy = await newestHolder.getUnhandledConnectionStrategy({
+        url: connection.url,
+        protocols: connection.protocols,
+        auth: connection.auth,
+        searchParams: new HttpSearchParams(new URL(connection.url).searchParams),
+      });
+
+      if (isHolding(newestHolder)) {
+        if (strategy.log) {
+          await logUnhandledConnection(connection, strategy.action);
+        }
+
+        return { action: strategy.action };
+      }
+
+      newestHolder = this.runningInterceptors.findLast(isHolding);
+    }
+
+    return { action: 'accept' };
   }
 
   private matchesHandlerPath(connectionURL: string, handler: WebSocketMessageHandler | WebSocketConnectionHandler) {
@@ -456,7 +507,7 @@ abstract class WebSocketInterceptorWorker {
 
     options.signal.addEventListener('abort', () => this.removeProtocolClient(protocolClient), { once: true });
 
-    const handling = await this.handleConnectionWithHandlers(
+    const handling = await this.handleConnection(
       { url: options.url, protocols: [], auth: options.auth },
       (interceptor) => protocolClient.holders.some((holder) => holder.interceptor === interceptor),
       { wasCleared },

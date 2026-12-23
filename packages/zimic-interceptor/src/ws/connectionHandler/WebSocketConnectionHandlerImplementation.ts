@@ -57,7 +57,7 @@ class WebSocketConnectionHandlerImplementation<Schema extends WebSocketSchema, P
   #clearGeneration = {};
 
   // New and cleared handlers match no connections, so they do not shadow older handlers. Unlike HTTP handlers, which
-  // need a response, any declaration enables matching, because unhandled connections are accepted.
+  // need a response, any declaration enables matching, because a handler without a response accepts the connection.
   private hasDeclarations = false;
 
   constructor(

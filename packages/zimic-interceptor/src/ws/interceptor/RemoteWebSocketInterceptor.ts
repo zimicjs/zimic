@@ -7,7 +7,11 @@ import {
   WebSocketInterceptorClient as PublicWebSocketInterceptorClient,
   WebSocketInterceptorServer as PublicWebSocketInterceptorServer,
 } from './types/messages';
-import { RemoteWebSocketInterceptorOptions, UnhandledMessageStrategy } from './types/options';
+import {
+  RemoteWebSocketInterceptorOptions,
+  UnhandledConnectionStrategy,
+  UnhandledMessageStrategy,
+} from './types/options';
 import {
   RemoteWebSocketInterceptor as PublicRemoteWebSocketInterceptor,
   WebSocketInterceptorConnectionSaving,
@@ -30,6 +34,7 @@ class RemoteWebSocketInterceptor<Schema extends WebSocketSchema> implements Publ
       baseURL,
       messageSaving: options.messageSaving,
       connectionSaving: options.connectionSaving,
+      onUnhandledConnection: options.onUnhandledConnection,
       onUnhandledMessage: options.onUnhandledMessage,
       protocol: options.protocol,
       MessageHandler: RemoteWebSocketMessageHandler,
@@ -112,6 +117,14 @@ class RemoteWebSocketInterceptor<Schema extends WebSocketSchema> implements Publ
 
   set connectionSaving(connectionSaving: WebSocketInterceptorConnectionSaving) {
     this.implementation.connectionSaving = connectionSaving;
+  }
+
+  get onUnhandledConnection() {
+    return this.implementation.onUnhandledConnection;
+  }
+
+  set onUnhandledConnection(onUnhandledConnection: UnhandledConnectionStrategy | undefined) {
+    this.implementation.onUnhandledConnection = onUnhandledConnection;
   }
 
   get onUnhandledMessage() {

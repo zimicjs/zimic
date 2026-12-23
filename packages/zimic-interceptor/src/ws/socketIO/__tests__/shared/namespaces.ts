@@ -269,6 +269,55 @@ export function declareNamespacesSocketIOProtocolTests(options: SharedSocketIOPr
       { lifecycleAction: 'cleared', letGo: (interceptor: SocketIOTestInterceptor) => interceptor.clear() },
       { lifecycleAction: 'stopped', letGo: (interceptor: SocketIOTestInterceptor) => interceptor.stop() },
     ])(
+      'should disconnect only the namespace whose interceptor is $lifecycleAction while computing its unhandled connection strategy',
+      async ({ letGo }) => {
+        const strategyStartedPromise = createPromiseWithResolvers<void>();
+        const strategyReleasedPromise = createPromiseWithResolvers<void>();
+
+        await usingNamespaceInterceptors({}, async (rootInterceptor, adminInterceptor) => {
+          adminInterceptor.onUnhandledConnection = async () => {
+            strategyStartedPromise.resolve();
+            await strategyReleasedPromise;
+            return { action: 'reject', log: false };
+          };
+
+          await usingSocketManager(baseURL, { transports }, async (manager) => {
+            const rootSocket = manager.socket('/');
+            await waitForSocketConnection(rootSocket);
+
+            const receivedPackets: { nsp: string; type: PacketType }[] = [];
+            manager.on('packet', (packet) => {
+              receivedPackets.push({ nsp: packet.nsp, type: packet.type });
+            });
+
+            manager.socket('/admin');
+            await strategyStartedPromise;
+
+            await letGo(adminInterceptor);
+            strategyReleasedPromise.resolve();
+
+            const markerPromise = new Promise<void>((resolve) => {
+              rootSocket.once('marker', () => resolve());
+            });
+            rootInterceptor.server.send({ type: 'marker', data: 'root' });
+
+            await markerPromise;
+
+            // Packets arrive in order, so receiving the marker proves the admin namespace received nothing else before
+            // it.
+            expect(receivedPackets.filter((packet) => packet.nsp === '/admin')).toEqual([
+              { nsp: '/admin', type: PacketType.DISCONNECT },
+            ]);
+            expect(rootSocket.connected).toBe(true);
+          });
+        });
+      },
+    );
+
+    it.each([
+      { lifecycleAction: 'cleared', letGo: (interceptor: SocketIOTestInterceptor) => interceptor.clear() },
+      { lifecycleAction: 'stopped', letGo: (interceptor: SocketIOTestInterceptor) => interceptor.stop() },
+    ])(
       'should keep namespaces joined after the connection opened when the interceptor that held it is $lifecycleAction',
       async ({ letGo }) => {
         await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (rootInterceptor) => {

@@ -296,6 +296,9 @@ export function declareUnhandledMessageFactoriesWebSocketInterceptorTests(
     );
   });
 
+  // No WebSocket message counterpart for "should call an unhandled connection factory with the connection request": a
+  // message strategy receives the message itself, while a handshake is described by an object with its own shape.
+
   it('should call the unhandled message factory of the last started interceptor if an older one declares the newest handler', async () => {
     const olderOnUnhandledMessage = vi.fn<UnhandledMessageStrategy.DeclarationFactory>();
     const onUnhandledMessage = vi.fn<UnhandledMessageStrategy.DeclarationFactory>(() => ({ log: false }));
@@ -338,6 +341,40 @@ export function declareUnhandledMessageFactoriesWebSocketInterceptorTests(
 
             expect(onUnhandledMessage).toHaveBeenCalledTimes(1);
             expect(olderOnUnhandledMessage).not.toHaveBeenCalled();
+          },
+        );
+      },
+    );
+  });
+
+  it('should apply the default unhandled message strategy if the last started interceptor declares none', async () => {
+    const olderOnUnhandledMessage = vi.fn<UnhandledMessageStrategy.DeclarationFactory>();
+
+    await usingWebSocketInterceptor<MessageSchema>(
+      { ...interceptorOptions, onUnhandledMessage: olderOnUnhandledMessage },
+      async () => {
+        await usingWebSocketInterceptor<MessageSchema>(
+          { ...interceptorOptions, onUnhandledMessage: undefined },
+          async () => {
+            await usingWebSocketClient<MessageSchema>(baseURL, async (client) => {
+              await usingIgnoredConsole(['warn', 'error'], async (console) => {
+                const message: Message = { type: 'client', index: 1 };
+                client.send(JSON.stringify(message));
+
+                await waitFor(() => {
+                  expect(console.warn).toHaveBeenCalledTimes(1);
+                });
+
+                expect(olderOnUnhandledMessage).not.toHaveBeenCalled();
+                expect(console.error).toHaveBeenCalledTimes(0);
+
+                await verifyUnhandledMessageWarning(console.warn.mock.calls[0], {
+                  data: message,
+                  url: client.url,
+                  platform,
+                });
+              });
+            });
           },
         );
       },

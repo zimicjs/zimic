@@ -341,16 +341,20 @@ class LocalWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
   private async decideConnection(pendingConnection: PendingLocalWebSocketConnection) {
     const { connection, protocols } = pendingConnection;
 
-    const handling = await this.handleConnectionWithHandlers({ url: connection.url.href, protocols }, (interceptor) =>
-      pendingConnection.holders.some((holder) => holder.interceptor === interceptor),
+    // The client closed while the connection was decided, or its last holder let it go.
+    function wasClosedWhileDeciding() {
+      return connection.socket.readyState !== connection.socket.CONNECTING;
+    }
+
+    const handling = await this.handleConnection(
+      { url: connection.url.href, protocols },
+      (interceptor) => pendingConnection.holders.some((holder) => holder.interceptor === interceptor),
+      { wasClosedWhileDeciding },
     );
 
     this.pendingConnections.delete(pendingConnection);
 
-    // The client closed while the connection was decided, or its last holder let it go.
-    const wasClosedWhileDeciding = connection.socket.readyState !== connection.socket.CONNECTING;
-
-    if (wasClosedWhileDeciding) {
+    if (wasClosedWhileDeciding()) {
       return;
     }
 

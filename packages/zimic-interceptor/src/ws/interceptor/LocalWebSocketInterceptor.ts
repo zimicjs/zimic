@@ -6,7 +6,11 @@ import {
   WebSocketInterceptorClient as PublicWebSocketInterceptorClient,
   WebSocketInterceptorServer as PublicWebSocketInterceptorServer,
 } from './types/messages';
-import { LocalWebSocketInterceptorOptions, UnhandledMessageStrategy } from './types/options';
+import {
+  LocalWebSocketInterceptorOptions,
+  UnhandledConnectionStrategy,
+  UnhandledMessageStrategy,
+} from './types/options';
 import {
   LocalWebSocketInterceptor as PublicLocalWebSocketInterceptor,
   WebSocketInterceptorConnectionSaving,
@@ -29,6 +33,7 @@ class LocalWebSocketInterceptor<Schema extends WebSocketSchema> implements Publi
       baseURL,
       messageSaving: options.messageSaving,
       connectionSaving: options.connectionSaving,
+      onUnhandledConnection: options.onUnhandledConnection,
       onUnhandledMessage: options.onUnhandledMessage,
       protocol: options.protocol,
       MessageHandler: LocalWebSocketMessageHandler,
@@ -72,6 +77,14 @@ class LocalWebSocketInterceptor<Schema extends WebSocketSchema> implements Publi
 
   set connectionSaving(connectionSaving: WebSocketInterceptorConnectionSaving) {
     this.implementation.connectionSaving = connectionSaving;
+  }
+
+  get onUnhandledConnection() {
+    return this.implementation.onUnhandledConnection;
+  }
+
+  set onUnhandledConnection(onUnhandledConnection: UnhandledConnectionStrategy | undefined) {
+    this.implementation.onUnhandledConnection = onUnhandledConnection;
   }
 
   get onUnhandledMessage() {

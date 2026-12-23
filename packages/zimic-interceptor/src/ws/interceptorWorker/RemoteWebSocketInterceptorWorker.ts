@@ -274,20 +274,20 @@ class RemoteWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
 
     this.decidingClientIds.add(connection.clientId);
 
-    const handling = await this.handleConnectionWithHandlers(
+    const handling = await this.handleConnection(
       { url: connection.url, protocols: connection.protocols },
       (interceptor) => {
         return holderInterceptors.some((registeredInterceptor) => {
           return registeredInterceptor.interceptor === interceptor && isHolding(registeredInterceptor);
         });
       },
-      { wasCleared },
+      { wasCleared, wasClosedWhileDeciding: () => !this.decidingClientIds.has(connection.clientId) },
     );
 
     // The client closed while the connection was decided, or the server stopped waiting for the decision and closed it.
-    const wasClosedWhileDeciding = !this.decidingClientIds.delete(connection.clientId);
+    const wasStillDeciding = this.decidingClientIds.delete(connection.clientId);
 
-    if (handling.action === 'reject' || wasClosedWhileDeciding) {
+    if (handling.action === 'reject' || !wasStillDeciding) {
       return { action: 'reject' };
     }
 

@@ -20,8 +20,12 @@ import {
 import ConnectionSavingSafeLimitExceededError from './errors/ConnectionSavingSafeLimitExceededError';
 import NotRunningWebSocketInterceptorError from './errors/NotRunningWebSocketInterceptorError';
 import RunningWebSocketInterceptorError from './errors/RunningWebSocketInterceptorError';
-import type { WebSocketInterceptorConnectionRequest, WebSocketInterceptorMessageData } from './types/messages';
-import type { UnhandledMessageStrategy, WebSocketInterceptorType } from './types/options';
+import type {
+  UnhandledWebSocketInterceptorConnectionRequest,
+  WebSocketInterceptorConnectionRequest,
+  WebSocketInterceptorMessageData,
+} from './types/messages';
+import type { UnhandledConnectionStrategy, UnhandledMessageStrategy, WebSocketInterceptorType } from './types/options';
 import type { WebSocketInterceptorProtocolInterceptor, WebSocketInterceptorSchemaProtocol } from './types/protocol';
 import type { WebSocketInterceptorConnectionSaving, WebSocketInterceptorMessageSaving } from './types/public';
 import type { WebSocketInterceptorPathMessage } from './types/schema';
@@ -39,6 +43,13 @@ export const DEFAULT_CONNECTION_SAVING_SAFE_LIMIT = DEFAULT_MESSAGE_SAVING_SAFE_
 const DEFAULT_UNHANDLED_MESSAGE_STRATEGY = Object.freeze({
   log: true,
 }) satisfies UnhandledMessageStrategy.Declaration;
+
+// Unlike HTTP, connections are accepted without a log by default, because tests that only mock messages declare no
+// connection handlers.
+const DEFAULT_UNHANDLED_CONNECTION_STRATEGY = Object.freeze({
+  action: 'accept',
+  log: false,
+}) satisfies UnhandledConnectionStrategy.Declaration;
 
 export type WebSocketMessageHandlerConstructor =
   typeof LocalWebSocketMessageHandler | typeof RemoteWebSocketMessageHandler;
@@ -60,6 +71,7 @@ class WebSocketInterceptorImplementation<
   connectionSaving: WebSocketInterceptorConnectionSaving;
   private numberOfSavedConnections = 0;
 
+  onUnhandledConnection?: UnhandledConnectionStrategy;
   onUnhandledMessage?: UnhandledMessageStrategy;
 
   isRunning = false;
@@ -92,6 +104,7 @@ class WebSocketInterceptorImplementation<
     baseURL: URL;
     messageSaving?: Partial<WebSocketInterceptorMessageSaving>;
     connectionSaving?: Partial<WebSocketInterceptorConnectionSaving>;
+    onUnhandledConnection?: UnhandledConnectionStrategy;
     onUnhandledMessage?: UnhandledMessageStrategy;
     protocol: WebSocketInterceptorSchemaProtocol<Schema> | undefined;
     MessageHandler: MessageHandlerConstructor;
@@ -114,6 +127,7 @@ class WebSocketInterceptorImplementation<
       safeLimit: options.connectionSaving?.safeLimit ?? DEFAULT_CONNECTION_SAVING_SAFE_LIMIT,
     };
 
+    this.onUnhandledConnection = options.onUnhandledConnection;
     this.onUnhandledMessage = options.onUnhandledMessage;
 
     this.protocol = options.protocol;
@@ -409,6 +423,21 @@ class WebSocketInterceptorImplementation<
     }
 
     return action;
+  }
+
+  async getUnhandledConnectionStrategy(
+    request: UnhandledWebSocketInterceptorConnectionRequest,
+  ): Promise<Required<UnhandledConnectionStrategy.Declaration>> {
+    try {
+      const strategy = this.onUnhandledConnection ?? DEFAULT_UNHANDLED_CONNECTION_STRATEGY;
+      const { action, log } = typeof strategy === 'function' ? await strategy(request) : strategy;
+
+      // A refused handshake gives clients no reason, so rejections are logged unless disabled.
+      return { action, log: log ?? action === 'reject' };
+    } catch (error) {
+      console.error(error);
+      return DEFAULT_UNHANDLED_CONNECTION_STRATEGY;
+    }
   }
 
   incrementNumberOfSavedConnections(increment: number) {

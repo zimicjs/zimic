@@ -95,8 +95,7 @@ export function declarePathParamsWebSocketInterceptorTests(options: RuntimeShare
         expectTypeOf(specificRequest.pathParams).toEqualTypeOf<PathParams>();
         expect(specificRequest.pathParams).toEqual({});
 
-        // Unlike unhandled HTTP requests, which fail, unhandled connections are accepted, because remote interceptors have
-        // no real server to bypass them to.
+        // Unlike unhandled HTTP requests, which fail, unhandled connections are accepted by default.
         await expectWebSocketConnectionToOpen(joinURL(baseURL, '/users/2'));
 
         expect(specificHandler.connections).toHaveLength(1);

@@ -14,8 +14,10 @@ import {
 import { promiseIfRemote } from '@tests/utils/promises';
 import {
   createBinaryMessage,
+  expectWebSocketAttemptToBeRefused,
   expectWebSocketConnectionToBeRefused,
   expectWebSocketConnectionToOpen,
+  openWebSocketUntilSettled,
   readBytes,
   usingWebSocketClient,
   waitForWebSocketClientClose,
@@ -485,6 +487,12 @@ export function declareLifeCycleWebSocketInterceptorTests(options: RuntimeShared
     });
   });
 
+  // No WebSocket message counterpart for "should apply the unhandled connection strategy of an older interceptor if the
+  // last started one is stopped while computing its strategy": a message strategy only decides whether to log.
+
+  // No WebSocket message counterpart for "should close connections if their only interceptor is stopped while computing
+  // its unhandled connection strategy": a message strategy does not decide whether the connection stays open.
+
   it('should apply the binary type set after open to intercepted messages after a local interceptor is stopped', async () => {
     await usingWebSocketInterceptor<BinaryMessageSchema>({ type: 'local', baseURL }, (localInterceptor) => {
       expect(localInterceptor.isRunning).toBe(true);
@@ -709,6 +717,76 @@ export function declareLifeCycleWebSocketInterceptorTests(options: RuntimeShared
               expect(otherHandler.connections).toHaveLength(1);
             },
           );
+        },
+      );
+    });
+
+    it('should apply the unhandled connection strategy of an older interceptor if the last started one is stopped while computing its strategy', async () => {
+      const strategyStartedPromise = createPromiseWithResolvers<void>();
+      const strategyReleasedPromise = createPromiseWithResolvers<void>();
+
+      await usingWebSocketInterceptor<MessageSchema>(
+        { ...interceptorOptions, onUnhandledConnection: { action: 'reject', log: false } },
+        async () => {
+          await usingWebSocketInterceptor<MessageSchema>(
+            {
+              ...interceptorOptions,
+              onUnhandledConnection: async () => {
+                strategyStartedPromise.resolve();
+                await strategyReleasedPromise;
+                return { action: 'accept' };
+              },
+            },
+            async (stoppedInterceptor) => {
+              const attemptPromise = openWebSocketUntilSettled(baseURL);
+              await strategyStartedPromise;
+
+              await stoppedInterceptor.stop();
+              strategyReleasedPromise.resolve();
+
+              expectWebSocketAttemptToBeRefused(await attemptPromise);
+            },
+          );
+        },
+      );
+    });
+
+    it('should close connections if their only interceptor is stopped while computing its unhandled connection strategy', async () => {
+      const strategyStartedPromise = createPromiseWithResolvers<void>();
+      const strategyReleasedPromise = createPromiseWithResolvers<void>();
+
+      await usingWebSocketInterceptor<MessageSchema>(
+        {
+          ...interceptorOptions,
+          onUnhandledConnection: async () => {
+            strategyStartedPromise.resolve();
+            await strategyReleasedPromise;
+            return { action: 'reject', log: true };
+          },
+        },
+        async (interceptor) => {
+          await usingIgnoredConsole(['error'], async (console) => {
+            const client = new WebSocketClient<MessageSchema, '/'>(baseURL);
+            const closeEventPromise = waitForWebSocketClientClose(client);
+
+            // The interceptor server completes the handshake of connections let go while they are decided and then closes
+            // them, so only remote clients open before closing. The close event is the outcome in both modes.
+            const openPromise = client.open().catch(() => undefined);
+
+            try {
+              await strategyStartedPromise;
+
+              await interceptor.stop();
+              strategyReleasedPromise.resolve();
+
+              const closeEvent = await closeEventPromise;
+              expect(closeEvent.code).toBe(WEB_SOCKET_CLOSE_CODES.DEFAULT);
+              expect(console.error).not.toHaveBeenCalled();
+            } finally {
+              await openPromise;
+              await client.close();
+            }
+          });
         },
       );
     });

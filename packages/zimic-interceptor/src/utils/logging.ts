@@ -115,21 +115,34 @@ export async function logUnhandledMessageWarning(data: unknown, url: string) {
   );
 }
 
-export async function logUnhandledConnectionError(url: string, protocols: string[], action: 'reject' | 'close') {
+const UNHANDLED_CONNECTION_OUTCOMES = {
+  accept: color.yellow('accepted'),
+  reject: color.red('rejected'),
+  close: color.red('closed'),
+};
+
+export async function logUnhandledConnection(
+  connection: { url: string; protocols: readonly string[]; auth?: Record<string, unknown> },
+  action: keyof typeof UNHANDLED_CONNECTION_OUTCOMES,
+) {
+  const { url, protocols, auth } = connection;
   const searchParams = new HttpSearchParams(new URL(url).searchParams);
 
-  const [formattedSearchParams, formattedProtocols] = await Promise.all([
+  const [formattedSearchParams, formattedProtocols, formattedAuth] = await Promise.all([
     formatValueToLog(searchParams.toObject()),
     formatValueToLog(protocols),
+    formatValueToLog(auth),
   ]);
 
-  logger.error(
-    `Error: Connection was not handled and was ${color.red(action === 'close' ? 'closed' : 'rejected')}.\n\n `,
+  logger[action === 'accept' ? 'warn' : 'error'](
+    `${action === 'accept' ? 'Warning:' : 'Error:'} Connection was not handled and was ` +
+      `${UNHANDLED_CONNECTION_OUTCOMES[action]}.\n\n `,
     url,
     '\n    Search params:',
     formattedSearchParams,
     '\n    Protocols:',
     formattedProtocols,
+    ...(auth ? ['\n    Auth:', formattedAuth] : []),
     '\n\nLearn more: https://zimic.dev/docs/interceptor/guides/ws/unhandled-connections',
   );
 }

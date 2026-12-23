@@ -1,7 +1,7 @@
 import { PossiblePromise } from '@zimic/utils/types';
 import { WebSocketMessageSchema, WebSocketSchema } from '@zimic/ws';
 
-import type { WebSocketInterceptorMessageData } from './messages';
+import type { UnhandledWebSocketInterceptorConnectionRequest, WebSocketInterceptorMessageData } from './messages';
 import type { WebSocketInterceptorSchemaProtocol } from './protocol';
 import { WebSocketInterceptorConnectionSaving, WebSocketInterceptorMessageSaving } from './public';
 
@@ -10,6 +10,30 @@ export type WebSocketInterceptorType = 'local' | 'remote';
 
 /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor#interceptorplatform `interceptor.platform` API reference} */
 export type WebSocketInterceptorPlatform = 'node' | 'browser';
+
+/** @see {@link https://zimic.dev/docs/interceptor/guides/ws/unhandled-connections Unhandled connections} */
+export namespace UnhandledConnectionStrategy {
+  /** @see {@link https://zimic.dev/docs/interceptor/guides/ws/unhandled-connections Unhandled connections} */
+  export type Action = 'accept' | 'reject';
+
+  /** @see {@link https://zimic.dev/docs/interceptor/guides/ws/unhandled-connections Unhandled connections} */
+  export interface Declaration {
+    /** @see {@link https://zimic.dev/docs/interceptor/guides/ws/unhandled-connections Unhandled connections} */
+    action: Action;
+
+    /** @see {@link https://zimic.dev/docs/interceptor/guides/ws/unhandled-connections Unhandled connections} */
+    log?: boolean;
+  }
+
+  /** @see {@link https://zimic.dev/docs/interceptor/guides/ws/unhandled-connections Unhandled connections} */
+  export type DeclarationFactory = (
+    request: UnhandledWebSocketInterceptorConnectionRequest,
+  ) => PossiblePromise<Declaration>;
+}
+
+/** @see {@link https://zimic.dev/docs/interceptor/guides/ws/unhandled-connections Unhandled connections} */
+export type UnhandledConnectionStrategy =
+  UnhandledConnectionStrategy.Declaration | UnhandledConnectionStrategy.DeclarationFactory;
 
 /** @see {@link https://zimic.dev/docs/interceptor/guides/ws/unhandled-messages Unhandled messages} */
 export namespace UnhandledMessageStrategy {
@@ -48,6 +72,9 @@ export interface SharedWebSocketInterceptorOptions<Schema extends WebSocketSchem
    * @see {@link https://zimic.dev/docs/interceptor/guides/ws/socket-io Mocking Socket.IO servers}
    */
   protocol?: WebSocketInterceptorSchemaProtocol<Schema>;
+
+  /** @see {@link https://zimic.dev/docs/interceptor/guides/ws/unhandled-connections Unhandled connections} */
+  onUnhandledConnection?: UnhandledConnectionStrategy;
 
   /** @see {@link https://zimic.dev/docs/interceptor/guides/ws/unhandled-messages Unhandled messages} */
   onUnhandledMessage?: UnhandledMessageStrategy;

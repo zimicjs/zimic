@@ -19,7 +19,7 @@ import {
 } from '@/interceptor/constants';
 import { DEFAULT_SERVER_LIFE_CYCLE_TIMEOUT } from '@/server/constants';
 import WebSocketClient from '@/utils/webSocket/WebSocketClient';
-import { verifyUnhandledConnectionError } from '@/ws/interceptor/__tests__/shared/utils';
+import { verifyUnhandledConnectionMessage } from '@/ws/interceptor/__tests__/shared/utils';
 import { RemoteWebSocketInterceptor } from '@/ws/interceptor/types/public';
 import { usingIgnoredConsole } from '@tests/utils/console';
 import { usingHttpInterceptor, usingWebSocketInterceptor } from '@tests/utils/interceptors';
@@ -808,7 +808,7 @@ describe('CLI > Server start', () => {
         expect(console.warn).toHaveBeenCalledTimes(0);
         expect(console.error).toHaveBeenCalledTimes(1);
 
-        await verifyUnhandledConnectionError(console.error.mock.calls[0], {
+        await verifyUnhandledConnectionMessage(console.error.mock.calls[0], {
           url,
           searchParams: { room: 'general' },
           protocols: ['chat'],
@@ -932,7 +932,7 @@ describe('CLI > Server start', () => {
 
             expect(console.error).toHaveBeenCalledTimes(1);
 
-            await verifyUnhandledConnectionError(console.error.mock.calls[0], {
+            await verifyUnhandledConnectionMessage(console.error.mock.calls[0], {
               url: baseURL,
               searchParams: {},
               protocols: [],

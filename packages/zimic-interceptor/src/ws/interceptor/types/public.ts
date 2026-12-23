@@ -5,7 +5,12 @@ import { LocalWebSocketConnectionHandler, RemoteWebSocketConnectionHandler } fro
 import { LocalWebSocketMessageHandler, RemoteWebSocketMessageHandler } from '@/ws/messageHandler/types/public';
 
 import { WebSocketInterceptorClient, WebSocketInterceptorServer } from './messages';
-import { RemoteWebSocketInterceptorOptions, UnhandledMessageStrategy, WebSocketInterceptorPlatform } from './options';
+import {
+  RemoteWebSocketInterceptorOptions,
+  UnhandledConnectionStrategy,
+  UnhandledMessageStrategy,
+  WebSocketInterceptorPlatform,
+} from './options';
 import { WebSocketInterceptorHandlerPath } from './schema';
 
 /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor#interceptormessagesaving `interceptor.messageSaving` API reference} */
@@ -36,6 +41,9 @@ export interface WebSocketInterceptor<Schema extends WebSocketSchema> {
 
   /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor#interceptorconnectionsaving `interceptor.connectionSaving` API reference} */
   connectionSaving: WebSocketInterceptorConnectionSaving;
+
+  /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor#interceptoronunhandledconnection `interceptor.onUnhandledConnection` API reference} */
+  onUnhandledConnection?: UnhandledConnectionStrategy;
 
   /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor#interceptoronunhandledmessage `interceptor.onUnhandledMessage` API reference} */
   onUnhandledMessage?: UnhandledMessageStrategy;

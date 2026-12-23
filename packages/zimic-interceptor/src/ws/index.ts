@@ -62,6 +62,7 @@ export type {
   RemoteWebSocketInterceptorOptions,
   WebSocketInterceptorOptions,
   WebSocketInterceptorAuthOptions,
+  UnhandledConnectionStrategy,
   UnhandledMessageStrategy,
 } from './interceptor/types/options';
 
@@ -71,6 +72,7 @@ export type { InferWebSocketInterceptorSchema, WebSocketInterceptorPathMessage }
 export type {
   WebSocketInterceptorMessageData,
   WebSocketInterceptorConnectionRequest,
+  UnhandledWebSocketInterceptorConnectionRequest,
   InterceptedWebSocketInterceptorMessage,
   WebSocketInterceptorClient,
   WebSocketInterceptorServer,

@@ -6,6 +6,7 @@ import { WebSocketClient, WebSocketSchema } from '@zimic/ws';
 import color from 'picocolors';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { usingIgnoredConsole } from '@tests/utils/console';
 import {
   InterceptorServerEventMessage,
   usingHeldInterceptorWorkerMessages,
@@ -28,7 +29,7 @@ import RemoteWebSocketConnectionHandler from '../../../connectionHandler/RemoteW
 import { InternalWebSocketConnectionHandler } from '../../../connectionHandler/types/public';
 import LocalWebSocketMessageHandler from '../../../messageHandler/LocalWebSocketMessageHandler';
 import RemoteWebSocketMessageHandler from '../../../messageHandler/RemoteWebSocketMessageHandler';
-import { UnhandledMessageStrategy } from '../../types/options';
+import { UnhandledConnectionStrategy, UnhandledMessageStrategy } from '../../types/options';
 import { RuntimeSharedWebSocketInterceptorTestsOptions, WebSocketInterceptorOptionsWithoutProtocol } from './utils';
 
 type Message = { type: 'client'; index: number } | { type: 'server'; index: number };
@@ -1091,6 +1092,31 @@ export function declareClearWebSocketInterceptorTests(options: RuntimeSharedWebS
     );
   });
 
+  // No WebSocket message counterpart for "should apply the unhandled connection strategy of an older interceptor if the
+  // last started one is cleared while computing its strategy": a message strategy only decides whether to log.
+
+  // No WebSocket message counterpart for "should close connections if their only interceptor is cleared while computing
+  // its unhandled connection strategy": a message strategy does not decide whether the connection stays open.
+
+  it('should keep the unhandled message strategy after cleared', async () => {
+    const onUnhandledMessage = vi.fn<UnhandledMessageStrategy.DeclarationFactory>(() => ({ log: false }));
+
+    await usingWebSocketInterceptor<MessageSchema>(
+      { ...interceptorOptions, onUnhandledMessage },
+      async (interceptor) => {
+        await promiseIfRemote(interceptor.clear(), interceptor);
+
+        await usingWebSocketClient<MessageSchema, '/'>(baseURL, async (client) => {
+          client.send(JSON.stringify({ type: 'client', index: 1 }));
+
+          await waitFor(() => {
+            expect(onUnhandledMessage).toHaveBeenCalledTimes(1);
+          });
+        });
+      },
+    );
+  });
+
   describe('Connections', () => {
     it('should ignore all handlers after cleared when intercepting connections', async () => {
       await usingWebSocketInterceptor<MessageSchema>(
@@ -1374,6 +1400,127 @@ export function declareClearWebSocketInterceptorTests(options: RuntimeSharedWebS
       );
     });
 
+    it('should apply the unhandled connection strategy of an older interceptor if the last started one is cleared while connections are being handled', async () => {
+      const restrictionStartedPromise = createPromiseWithResolvers<void>();
+      const restrictionReleasedPromise = createPromiseWithResolvers<void>();
+
+      const otherOnUnhandledConnection = vi.fn<UnhandledConnectionStrategy.DeclarationFactory>();
+
+      await usingWebSocketInterceptor<MessageSchema>(
+        { ...interceptorOptions, onUnhandledConnection: { action: 'reject', log: false } },
+        async (interceptor) => {
+          await promiseIfRemote(
+            interceptor.connection().with(async () => {
+              restrictionStartedPromise.resolve();
+              await restrictionReleasedPromise;
+              return false;
+            }),
+            interceptor,
+          );
+
+          await usingWebSocketInterceptor<MessageSchema>(
+            { ...interceptorOptions, onUnhandledConnection: otherOnUnhandledConnection },
+            async (otherInterceptor) => {
+              const attemptPromise = openWebSocketUntilSettled(baseURL);
+              await restrictionStartedPromise;
+
+              await promiseIfRemote(otherInterceptor.clear(), otherInterceptor);
+              restrictionReleasedPromise.resolve();
+
+              expectWebSocketAttemptToBeRefused(await attemptPromise);
+              expect(otherOnUnhandledConnection).not.toHaveBeenCalled();
+            },
+          );
+        },
+      );
+    });
+
+    it('should apply the unhandled connection strategy of an older interceptor if the last started one is cleared while computing its strategy', async () => {
+      const strategyStartedPromise = createPromiseWithResolvers<void>();
+      const strategyReleasedPromise = createPromiseWithResolvers<void>();
+
+      await usingWebSocketInterceptor<MessageSchema>(
+        { ...interceptorOptions, onUnhandledConnection: { action: 'reject', log: false } },
+        async () => {
+          await usingWebSocketInterceptor<MessageSchema>(
+            {
+              ...interceptorOptions,
+              onUnhandledConnection: async () => {
+                strategyStartedPromise.resolve();
+                await strategyReleasedPromise;
+                return { action: 'accept' };
+              },
+            },
+            async (clearedInterceptor) => {
+              const attemptPromise = openWebSocketUntilSettled(baseURL);
+              await strategyStartedPromise;
+
+              await promiseIfRemote(clearedInterceptor.clear(), clearedInterceptor);
+              strategyReleasedPromise.resolve();
+
+              expectWebSocketAttemptToBeRefused(await attemptPromise);
+            },
+          );
+        },
+      );
+    });
+
+    it('should close connections if their only interceptor is cleared while computing its unhandled connection strategy', async () => {
+      const strategyStartedPromise = createPromiseWithResolvers<void>();
+      const strategyReleasedPromise = createPromiseWithResolvers<void>();
+
+      await usingWebSocketInterceptor<MessageSchema>(
+        {
+          ...interceptorOptions,
+          onUnhandledConnection: async () => {
+            strategyStartedPromise.resolve();
+            await strategyReleasedPromise;
+            return { action: 'reject', log: true };
+          },
+        },
+        async (interceptor) => {
+          await usingIgnoredConsole(['error'], async (console) => {
+            const client = new WebSocketClient<MessageSchema, '/'>(baseURL);
+            const closeEventPromise = waitForWebSocketClientClose(client);
+
+            // The interceptor server completes the handshake of connections let go while they are decided and then closes
+            // them, so only remote clients open before closing. The close event is the outcome in both modes.
+            const openPromise = client.open().catch(() => undefined);
+
+            try {
+              await strategyStartedPromise;
+
+              await promiseIfRemote(interceptor.clear(), interceptor);
+              strategyReleasedPromise.resolve();
+
+              const closeEvent = await closeEventPromise;
+              expect(closeEvent.code).toBe(WEB_SOCKET_CLOSE_CODES.DEFAULT);
+
+              expect(interceptor.clients).toHaveLength(0);
+              expect(console.error).not.toHaveBeenCalled();
+            } finally {
+              await openPromise;
+              await client.close();
+            }
+          });
+        },
+      );
+    });
+
+    it('should keep the unhandled connection strategy after cleared', async () => {
+      await usingWebSocketInterceptor<MessageSchema>(
+        { ...interceptorOptions, onUnhandledConnection: { action: 'reject', log: false } },
+        async (interceptor) => {
+          await promiseIfRemote(interceptor.connection().respond({ action: 'accept' }), interceptor);
+          await expectWebSocketConnectionToOpen(baseURL);
+
+          await promiseIfRemote(interceptor.clear(), interceptor);
+
+          await expectWebSocketConnectionToBeRefused(baseURL);
+        },
+      );
+    });
+
     it('should keep connections open for the remaining interceptors if another one is cleared after a connection handler decides them', async () => {
       await usingWebSocketInterceptor<MessageSchema>(interceptorOptions, async (remainingInterceptor) => {
         await promiseIfRemote(
@@ -1474,8 +1621,10 @@ export function declareClearWebSocketInterceptorTests(options: RuntimeSharedWebS
         const restrictionStartedPromise = createPromiseWithResolvers<void>();
         const restrictionReleasedPromise = createPromiseWithResolvers<void>();
 
+        const onUnhandledConnection = vi.fn<UnhandledConnectionStrategy.DeclarationFactory>();
+
         await usingWebSocketInterceptor<MessageSchema>(
-          { ...interceptorOptions, connectionSaving: { enabled: true } },
+          { ...interceptorOptions, connectionSaving: { enabled: true }, onUnhandledConnection },
           async (interceptor) => {
             const effect = vi.fn();
 
@@ -1512,6 +1661,7 @@ export function declareClearWebSocketInterceptorTests(options: RuntimeSharedWebS
             expect(interceptor.clients).toHaveLength(0);
             expect(handler.connections).toHaveLength(0);
             expect(effect).not.toHaveBeenCalled();
+            expect(onUnhandledConnection).not.toHaveBeenCalled();
           },
         );
       },

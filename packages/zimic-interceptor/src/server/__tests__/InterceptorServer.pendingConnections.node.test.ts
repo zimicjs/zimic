@@ -14,7 +14,7 @@ import {
 import { DEFAULT_WEB_SOCKET_MESSAGE_TIMEOUT, WebSocketMessageTimeoutError } from '@/utils/webSocket';
 import InvalidWebSocketMessageError from '@/utils/webSocket/errors/InvalidWebSocketMessageError';
 import InterceptorServerWebSocketClient from '@/utils/webSocket/WebSocketClient';
-import { verifyUnhandledConnectionError } from '@/ws/interceptor/__tests__/shared/utils';
+import { verifyUnhandledConnectionMessage } from '@/ws/interceptor/__tests__/shared/utils';
 import { usingIgnoredConsole } from '@tests/utils/console';
 import { usingWebSocketInterceptor } from '@tests/utils/interceptors';
 import { createInternalInterceptorServer } from '@tests/utils/interceptorServers';
@@ -201,7 +201,7 @@ describe('Interceptor server > Pending WebSocket connections', () => {
             expect(console.error).toHaveBeenCalledTimes(2);
             expect(console.error).toHaveBeenNthCalledWith(1, expect.any(InvalidWebSocketMessageError));
 
-            await verifyUnhandledConnectionError(console.error.mock.calls[1], {
+            await verifyUnhandledConnectionMessage(console.error.mock.calls[1], {
               url: baseURL,
               searchParams: {},
               protocols: [],
@@ -463,7 +463,7 @@ describe('Interceptor server > Pending WebSocket connections', () => {
 
             expect(console.error).toHaveBeenCalledTimes(1);
 
-            await verifyUnhandledConnectionError(console.error.mock.calls[0], {
+            await verifyUnhandledConnectionMessage(console.error.mock.calls[0], {
               url: baseURL,
               searchParams: {},
               protocols: [],
@@ -569,7 +569,7 @@ describe('Interceptor server > Pending WebSocket connections', () => {
 
             expect(console.error).toHaveBeenCalledTimes(1);
 
-            await verifyUnhandledConnectionError(console.error.mock.calls[0], {
+            await verifyUnhandledConnectionMessage(console.error.mock.calls[0], {
               url: baseURL,
               searchParams: {},
               protocols: [],

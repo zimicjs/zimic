@@ -2,12 +2,15 @@ import { createPromiseWithResolvers } from '@zimic/utils/data';
 import { waitFor } from '@zimic/utils/time';
 import type { WebSocketSchema } from '@zimic/ws';
 import color from 'picocolors';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { usingIgnoredConsole } from '@tests/utils/console';
 import { usingWebSocketInterceptor } from '@tests/utils/interceptors';
 import { usingSocket, waitForSocketConnection } from '@tests/utils/socketIO';
 import { expectWebSocketTimesCheckError } from '@tests/utils/webSocket';
 
+import { verifyUnhandledConnectionMessage } from '../../../interceptor/__tests__/shared/utils';
+import type { UnhandledConnectionStrategy } from '../../../interceptor/types/options';
 import type { SocketIOProtocolOptions } from '../../types/options';
 import {
   AnySchema,
@@ -90,6 +93,58 @@ export function declareConnectionsSocketIOProtocolTests(options: SharedSocketIOP
             expect(interceptor.clients[0].auth).toEqual(exposedAuth);
           });
         });
+      },
+    );
+
+    it.each(socketAuthCases)(
+      'should expose the auth of a socket that sends $sentAuthDescription to the unhandled connection factory',
+      async ({ sentAuth, exposedAuth }) => {
+        const onUnhandledConnection = vi.fn<UnhandledConnectionStrategy.DeclarationFactory>(() => ({
+          action: 'accept',
+        }));
+
+        await usingWebSocketInterceptor<AnySchema>(
+          { ...getSocketIOInterceptorOptions(), onUnhandledConnection },
+          async () => {
+            await usingSocket(baseURL, { transports, auth: sentAuth }, async (socket) => {
+              await waitForSocketConnection(socket);
+
+              expect(onUnhandledConnection).toHaveBeenCalledTimes(1);
+              expect(onUnhandledConnection.mock.calls[0][0].auth).toEqual(exposedAuth);
+            });
+          },
+        );
+      },
+    );
+
+    it.each(socketAuthCases)(
+      'should show an error with the auth of a socket that sends $sentAuthDescription if it is unhandled and rejected',
+      async ({ sentAuth, exposedAuth }) => {
+        await usingWebSocketInterceptor<AnySchema>(
+          { ...getSocketIOInterceptorOptions(), onUnhandledConnection: { action: 'reject' } },
+          async (interceptor) => {
+            await usingIgnoredConsole(['error'], async (console) => {
+              await usingSocket(baseURL, { transports, auth: sentAuth }, async (socket) => {
+                await expect(waitForSocketConnection(socket)).rejects.toThrow('Connection rejected');
+              });
+
+              expect(interceptor.clients).toHaveLength(0);
+              expect(console.error).toHaveBeenCalledTimes(1);
+
+              // Polling clients add a random cache-busting parameter to the URL.
+              const loggedURL = new URL(console.error.mock.calls[0][2] as string);
+              expect(`${loggedURL.origin}${loggedURL.pathname}`).toBe(`${baseURL}/`);
+
+              await verifyUnhandledConnectionMessage(console.error.mock.calls[0], {
+                url: loggedURL.href,
+                searchParams: Object.fromEntries(loggedURL.searchParams),
+                protocols: [],
+                auth: exposedAuth,
+                type: 'reject',
+              });
+            });
+          },
+        );
       },
     );
 

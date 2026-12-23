@@ -346,6 +346,9 @@ export function declareUnhandledRequestFactoriesHttpInterceptorTests(
     });
   });
 
+  // No HTTP counterpart for "should call an unhandled connection factory with the connection request": an HTTP strategy
+  // receives the native request, while a handshake is described by an object with its own shape.
+
   it('should call the unhandled request factory of the last started interceptor if an older one declares the newest handler', async () => {
     const olderOnUnhandledRequest = vi.fn<UnhandledRequestStrategy.RemoteDeclarationFactory>();
 
@@ -384,6 +387,30 @@ export function declareUnhandledRequestFactoriesHttpInterceptorTests(
 
           expect(onUnhandledRequest).toHaveBeenCalledTimes(1);
           expect(olderOnUnhandledRequest).not.toHaveBeenCalled();
+        });
+      },
+    );
+  });
+
+  it('should apply the default unhandled request strategy if the last started interceptor declares none', async () => {
+    const olderOnUnhandledRequest = vi.fn<UnhandledRequestStrategy.RemoteDeclarationFactory>();
+
+    await usingHttpInterceptor<Schema>(
+      { ...interceptorOptions, onUnhandledRequest: olderOnUnhandledRequest },
+      async () => {
+        await usingHttpInterceptor<Schema>({ ...interceptorOptions, onUnhandledRequest: undefined }, async () => {
+          await usingIgnoredConsole(['warn', 'error'], async (console) => {
+            const request = new Request(joinURL(baseURL, '/users'), { method: 'GET' });
+            await expectFetchError(fetch(request));
+
+            expect(olderOnUnhandledRequest).not.toHaveBeenCalled();
+
+            expect(console.warn).toHaveBeenCalledTimes(0);
+            expect(console.error).toHaveBeenCalledTimes(1);
+
+            const errorMessage = console.error.mock.calls[0].join(' ');
+            await verifyUnhandledRequestMessage(errorMessage, { request, platform, type: 'reject' });
+          });
         });
       },
     );

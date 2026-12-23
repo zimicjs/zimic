@@ -6,6 +6,7 @@ import { WEB_SOCKET_CLOSE_CODES } from '@zimic/utils/ws';
 import { WebSocketClient, WebSocketSchema, WebSocketSchemaMessage } from '@zimic/ws';
 import { describe, expect, it, vi } from 'vitest';
 
+import { usingIgnoredConsole } from '@tests/utils/console';
 import { usingHttpInterceptor, usingWebSocketInterceptor } from '@tests/utils/interceptors';
 import { promiseIfRemote } from '@tests/utils/promises';
 import {
@@ -18,7 +19,7 @@ import {
   waitForWebSocketClientMessage,
 } from '@tests/utils/webSocket';
 
-import type { WebSocketInterceptorType } from '../../types/options';
+import type { UnhandledConnectionStrategy, WebSocketInterceptorType } from '../../types/options';
 import type { LocalWebSocketInterceptor, RemoteWebSocketInterceptor, WebSocketInterceptor } from '../../types/public';
 import { MAX_CLOSE_REASON_BYTE_LENGTH } from '../../WebSocketInterceptorHandle';
 
@@ -948,6 +949,96 @@ export function declareConnectionsWebSocketInterceptorTests(
           expect(effect).not.toHaveBeenCalled();
         },
       );
+    });
+
+    it('should not apply the unhandled connection strategy to connections closed by the client while a connection handler decides them', async () => {
+      const baseURL = getBaseURL();
+
+      const restrictionStartedPromise = createPromiseWithResolvers<void>();
+      const restrictionReleasedPromise = createPromiseWithResolvers<void>();
+
+      const onUnhandledConnection = vi.fn<UnhandledConnectionStrategy.DeclarationFactory>(() => ({ action: 'accept' }));
+
+      await usingWebSocketInterceptor<ChatSchema>({ type, baseURL, onUnhandledConnection }, async (interceptor) => {
+        await promiseIfRemote(
+          interceptor.connection('/decided').with(async () => {
+            restrictionStartedPromise.resolve();
+            await restrictionReleasedPromise;
+            return false;
+          }),
+          interceptor,
+        );
+
+        const socket = new WebSocket(`${baseURL}/decided`);
+
+        // Some runtimes, such as Node 22, dispatch only `error` when a connecting socket is closed.
+        const settledPromise = new Promise<void>((resolve) => {
+          socket.addEventListener('close', () => resolve(), { once: true });
+          socket.addEventListener('error', () => resolve(), { once: true });
+        });
+
+        await restrictionStartedPromise;
+
+        socket.close();
+        await settledPromise;
+
+        // A remote worker learns about the close through the server, and a later connection reaching the worker means
+        // that the server already processed it.
+        await expectWebSocketConnectionToOpen(baseURL);
+
+        restrictionReleasedPromise.resolve();
+
+        // The closed connection finishes being decided before the next one opens.
+        await expectWebSocketConnectionToOpen(`${baseURL}/other`);
+
+        expect(onUnhandledConnection).toHaveBeenCalledTimes(2);
+        expect(onUnhandledConnection).not.toHaveBeenCalledWith(expect.objectContaining({ url: `${baseURL}/decided` }));
+      });
+    });
+
+    it('should not log connections closed by the client while their unhandled connection strategy is being decided', async () => {
+      const baseURL = getBaseURL();
+
+      const decisionStartedPromise = createPromiseWithResolvers<void>();
+      const decisionReleasedPromise = createPromiseWithResolvers<void>();
+
+      const onUnhandledConnection = vi
+        .fn<UnhandledConnectionStrategy.DeclarationFactory>(() => ({ action: 'accept' }))
+        .mockImplementationOnce(async () => {
+          decisionStartedPromise.resolve();
+          await decisionReleasedPromise;
+          return { action: 'reject', log: true };
+        });
+
+      await usingWebSocketInterceptor<ChatSchema>({ type, baseURL, onUnhandledConnection }, async () => {
+        await usingIgnoredConsole(['warn', 'error'], async (console) => {
+          const socket = new WebSocket(`${baseURL}/decided`);
+
+          // Some runtimes, such as Node 22, dispatch only `error` when a connecting socket is closed.
+          const settledPromise = new Promise<void>((resolve) => {
+            socket.addEventListener('close', () => resolve(), { once: true });
+            socket.addEventListener('error', () => resolve(), { once: true });
+          });
+
+          await decisionStartedPromise;
+
+          socket.close();
+          await settledPromise;
+
+          // A remote worker learns about the close through the server, and a later connection reaching the worker means
+          // that the server already processed it.
+          await expectWebSocketConnectionToOpen(baseURL);
+
+          decisionReleasedPromise.resolve();
+
+          // The closed connection finishes being decided before the next one opens.
+          await expectWebSocketConnectionToOpen(`${baseURL}/other`);
+
+          expect(onUnhandledConnection).toHaveBeenCalledTimes(3);
+          expect(console.warn).not.toHaveBeenCalled();
+          expect(console.error).not.toHaveBeenCalled();
+        });
+      });
     });
   });
 }

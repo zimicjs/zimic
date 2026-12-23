@@ -19,7 +19,7 @@ import {
   waitForWebSocketClientMessage,
 } from '@tests/utils/webSocket';
 
-import { UnhandledMessageStrategy } from '../../types/options';
+import { UnhandledConnectionStrategy, UnhandledMessageStrategy } from '../../types/options';
 import { RuntimeSharedWebSocketInterceptorTestsOptions, WebSocketInterceptorOptionsWithoutProtocol } from './utils';
 
 type Message = { type: 'create'; body: { text: string } } | { type: 'delete'; id: string };
@@ -920,21 +920,30 @@ export function declareTimesWebSocketInterceptorTests(options: RuntimeSharedWebS
       });
 
       it('should not intercept more than an exact number of limited connections', async () => {
-        await usingWebSocketInterceptor<MessageSchema>(interceptorOptions, async (interceptor) => {
-          await promiseIfRemote(interceptor.connection().respond({ action: 'reject' }).times(1), interceptor);
+        const onUnhandledConnection = vi.fn<UnhandledConnectionStrategy.DeclarationFactory>(() => ({
+          action: 'accept',
+        }));
 
-          await expectWebSocketConnectionToBeRefused(baseURL);
-          await promiseIfRemote(interceptor.checkTimes(), interceptor);
+        await usingWebSocketInterceptor<MessageSchema>(
+          { ...interceptorOptions, onUnhandledConnection },
+          async (interceptor) => {
+            await promiseIfRemote(interceptor.connection().respond({ action: 'reject' }).times(1), interceptor);
 
-          // A connection no handler decides is accepted, so the handler did not reject the over-limit connection.
-          await expectWebSocketConnectionToOpen(baseURL);
+            await expectWebSocketConnectionToBeRefused(baseURL);
+            await promiseIfRemote(interceptor.checkTimes(), interceptor);
+            expect(onUnhandledConnection).not.toHaveBeenCalled();
 
-          await expectWebSocketTimesCheckError(() => promiseIfRemote(interceptor.checkTimes(), interceptor), {
-            handler: 'connection',
-            message: 'Expected exactly 1 connection, but got 2.',
-            expectedNumberOfMatches: 1,
-          });
-        });
+            // The unhandled connection strategy accepts the over-limit connection, so the handler did not reject it.
+            await expectWebSocketConnectionToOpen(baseURL);
+            expect(onUnhandledConnection).toHaveBeenCalledTimes(1);
+
+            await expectWebSocketTimesCheckError(() => promiseIfRemote(interceptor.checkTimes(), interceptor), {
+              handler: 'connection',
+              message: 'Expected exactly 1 connection, but got 2.',
+              expectedNumberOfMatches: 1,
+            });
+          },
+        );
       });
     });
 
@@ -994,7 +1003,8 @@ export function declareTimesWebSocketInterceptorTests(options: RuntimeSharedWebS
           await expectWebSocketConnectionToBeRefused(baseURL);
           await promiseIfRemote(interceptor.checkTimes(), interceptor);
 
-          // A connection no handler decides is accepted, so the handler did not reject the over-limit connection.
+          // A connection no handler decides is accepted by default, so the handler did not reject the over-limit
+          // connection.
           await expectWebSocketConnectionToOpen(baseURL);
 
           await expectWebSocketTimesCheckError(() => promiseIfRemote(interceptor.checkTimes(), interceptor), {
@@ -1012,7 +1022,8 @@ export function declareTimesWebSocketInterceptorTests(options: RuntimeSharedWebS
           await expectWebSocketConnectionToBeRefused(baseURL);
           await promiseIfRemote(interceptor.checkTimes(), interceptor);
 
-          // A connection no handler decides is accepted, so the handler did not reject the over-limit connection.
+          // A connection no handler decides is accepted by default, so the handler did not reject the over-limit
+          // connection.
           await expectWebSocketConnectionToOpen(baseURL);
 
           await expectWebSocketTimesCheckError(() => promiseIfRemote(interceptor.checkTimes(), interceptor), {
@@ -1178,7 +1189,7 @@ export function declareTimesWebSocketInterceptorTests(options: RuntimeSharedWebS
 
           await promiseIfRemote(interceptor.checkTimes(), interceptor);
 
-          // A connection no handler decides is accepted, so no handler rejected the over-limit connection.
+          // A connection no handler decides is accepted by default, so no handler rejected the over-limit connection.
           await expectWebSocketConnectionToOpen(baseURL, ['second']);
           expectConnectionCounts([1, 2, 2]);
 

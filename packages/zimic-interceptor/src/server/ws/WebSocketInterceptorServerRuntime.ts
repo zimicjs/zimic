@@ -6,7 +6,7 @@ import type { WebSocket as Socket } from 'isomorphic-ws';
 import { WebSocket as ClientSocket } from 'ws';
 import * as z from 'zod';
 
-import { logUnhandledConnectionError } from '@/utils/logging';
+import { logUnhandledConnection } from '@/utils/logging';
 import { isURLUnderBaseURL } from '@/utils/urls';
 import { WebSocketMessageAbortError } from '@/utils/webSocket';
 import InvalidWebSocketMessageError from '@/utils/webSocket/errors/InvalidWebSocketMessageError';
@@ -297,8 +297,8 @@ class WebSocketInterceptorServerRuntime {
       if (reply.action === 'claim') {
         connection.isClaimedByProtocol = true;
       } else {
-        // Unlike unhandled HTTP requests, accepted connections are not logged even without a matching connection
-        // handler, because interceptors accept connections by default.
+        // Interceptors decide whether to log the unhandled connections that reach them, so the server logs only the ones
+        // that no interceptor holds.
         connection.holders = connection.holders.filter((holder) => reply.acceptedInterceptorIds.includes(holder.id));
 
         // Local interceptors let connections that no holder accepts pass through to the network, but the interceptor
@@ -519,9 +519,11 @@ class WebSocketInterceptorServerRuntime {
       return;
     }
 
-    await logUnhandledConnectionError(
-      this.getWebSocketRequestURL(request).href,
-      this.getWebSocketRequestProtocols(request),
+    await logUnhandledConnection(
+      {
+        url: this.getWebSocketRequestURL(request).href,
+        protocols: this.getWebSocketRequestProtocols(request),
+      },
       termination,
     );
   }

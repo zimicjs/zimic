@@ -244,6 +244,13 @@ export function declareLifeCycleHttpInterceptorTests(options: RuntimeSharedHttpI
   // No HTTP counterpart for "should apply the binary type set after open to intercepted messages while a restarted local
   // HTTP interceptor is running": binary types are a property of WebSocket connections, not HTTP responses.
 
+  // No HTTP counterpart for "should apply the unhandled connection strategy of an older interceptor if the last started
+  // one is stopped while computing its strategy": a stopped HTTP interceptor still responds to its pending requests,
+  // while stopping a WebSocket interceptor drops its connections.
+
+  // No HTTP counterpart for "should close connections if their only interceptor is stopped while computing its unhandled
+  // connection strategy": HTTP requests open no connection that a stopped interceptor must close.
+
   it('should keep intercepting requests after a local WebSocket interceptor is restarted', async () => {
     await usingHttpInterceptor<{
       '/users': { GET: MethodSchema };

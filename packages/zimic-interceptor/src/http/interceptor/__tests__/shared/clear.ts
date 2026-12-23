@@ -713,6 +713,30 @@ export function declareClearHttpInterceptorTests(options: RuntimeSharedHttpInter
   // while the messages were being matched": a client that aborts an HTTP request withdraws it, while a WebSocket message
   // stays sent after its client closes.
 
+  // No HTTP counterpart for "should apply the unhandled connection strategy of an older interceptor if the last started
+  // one is cleared while computing its strategy": a cleared HTTP interceptor still responds to its pending requests,
+  // while clearing a WebSocket interceptor drops its connections.
+
+  // No HTTP counterpart for "should close connections if their only interceptor is cleared while computing its unhandled
+  // connection strategy": HTTP requests open no connection that a cleared interceptor must close.
+
+  it('should keep the unhandled request strategy after cleared', async () => {
+    const onUnhandledRequest = vi.fn<UnhandledRequestStrategy.RemoteDeclarationFactory>(() => ({
+      action: 'reject',
+      log: false,
+    }));
+
+    await usingHttpInterceptor<{
+      '/users': { GET: MethodSchema };
+    }>({ ...interceptorOptions, type, onUnhandledRequest }, async (interceptor) => {
+      await promiseIfRemote(interceptor.clear(), interceptor);
+
+      await expectFetchError(fetch(joinURL(baseURL, '/users'), { method: 'GET' }));
+
+      expect(onUnhandledRequest).toHaveBeenCalledTimes(1);
+    });
+  });
+
   // No HTTP counterpart for "should close connections if their only interceptor is cleared while a connection handler
   // decides them (restriction result: $restrictionResult)": HTTP requests open no connection that a cleared interceptor
   // must close.
