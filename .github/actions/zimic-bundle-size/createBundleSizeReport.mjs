@@ -14,7 +14,7 @@ import { gzipSync } from 'zlib';
 
 const PUBLIC_PACKAGE_DIRECTORIES = ['zimic-http', 'zimic-fetch', 'zimic-ws', 'zimic-interceptor'];
 
-// Both checkouts are measured with the same tsup, so that a tsup upgrade alone does not appear as a size change.
+// Both checkouts are measured with the same tsup, so that differences come from the built files, not the measurement.
 const TSUP_FILE = path.resolve(import.meta.dirname, '../../../packages/zimic-http/node_modules/.bin/tsup');
 
 const execFileAsync = promisify(execFile);
