@@ -514,7 +514,6 @@ describe('WebSocketServer', () => {
     it('should type connected clients as the server side', () => {
       type ConnectedClient = WebSocketServer.EventListenerParameters<DirectionalSchema>['connection'][0];
 
-      // TypeScript treats clients on different sides as equal types, so only the messages they send tell the side.
       expectTypeOf<ConnectedClient['send']>()
         .parameter(0)
         .toEqualTypeOf<WebSocketMessageData<WebSocketSchemaMessage.Server<DirectionalSchema>>>();

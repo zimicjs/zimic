@@ -55,7 +55,6 @@ type WebSocketServerRawEventListener<Type extends WebSocketServer.EventType> = (
   ...parameters: WebSocketServerRawEventListenerParameters[Type]
 ) => void;
 
-// The first constructor argument of a client depends on its path, which TypeScript cannot resolve for a generic schema.
 type WebSocketServerSideClientConstructor<Schema extends WebSocketSchema> = new (
   socket: WebSocket,
 ) => WebSocketClient<Schema, WebSocketSchemaPath.Literal<Schema>, 'server'>;
