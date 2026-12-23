@@ -151,6 +151,30 @@ export function declareEventsSocketIOProtocolTests(options: EventsSocketIOProtoc
       );
     });
 
+    it.each([
+      { action: 'socket disconnects', leave: (socket: Socket) => socket.disconnect() },
+      { action: 'connection closes', leave: (socket: Socket) => socket.io.engine.close() },
+    ])('should intercept events sent right before their $action', async ({ leave }) => {
+      await usingWebSocketInterceptor<ChatSchema>(
+        getSocketIOInterceptorOptions({}, { messageSaving: { enabled: true } }),
+        async (interceptor) => {
+          const handler = await interceptor.message().with({ type: 'user:join' }).times(1);
+
+          await usingSocket(baseURL, { transports }, async (socket) => {
+            await waitForSocketConnection(socket);
+
+            socket.emit('user:join', { name: 'Name' });
+            leave(socket);
+
+            await waitFor(() => expect(handler.messages).toHaveLength(1));
+            expect(handler.messages[0].data).toStrictEqual({ type: 'user:join', data: { name: 'Name' } });
+
+            await handler.checkTimes();
+          });
+        },
+      );
+    });
+
     it('should report unhandled events as messages from their session', async () => {
       const onUnhandledMessage = vi.fn<UnhandledMessageStrategy.DeclarationFactory>(() => ({ log: true }));
 
