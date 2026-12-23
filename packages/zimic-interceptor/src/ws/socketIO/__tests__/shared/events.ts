@@ -1,3 +1,4 @@
+import { createPromiseWithResolvers } from '@zimic/utils/data';
 import { waitFor } from '@zimic/utils/time';
 import type { WebSocketSchemaMessage } from '@zimic/ws';
 import type { Socket } from 'socket.io-client';
@@ -174,6 +175,58 @@ export function declareEventsSocketIOProtocolTests(options: EventsSocketIOProtoc
         },
       );
     });
+
+    it.each([
+      { lifecycleAction: 'cleared', letGo: (interceptor: ChatInterceptor) => interceptor.clear() },
+      { lifecycleAction: 'stopped', letGo: (interceptor: ChatInterceptor) => interceptor.stop() },
+    ])(
+      'should not apply the unhandled message strategy after $lifecycleAction while an event from a disconnected socket is being handled',
+      async ({ letGo }) => {
+        const restrictionStartedPromise = createPromiseWithResolvers<void>();
+        const restrictionReleasedPromise = createPromiseWithResolvers<void>();
+
+        const onUnhandledMessage = vi.fn<UnhandledMessageStrategy.DeclarationFactory>(() => ({ log: false }));
+
+        await usingWebSocketInterceptor<ChatSchema>(
+          { ...getSocketIOInterceptorOptions(), onUnhandledMessage },
+          async (interceptor) => {
+            await interceptor.message().with(async () => {
+              restrictionStartedPromise.resolve();
+              await restrictionReleasedPromise;
+              return false;
+            });
+
+            await usingSocket(baseURL, { transports }, async (socket) => {
+              await waitForSocketConnection(socket);
+
+              socket.emit('user:join', { name: 'First' });
+              await restrictionStartedPromise;
+
+              socket.disconnect();
+              await waitFor(() => expect(interceptor.clients).toHaveLength(0));
+            });
+
+            const letGoPromise = letGo(interceptor);
+            restrictionReleasedPromise.resolve();
+            await letGoPromise;
+
+            // Only a stopped interceptor starts again. Starting does nothing if it is running.
+            await interceptor.start();
+
+            // The first event finishes being handled once its restriction is released, so the strategy being applied
+            // only to an event from a new socket means that it was not applied to the first one.
+            await usingSocket(baseURL, { transports }, async (socket) => {
+              await waitForSocketConnection(socket);
+
+              socket.emit('user:join', { name: 'Second' });
+
+              await waitFor(() => expect(onUnhandledMessage).toHaveBeenCalled());
+              expect(onUnhandledMessage.mock.calls).toEqual([[{ type: 'user:join', data: { name: 'Second' } }]]);
+            });
+          },
+        );
+      },
+    );
 
     it('should report unhandled events as messages from their session', async () => {
       const onUnhandledMessage = vi.fn<UnhandledMessageStrategy.DeclarationFactory>(() => ({ log: true }));

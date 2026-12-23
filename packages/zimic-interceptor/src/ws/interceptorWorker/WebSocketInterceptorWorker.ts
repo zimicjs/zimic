@@ -50,6 +50,9 @@ interface WebSocketMessageHandler {
 interface WebSocketConnectionHolder {
   interceptor: WebSocketInterceptorImplementation<WebSocketSchema>;
   client: InternalWebSocketInterceptorClient;
+  // The clear generation of the interceptor when the message arrived or, for clients of protocols, when the client
+  // started being decided.
+  clearGeneration: object;
 }
 
 // A client opened by a protocol, from the moment its connection starts being decided.
@@ -120,11 +123,6 @@ abstract class WebSocketInterceptorWorker {
   private messageHandlers: WebSocketMessageHandler[] = [];
   private connectionHandlers: WebSocketConnectionHandler[] = [];
   private protocolClients = new Set<ProtocolWebSocketClient>();
-
-  // Clients whose holders let the connection go. A client that closes leaves its interceptors without being released,
-  // because a real server still receives the messages sent before the close.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  private releasedClients = new WeakSet<InternalWebSocketInterceptorClient<any>>();
 
   // Protocols decode messages and open clients while they handle a frame, so remote workers set this for that time.
   protected wasClearedAfterClaimedFrame?: ClearCheck<WebSocketClearTarget>;
@@ -449,6 +447,7 @@ abstract class WebSocketInterceptorWorker {
       holders: holdingInterceptors.map((interceptor) => ({
         interceptor,
         client: this.createHolderClient(interceptor, options),
+        clearGeneration: interceptor.clearGeneration,
       })),
       onRelease: options.onRelease,
     };
@@ -517,7 +516,7 @@ abstract class WebSocketInterceptorWorker {
       }
 
       protocolClient.holders = protocolClient.holders.filter((holder) => holder !== releasedHolder);
-      this.releaseClient(releasedHolder.interceptor, releasedHolder.client);
+      releasedHolder.interceptor.removeClient(releasedHolder.client);
 
       if (protocolClient.holders.length === 0) {
         this.protocolClients.delete(protocolClient);
@@ -634,17 +633,10 @@ abstract class WebSocketInterceptorWorker {
     await newestHolder?.interceptor.logUnhandledMessageIfNecessary(message, newestHolder.client.url);
   }
 
-  // A released holder ignores the messages it is still handling.
-  protected releaseClient<Schema extends WebSocketSchema>(
-    interceptor: AnyWebSocketInterceptorImplementation<Schema>,
-    client: InternalWebSocketInterceptorClient<Schema>,
-  ) {
-    interceptor.removeClient(client);
-    this.releasedClients.add(client);
-  }
-
+  // Clearing or stopping an interceptor makes it ignore the messages it is still handling, even if their client already
+  // closed. A client closing by itself does not, because a real server still receives the messages sent before the close.
   private isHoldingConnection(holder: WebSocketConnectionHolder) {
-    return !this.releasedClients.has(holder.client);
+    return holder.clearGeneration === holder.interceptor.clearGeneration;
   }
 
   // Handlers that failed only on restrictions record their diffs. The newest handler that failed for any other cause

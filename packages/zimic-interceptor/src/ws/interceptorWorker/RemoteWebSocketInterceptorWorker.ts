@@ -372,7 +372,13 @@ class RemoteWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
     const holders = message.interceptorIds.flatMap((interceptorId) => {
       const registeredInterceptor = this.registeredInterceptors.get(interceptorId);
       const client = registeredInterceptor?.clients.get(message.clientId);
-      return registeredInterceptor && client ? [{ interceptor: registeredInterceptor.interceptor, client }] : [];
+
+      if (!registeredInterceptor || !client) {
+        return [];
+      }
+
+      const { interceptor } = registeredInterceptor;
+      return [{ interceptor, client, clearGeneration: interceptor.clearGeneration }];
     });
 
     const deserializedMessageData = deserializeWebSocketMessageDataFromTransport(message.data);
@@ -410,7 +416,7 @@ class RemoteWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
 
     for (const registeredInterceptor of selectedInterceptors) {
       for (const client of registeredInterceptor.clients.values()) {
-        this.releaseClient(registeredInterceptor.interceptor, client);
+        registeredInterceptor.interceptor.removeClient(client);
       }
 
       if (options.preserveInterceptorRegistration) {

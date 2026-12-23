@@ -85,8 +85,7 @@ class WebSocketInterceptorImplementation<
   private numberOfPendingStarts = 0;
   private numberOfPendingStops = 0;
   private lifecycleQueue: Promise<void> = Promise.resolve();
-  private messageSavingGeneration = {};
-  private connectionSavingGeneration = {};
+  #clearGeneration = {};
 
   constructor(options: {
     type: WebSocketInterceptorType;
@@ -156,8 +155,10 @@ class WebSocketInterceptorImplementation<
   }
 
   // The clients are released first, because stopping closes their connections, and a client whose connection closes
-  // before it is told to disconnect tries to reconnect.
+  // before it is told to disconnect tries to reconnect. Stopping a protocol may take a while, so the messages still
+  // being handled are dropped now instead of when the interceptor clears its handlers.
   private async stopProtocol() {
+    this.#clearGeneration = {};
     this.workerOrThrow.releaseProtocolClients(this);
     await this.protocol?.stop();
   }
@@ -393,17 +394,17 @@ class WebSocketInterceptorImplementation<
     handler: AnyWebSocketConnectionHandlerImplementation,
     request: WebSocketInterceptorConnectionRequest,
   ) {
-    const connectionSavingGeneration = this.connectionSavingGeneration;
-    const clearGeneration = handler.clearGeneration;
+    const clearGeneration = this.#clearGeneration;
+    const handlerClearGeneration = handler.clearGeneration;
 
     const action = await handler.applyDeclarations(request);
 
     // A handler cleared while deciding the connection does not apply its action or save it, even if redeclared.
-    if (action === null || clearGeneration !== handler.clearGeneration) {
+    if (action === null || handlerClearGeneration !== handler.clearGeneration) {
       return null;
     }
 
-    if (this.connectionSaving.enabled && connectionSavingGeneration === this.connectionSavingGeneration) {
+    if (this.connectionSaving.enabled && clearGeneration === this.#clearGeneration) {
       handler.saveInterceptedConnection(request);
     }
 
@@ -429,13 +430,13 @@ class WebSocketInterceptorImplementation<
     message: WebSocketInterceptorMessageData<WebSocketMessageSchema>,
     context: WebSocketMessageHandlerApplyContext<Schema>,
   ) {
-    const messageSavingGeneration = this.messageSavingGeneration;
-    const clearGeneration = handler.clearGeneration;
+    const clearGeneration = this.#clearGeneration;
+    const handlerClearGeneration = handler.clearGeneration;
 
     const declaration = await handler.applyDeclarations(message, context);
 
     // A handler cleared while computing its response does not send it or save the message, even if redeclared.
-    if (declaration === null || clearGeneration !== handler.clearGeneration) {
+    if (declaration === null || handlerClearGeneration !== handler.clearGeneration) {
       return false;
     }
 
@@ -443,7 +444,7 @@ class WebSocketInterceptorImplementation<
       handler.sendResponse(declaration.response, context);
     }
 
-    if (this.messageSaving.enabled && messageSavingGeneration === this.messageSavingGeneration) {
+    if (this.messageSaving.enabled && clearGeneration === this.#clearGeneration) {
       handler.saveInterceptedMessage(message, context);
     }
 
@@ -498,6 +499,11 @@ class WebSocketInterceptorImplementation<
     this.worker?.reportClearedHandler(handler);
   }
 
+  // Changes when the interceptor is cleared or stopped, so work started before can tell that it is outdated.
+  get clearGeneration() {
+    return this.#clearGeneration;
+  }
+
   clear() {
     return this.clearAndOptionallyUnregister({ preserveInterceptorRegistration: true });
   }
@@ -505,8 +511,7 @@ class WebSocketInterceptorImplementation<
   private clearAndOptionallyUnregister(options: { preserveInterceptorRegistration: boolean }) {
     const worker = this.workerOrThrow;
 
-    this.messageSavingGeneration = {};
-    this.connectionSavingGeneration = {};
+    this.#clearGeneration = {};
 
     const clearResult = worker.clearHandlers({ interceptor: this, ...options });
 

@@ -426,10 +426,14 @@ class LocalWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
     registration: WebSocketClientRegistration,
     data: WebSocketMessageData<WebSocketMessageSchema>,
   ) {
-    const holders = registration.holders.map(({ registeredInterceptor, client }) => ({
-      interceptor: registeredInterceptor.interceptor,
-      client,
-    }));
+    // Interceptors cleared before the message arrived no longer hold the connection.
+    const holders = registration.holders
+      .filter(({ registeredInterceptor, client }) => registeredInterceptor.clients.has(client))
+      .map(({ registeredInterceptor: { interceptor }, client }) => ({
+        interceptor,
+        client,
+        clearGeneration: interceptor.clearGeneration,
+      }));
 
     void this.handleRawMessageWithHandlers(data, holders);
   }
@@ -474,7 +478,7 @@ class LocalWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
     for (const registeredInterceptor of selectedInterceptors) {
       for (const [client, registration] of registeredInterceptor.clients) {
         registeredInterceptor.clients.delete(client);
-        this.releaseClient(registeredInterceptor.interceptor, client);
+        registeredInterceptor.interceptor.removeClient(client);
 
         // Clearing or stopping one interceptor must not affect the others, so a shared connection stays open until its
         // last holder lets it go.
