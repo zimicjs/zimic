@@ -22,6 +22,14 @@
 - When adding or changing a member with a native counterpart, add type tests proving the class is assignable to the native type and runtime tests asserting the native behavior.
 - `@zimic/interceptor` interceptor and handler APIs may favor test ergonomics. The requests, responses, headers, search params, form data, and sockets it exposes keep native parity.
 
+## Readers
+
+Match the detail and terms of each text to the people who read it:
+
+- **Library users**, developers who use Zimic in their projects: the website docs, the root and package READMEs, the `examples` projects with their READMEs and code comments, public JSDoc, error messages, CLI output, and release notes. Describe the public API and the behavior they can observe or control. Leave out internal mechanisms, private names, and internal dependencies.
+- **Coding agents working for library users:** the `rules` in `context7.json`. Follow the same limits as for library users.
+- **Contributors:** `CONTRIBUTING.md`, code comments elsewhere, tests, issues, and pull request descriptions.
+
 ## Public JSDoc
 
 These rules apply to packages intended for direct external use.
