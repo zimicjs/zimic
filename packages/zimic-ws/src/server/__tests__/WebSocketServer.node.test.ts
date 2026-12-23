@@ -6,7 +6,7 @@ import { Socket } from 'net';
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import { WebSocketClient } from '@/client/WebSocketClient';
-import { WebSocketSchema } from '@/types/schema';
+import { WebSocketMessageData, WebSocketSchema, WebSocketSchemaMessage } from '@/types/schema';
 
 import ClosedWebSocketServerError from '../errors/ClosedWebSocketServerError';
 import { WebSocketServer } from '../WebSocketServer';
@@ -512,13 +512,12 @@ describe('WebSocketServer', () => {
     }>;
 
     it('should type connected clients as the server side', () => {
-      function declareServer(server: WebSocketServer<DirectionalSchema>) {
-        server.addEventListener('connection', (client) => {
-          expectTypeOf(client).toEqualTypeOf<WebSocketClient<DirectionalSchema, '/rooms/:roomId', 'server'>>();
-        });
-      }
+      type ConnectedClient = WebSocketServer.EventListenerParameters<DirectionalSchema>['connection'][0];
 
-      expectTypeOf(declareServer).toBeFunction();
+      // TypeScript treats clients on different sides as equal types, so only the messages they send tell the side.
+      expectTypeOf<ConnectedClient['send']>()
+        .parameter(0)
+        .toEqualTypeOf<WebSocketMessageData<WebSocketSchemaMessage.Server<DirectionalSchema>>>();
     });
   });
 });
