@@ -55,6 +55,11 @@ type WebSocketServerRawEventListener<Type extends WebSocketServer.EventType> = (
   ...parameters: WebSocketServerRawEventListenerParameters[Type]
 ) => void;
 
+// The first constructor argument of a client depends on its path, which TypeScript cannot resolve for a generic schema.
+type WebSocketServerSideClientConstructor<Schema extends WebSocketSchema> = new (
+  socket: WebSocket,
+) => WebSocketClient<Schema, WebSocketSchemaPath.Literal<Schema>, 'server'>;
+
 /** @see {@link https://zimic.dev/docs/ws/api/websocket-server `WebSocketServer` API reference} */
 export class WebSocketServer<Schema extends WebSocketSchema> {
   #httpServer: HttpServer | HttpsServer;
@@ -173,14 +178,8 @@ export class WebSocketServer<Schema extends WebSocketSchema> {
         const typedListener = listener as WebSocketServer.EventListener<Schema, 'connection'>;
 
         return ((...[rawClient, ...parameters]: WebSocketServerRawEventListenerParameters['connection']) => {
-          const wrappedClient =
-            rawClient instanceof WebSocketClient
-              ? rawClient
-              : (new WebSocketClient<WebSocketSchema>(rawClient) as unknown as WebSocketClient<
-                  Schema,
-                  WebSocketSchemaPath.Literal<Schema>,
-                  'server'
-                >);
+          const ServerSideClient: WebSocketServerSideClientConstructor<Schema> = WebSocketClient;
+          const wrappedClient = rawClient instanceof WebSocketClient ? rawClient : new ServerSideClient(rawClient);
 
           typedListener.call(this, wrappedClient, ...parameters);
         }) as WebSocketServerRawEventListener<Type>;
