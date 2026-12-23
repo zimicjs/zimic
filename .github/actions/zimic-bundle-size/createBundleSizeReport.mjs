@@ -5,8 +5,7 @@
  */
 
 import { execFile } from 'child_process';
-import { existsSync } from 'fs';
-import fs from 'fs/promises';
+import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { promisify } from 'util';
@@ -20,32 +19,42 @@ const TSUP_FILE = path.resolve(import.meta.dirname, '../../../packages/zimic-htt
 const STATUS_ICONS = {
   larger: '🟡 ▲',
   smaller: '🟢 ▼',
-  added: '✚',
-  removed: '✖',
+  added: '🟢 ✚',
+  removed: '🟢 ✖',
   unchanged: '🟢',
 };
 
 const execFileAsync = promisify(execFile);
 
 async function bundleEntryPoint(packageDirectory, entryFile) {
-  const outputDirectory = await fs.mkdtemp(path.join(os.tmpdir(), 'zimic-bundle-size-'));
+  const outputDirectory = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'zimic-bundle-size-'));
 
   try {
-    // The explicit target keeps the published syntax. By default, tsup would transpile it again based on tsconfig.json.
-    const bundleOptions = ['--no-config', '--format', 'esm', '--platform', 'node', '--target', 'esnext'];
-    // Without splitting, the bundle includes the chunks that the entry point shares with others.
-    const sizeOptions = ['--minify', '--treeshake', '--no-splitting'];
-
     await execFileAsync(
       TSUP_FILE,
-      [entryFile, ...bundleOptions, ...sizeOptions, '--out-dir', outputDirectory, '--silent'],
+      [
+        entryFile,
+        '--no-config',
+        '--format',
+        'esm',
+        '--platform',
+        'node',
+        '--target',
+        'esnext',
+        '--minify',
+        '--treeshake',
+        '--no-splitting',
+        '--out-dir',
+        outputDirectory,
+        '--silent',
+      ],
       { cwd: packageDirectory },
     );
 
-    const [bundleFileName] = await fs.readdir(outputDirectory);
-    return await fs.readFile(path.join(outputDirectory, bundleFileName));
+    const [bundleFileName] = await fs.promises.readdir(outputDirectory);
+    return await fs.promises.readFile(path.join(outputDirectory, bundleFileName));
   } finally {
-    await fs.rm(outputDirectory, { recursive: true, force: true });
+    await fs.promises.rm(outputDirectory, { recursive: true, force: true });
   }
 }
 
@@ -56,25 +65,26 @@ async function measureEntryPoints(repositoryDirectory) {
     const packageDirectory = path.join(repositoryDirectory, 'packages', packageDirectoryName);
 
     // A package can exist in only one of the compared checkouts.
-    if (!existsSync(packageDirectory)) {
+    if (!fs.existsSync(packageDirectory)) {
       continue;
     }
 
-    const packageManifest = JSON.parse(await fs.readFile(path.join(packageDirectory, 'package.json'), 'utf-8'));
+    const packageJSONPath = path.join(packageDirectory, 'package.json');
+    const packageJSON = JSON.parse(await fs.promises.readFile(packageJSONPath, 'utf-8'));
 
     const entryPoints = await Promise.all(
-      Object.entries(packageManifest.exports)
+      Object.entries(packageJSON.exports)
         .filter(([exportPath]) => exportPath !== './package.json')
         .map(async ([exportPath, exportConditions]) => ({
-          name: path.posix.join(packageManifest.name, exportPath),
+          name: path.join(packageJSON.name, exportPath),
           bundle: await bundleEntryPoint(packageDirectory, exportConditions.import),
         })),
     );
 
     for (const { name, bundle } of entryPoints) {
-      const isTypeOnly = bundle.length === 0;
+      const isEmpty = bundle.length === 0;
 
-      if (!isTypeOnly) {
+      if (!isEmpty) {
         gzippedSizes.set(name, gzipSync(bundle).length);
       }
     }

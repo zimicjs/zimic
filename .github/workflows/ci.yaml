@@ -291,15 +291,13 @@ jobs:
       pull-requests: write
 
     env:
-      # Turbo hashes this variable, so both builds need the same value to share cached results.
-      NODE_VERSION: lts/*
+      NODE_VERSION: 26
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 2
-          # This job builds pull request code, which must not find the token that can write comments on disk.
           persist-credentials: false
 
       - name: Set up Zimic
