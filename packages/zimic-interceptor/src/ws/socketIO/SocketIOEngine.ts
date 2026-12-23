@@ -36,6 +36,7 @@ import {
 } from './constants';
 import InvalidSocketIOPollingInterceptorError from './errors/InvalidSocketIOPollingInterceptorError';
 import MismatchedSocketIOProtocolOptionsError from './errors/MismatchedSocketIOProtocolOptionsError';
+import { createMessagePacket, receiveEventPacket } from './messagePackets';
 import SocketIOPollingTransport from './SocketIOPollingTransport';
 import type SocketIOProtocol from './SocketIOProtocol';
 import type { SocketIOMessage } from './types/messages';
@@ -96,9 +97,6 @@ type AnySocketIOProtocol = SocketIOProtocol<any>;
 
 interface SocketIONamespaceConnection {
   namespace: string;
-  // Opens the client and translates its packets. The protocols of a namespace translate packets alike, so it keeps doing
-  // it even if its interceptor lets the connection go.
-  protocol: AnySocketIOProtocol;
   // The protocols whose interceptors hold the connection, in the order they started, with the controllers that make each
   // one let it go.
   holders: Map<AnySocketIOProtocol, AbortController>;
@@ -397,7 +395,7 @@ class SocketIOEngine {
       this.releaseNamespaceConnection(session, connection);
     } else if (packet.type === PacketType.EVENT) {
       // Parsers emit binary events as event packets once their attachments arrive.
-      connection.protocol.receiveEventPacket(connection.client, packet);
+      receiveEventPacket(connection.client, packet);
     }
   }
 
@@ -623,13 +621,12 @@ class SocketIOEngine {
 
     const connection: SocketIONamespaceConnection = {
       namespace,
-      protocol: holderProtocols[0],
       holders: new Map(holderProtocols.map((protocol) => [protocol, new AbortController()])),
     };
 
     session.connections.set(namespace, connection);
 
-    void this.openNamespaceClient(session, connection, auth)
+    void this.openNamespaceClient(session, connection, holderProtocols[0], auth)
       .catch((error: unknown) => {
         console.error(error);
       })
@@ -653,9 +650,10 @@ class SocketIOEngine {
   private async openNamespaceClient(
     session: SocketIOEngineSession,
     connection: SocketIONamespaceConnection,
+    protocol: AnySocketIOProtocol,
     auth: WebSocketInterceptorProtocolClientAuth,
   ) {
-    const openClientResult = await connection.protocol.openClient({
+    const openClientResult = await protocol.openClient({
       url: session.url,
       auth,
       holders: Array.from(connection.holders, ([protocol, releaseController]) => ({
@@ -663,7 +661,7 @@ class SocketIOEngine {
         signal: releaseController.signal,
       })),
       send: (message: SocketIOMessage) => {
-        this.sendSocketPacket(session, connection.protocol.createMessagePacket(message));
+        this.sendSocketPacket(session, createMessagePacket(connection.namespace, message));
       },
       close: () => this.disconnectNamespaceConnection(session, connection),
       onOpen: (client) => this.acceptNamespaceConnection(session, connection, client),
