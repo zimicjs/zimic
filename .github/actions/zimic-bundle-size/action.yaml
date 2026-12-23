@@ -58,12 +58,13 @@ runs:
             per_page: 100,
           });
 
-          const existingComment = comments.find(
+          const previousComments = comments.filter(
             (comment) => comment.user?.login === COMMENT_AUTHOR && comment.body?.startsWith(COMMENT_MARKER),
           );
 
-          if (existingComment) {
-            await github.rest.issues.updateComment({ ...context.repo, comment_id: existingComment.id, body });
-          } else {
-            await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body });
+          // A new comment appears after the latest activity, while an updated one would keep its old position.
+          await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body });
+
+          for (const comment of previousComments) {
+            await github.rest.issues.deleteComment({ ...context.repo, comment_id: comment.id });
           }
