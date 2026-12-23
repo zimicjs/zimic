@@ -57,8 +57,8 @@ export interface WebSocketInterceptorProtocolClientOptions<ServerMessage> {
   auth: WebSocketInterceptorProtocolClientAuth;
 
   /**
-   * The interceptors that would hold the client, in the order they started. All of them must have the connection scope
-   * of the interceptor opening the client.
+   * The interceptors that would hold the client, in the order they started. All of them must have the worker of the
+   * interceptor opening the client.
    */
   holders: WebSocketInterceptorProtocolClientHolder[];
 
@@ -91,10 +91,10 @@ export interface WebSocketInterceptorProtocolContext<ServerMessage> {
     baseURL: string;
 
     /**
-     * Interceptors can share connections only if they have the same connection scope, compared by identity.
-     * Interceptors with different authentication tokens have different ones.
+     * Interceptors can share connections only if they have the same worker, compared by identity. Interceptors with
+     * different authentication tokens have different ones.
      */
-    connectionScope: object;
+    worker: object;
   };
 
   /**

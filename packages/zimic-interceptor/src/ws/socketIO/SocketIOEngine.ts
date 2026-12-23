@@ -195,7 +195,7 @@ async function waitForPollResponses() {
   await waitForNextTask();
 }
 
-// Each engine serves the interceptors of one connection scope and base URL.
+// Each engine serves the interceptors of one worker and base URL.
 const engines = new Set<SocketIOEngine>();
 
 function findSocketIOEngine(interceptor: SocketIOEngineInterceptor) {
@@ -233,7 +233,7 @@ class SocketIOEngine {
   // The Socket.IO path matches with or without a trailing slash, so base URLs that differ only by it share an engine.
   serves(interceptor: SocketIOEngineInterceptor) {
     return (
-      interceptor.connectionScope === this.interceptor.connectionScope &&
+      interceptor.worker === this.interceptor.worker &&
       removeTrailingSlash(interceptor.baseURL) === removeTrailingSlash(this.interceptor.baseURL)
     );
   }
