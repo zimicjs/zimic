@@ -378,7 +378,14 @@ class RemoteWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
       }
 
       const { interceptor } = registeredInterceptor;
-      return [{ interceptor, client, clearGeneration: interceptor.clearGeneration }];
+
+      return [
+        {
+          interceptor,
+          client,
+          clearGeneration: interceptor.clearGeneration,
+        },
+      ];
     });
 
     const deserializedMessageData = deserializeWebSocketMessageDataFromTransport(message.data);
