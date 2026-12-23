@@ -14,6 +14,9 @@ import { gzipSync } from 'zlib';
 
 const PUBLIC_PACKAGE_DIRECTORIES = ['zimic-http', 'zimic-fetch', 'zimic-ws', 'zimic-interceptor'];
 
+// Both checkouts are measured with the same tsup, so that a tsup upgrade alone does not appear as a size change.
+const TSUP_FILE = path.resolve(import.meta.dirname, '../../../packages/zimic-http/node_modules/.bin/tsup');
+
 const execFileAsync = promisify(execFile);
 
 async function bundleEntryPoint(packageDirectory, entryFile) {
@@ -26,8 +29,8 @@ async function bundleEntryPoint(packageDirectory, entryFile) {
     const sizeOptions = ['--minify', '--treeshake', '--no-splitting'];
 
     await execFileAsync(
-      'pnpm',
-      ['exec', 'tsup', entryFile, ...bundleOptions, ...sizeOptions, '--out-dir', outputDirectory, '--silent'],
+      TSUP_FILE,
+      [entryFile, ...bundleOptions, ...sizeOptions, '--out-dir', outputDirectory, '--silent'],
       { cwd: packageDirectory },
     );
 
@@ -90,11 +93,11 @@ function formatChange(baseSize, headSize) {
   return `${icon} ${sign}${formatSize(absoluteDifference)} (${sign}${percentage}%)`;
 }
 
-function formatRow(entryPoint, baseSize, headSize) {
+function formatRow(entryPointName, baseSize, headSize) {
   const existsInBoth = baseSize !== undefined && headSize !== undefined;
 
   const columns = [
-    `\`${entryPoint}\``,
+    `\`${entryPointName}\``,
     baseSize === undefined ? '-' : formatSize(baseSize),
     headSize === undefined ? '-' : formatSize(headSize),
     existsInBoth ? formatChange(baseSize, headSize) : '-',
@@ -107,16 +110,14 @@ const [baseDirectory, headDirectory] = process.argv.slice(2);
 
 const baseSizes = await measureEntryPoints(baseDirectory);
 const headSizes = await measureEntryPoints(headDirectory);
-const entryPoints = new Set([...headSizes.keys(), ...baseSizes.keys()]);
+const entryPointNames = new Set([...headSizes.keys(), ...baseSizes.keys()]);
 
 const report = [
   '### Bundle size',
   '',
   '| Entry point | Before | After | Change |',
   '| --- | ---: | ---: | ---: |',
-  ...Array.from(entryPoints, (entryPoint) =>
-    formatRow(entryPoint, baseSizes.get(entryPoint), headSizes.get(entryPoint)),
-  ),
+  ...Array.from(entryPointNames, (name) => formatRow(name, baseSizes.get(name), headSizes.get(name))),
   '',
   'ESM bundles, minified and gzipped, without dependencies.',
 ];
