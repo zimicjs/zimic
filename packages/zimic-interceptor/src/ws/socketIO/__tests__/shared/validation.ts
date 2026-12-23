@@ -1,3 +1,4 @@
+import { createPromiseWithResolvers } from '@zimic/utils/data';
 import { waitFor } from '@zimic/utils/time';
 import { createInvalidTypeOfCases, ValidationError } from '@zimic/utils/validation';
 import { WebSocketClient, type WebSocketSchema } from '@zimic/ws';
@@ -6,6 +7,8 @@ import * as defaultParser from 'socket.io-parser';
 import type { Packet } from 'socket.io-parser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { InterceptorServerWebSocketSchema } from '@/server/types/schema';
+import InterceptorWebSocketClient from '@/utils/webSocket/WebSocketClient';
 import { usingIgnoredConsole } from '@tests/utils/console';
 import { usingWebSocketInterceptor } from '@tests/utils/interceptors';
 import { usingSocket, waitForSocketConnection } from '@tests/utils/socketIO';
@@ -465,6 +468,61 @@ export function declareValidationSocketIOProtocolTests(options: SharedSocketIOPr
         });
       });
     });
+
+    // Only remote interceptors wait for the interceptor server to stop, after their protocol is free to start again.
+    if (type === 'remote') {
+      it('should connect sockets to the interceptor that started with a protocol while the previous one using it stops', async () => {
+        const protocol = createSocketIOProtocol({ polling });
+
+        const stopStartedPromise = createPromiseWithResolvers<void>();
+        const stopReleasedPromise = createPromiseWithResolvers<void>();
+
+        await usingWebSocketInterceptor<AnySchema>({ type, baseURL, protocol }, async (stoppingInterceptor) => {
+          const request = InterceptorWebSocketClient.prototype.request;
+
+          let isStopHeld = false;
+
+          // No public path delays the server, so the first reset, which the stopping interceptor waits for, is held.
+          const requestSpy = vi
+            .spyOn(InterceptorWebSocketClient.prototype, 'request')
+            .mockImplementation(async function (
+              this: InterceptorWebSocketClient<InterceptorServerWebSocketSchema>,
+              channel,
+              ...rest
+            ) {
+              const shouldHoldReset = channel === 'interceptors/ws/workers/reset' && !isStopHeld;
+
+              if (shouldHoldReset) {
+                isStopHeld = true;
+                stopStartedPromise.resolve();
+                await stopReleasedPromise;
+              }
+
+              const reply: unknown = await request.call(this, channel, ...rest);
+              return reply;
+            });
+
+          const stopPromise = stoppingInterceptor.stop();
+
+          try {
+            await stopStartedPromise;
+
+            await usingWebSocketInterceptor<AnySchema>({ type, baseURL, protocol }, async (startedInterceptor) => {
+              await usingSocket(baseURL, { transports: [PollingTransport] }, async (socket) => {
+                await waitForSocketConnection(socket);
+
+                expect(startedInterceptor.clients).toHaveLength(1);
+                expect(stoppingInterceptor.clients).toHaveLength(0);
+              });
+            });
+          } finally {
+            stopReleasedPromise.resolve();
+            await stopPromise;
+            requestSpy.mockRestore();
+          }
+        });
+      });
+    }
 
     describe.each([
       { namespaceDescription: 'the same namespace', namespace: '/' },

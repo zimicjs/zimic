@@ -22,7 +22,7 @@ import NotRunningWebSocketInterceptorError from './errors/NotRunningWebSocketInt
 import RunningWebSocketInterceptorError from './errors/RunningWebSocketInterceptorError';
 import type { WebSocketInterceptorConnectionRequest, WebSocketInterceptorMessageData } from './types/messages';
 import type { UnhandledMessageStrategy, WebSocketInterceptorType } from './types/options';
-import type { WebSocketInterceptorSchemaProtocol } from './types/protocol';
+import type { WebSocketInterceptorProtocolInterceptor, WebSocketInterceptorSchemaProtocol } from './types/protocol';
 import type { WebSocketInterceptorConnectionSaving, WebSocketInterceptorMessageSaving } from './types/public';
 import type { WebSocketInterceptorPathMessage } from './types/schema';
 import {
@@ -74,6 +74,9 @@ class WebSocketInterceptorImplementation<
   #clients: InternalWebSocketInterceptorClient<Schema>[] = [];
 
   readonly protocol: WebSocketInterceptorSchemaProtocol<Schema> | undefined;
+  // Identifies this interceptor to its protocol since the last start. The protocol itself does not, because an
+  // interceptor starting with it may be registered at the same time as the one that is stopping.
+  protocolInterceptor?: WebSocketInterceptorProtocolInterceptor;
 
   private createWorker: () => WebSocketInterceptorWorker;
   private deleteWorker: () => void;
@@ -139,11 +142,24 @@ class WebSocketInterceptorImplementation<
     );
   }
 
-  private createProtocolContext(): Parameters<WebSocketInterceptorSchemaProtocol<Schema>['start']>[0] {
-    return {
-      interceptor: { type: this.type, baseURL: this.baseURLAsString, worker: this.workerOrThrow },
+  private async startProtocol() {
+    if (!this.protocol) {
+      return;
+    }
+
+    this.protocolInterceptor = { type: this.type, baseURL: this.baseURLAsString, worker: this.workerOrThrow };
+
+    await this.protocol.start({
+      interceptor: this.protocolInterceptor,
       openClient: (options) => this.workerOrThrow.openProtocolClient(options),
-    };
+    });
+  }
+
+  // The clients are released first, because stopping closes their connections, and a client whose connection closes
+  // before it is told to disconnect tries to reconnect.
+  private async stopProtocol() {
+    this.workerOrThrow.releaseProtocolClients(this);
+    await this.protocol?.stop();
   }
 
   private getDefaultSavingEnabled(): boolean {
@@ -220,12 +236,12 @@ class WebSocketInterceptorImplementation<
 
       // Starts before the worker routes connections here, so the protocol claims all of them. A rejected start cleans up
       // after itself.
-      await this.protocol?.start(this.createProtocolContext());
+      await this.startProtocol();
 
       try {
         await this.worker.use(this);
       } catch (error) {
-        await this.protocol?.stop();
+        await this.stopProtocol();
         throw error;
       }
 
@@ -261,7 +277,7 @@ class WebSocketInterceptorImplementation<
     }
 
     try {
-      await this.protocol?.stop();
+      await this.stopProtocol();
     } finally {
       // Clearing and unregistering in one worker call sends a single reset to a remote server, so no connection opened
       // during the stop reaches an interceptor that is cleared but still registered.
@@ -494,6 +510,7 @@ class WebSocketInterceptorImplementation<
 
     const clearResult = worker.clearHandlers({ interceptor: this, ...options });
 
+    worker.releaseProtocolClients(this);
     this.protocol?.clear();
 
     for (const handler of this.handlers) {

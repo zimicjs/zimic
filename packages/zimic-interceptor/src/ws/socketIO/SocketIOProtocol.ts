@@ -16,6 +16,10 @@ class SocketIOProtocol<ServerMessage extends SocketIOMessage> implements WebSock
 
   constructor(private options: SocketIOEngineOptions & { namespace: string }) {}
 
+  get interceptor() {
+    return this.context.interceptor;
+  }
+
   get namespace() {
     return this.options.namespace;
   }
