@@ -22,6 +22,7 @@ Thanks for your interest in contributing to Zimic! This document will guide you 
   - [Commits](#commits)
     - [Creating commits](#creating-commits)
   - [Pull requests](#pull-requests)
+  - [Writing documentation](#writing-documentation)
 - [Building](#building)
 - [Checking types](#checking-types)
 - [Linting](#linting)
@@ -224,6 +225,14 @@ After opening the pull request, a maintainer will review your changes and automa
 > [!IMPORTANT]
 >
 > In Zimic, we require 100% test coverage to ensure that any implementation is property tested and all of the behaviors exposed to users are verified by at least one test. The automated checks will fail if the coverage drops below 100%.
+
+### Writing documentation
+
+Before writing or reviewing documentation or any other text in the project, consider who will read it. Match the detail and terms to those readers:
+
+- **Library users**, developers who use Zimic in their projects: the website docs, the root and package READMEs, the `examples` projects with their READMEs and code comments, public JSDoc, error messages, CLI output, and release notes. Describe the public API and the behavior they can observe or control. Leave out internal mechanisms, private names, and internal dependencies.
+- **Coding agents working for library users:** the `rules` in [`context7.json`](./context7.json). Follow the same limits as for library users.
+- **Contributors:** this guide, code comments outside `examples`, tests, issues, and pull request descriptions. Include the internal details they need to understand, change, or review the code.
 
 ## Building
 
