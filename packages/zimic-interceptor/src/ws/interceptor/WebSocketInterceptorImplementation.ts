@@ -155,10 +155,6 @@ class WebSocketInterceptorImplementation<
   }
 
   private async stopProtocol() {
-    // Stopping a protocol may take a while, in which messages still being handled could run effects or be reported as
-    // unhandled.
-    this.resetHandlers();
-
     // Stopping closes the connections of the clients, and a client whose connection closes before it is told to
     // disconnect tries to reconnect.
     this.workerOrThrow.releaseProtocolClients(this);
@@ -280,6 +276,9 @@ class WebSocketInterceptorImplementation<
     }
 
     try {
+      // Stopping a protocol may take a while, in which messages still being handled could run effects.
+      this.resetHandlersAndCancelPendingMessages();
+
       await this.stopProtocol();
     } finally {
       // Clearing and unregistering in one worker call sends a single reset to a remote server, so no connection opened
@@ -511,7 +510,7 @@ class WebSocketInterceptorImplementation<
   private clearAndOptionallyUnregister(options: { preserveInterceptorRegistration: boolean }) {
     const worker = this.workerOrThrow;
 
-    this.resetHandlers();
+    this.resetHandlersAndCancelPendingMessages();
 
     const clearResult = worker.clearHandlers({ interceptor: this, ...options });
 
@@ -523,7 +522,7 @@ class WebSocketInterceptorImplementation<
     return Promise.resolve(clearResult);
   }
 
-  private resetHandlers() {
+  private resetHandlersAndCancelPendingMessages() {
     this.#clearGeneration = {};
 
     for (const handler of this.handlers) {
