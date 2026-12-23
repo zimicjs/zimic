@@ -485,6 +485,41 @@ export function declareNamespacesSocketIOProtocolTests(options: SharedSocketIOPr
       });
     });
 
+    it('should keep a socket connected to another interceptor when the one that rejected it before is cleared', async () => {
+      await usingNamespaceInterceptors({}, async (_rootInterceptor, rejectingInterceptor) => {
+        await rejectingInterceptor.connection().respond({ action: 'reject' }).times(1);
+
+        await usingSocketManager(baseURL, { transports }, async (manager) => {
+          // The connected root socket keeps the Engine.IO session open, so the admin socket reconnects in it.
+          await waitForSocketConnection(manager.socket('/'));
+
+          const adminSocket = manager.socket('/admin');
+          await expect(waitForSocketConnection(adminSocket)).rejects.toThrow('Connection rejected');
+
+          await usingWebSocketInterceptor<AnySchema>(
+            getSocketIOInterceptorOptions({ namespace: '/admin' }),
+            async (otherInterceptor) => {
+              adminSocket.disconnect();
+              adminSocket.connect();
+              await waitForSocketConnection(adminSocket);
+
+              await rejectingInterceptor.clear();
+              expect(otherInterceptor.clients).toHaveLength(1);
+
+              const markerPromise = new Promise<void>((resolve) => {
+                adminSocket.once('marker', () => resolve());
+              });
+              otherInterceptor.server.send({ type: 'marker' });
+
+              // Packets arrive in order, so receiving the marker proves that the socket was not disconnected before it.
+              await markerPromise;
+              expect(adminSocket.connected).toBe(true);
+            },
+          );
+        });
+      });
+    });
+
     it('should fail with connect_error the connections to a namespace without an interceptor', async () => {
       await usingIgnoredConsole(['error'], async () => {
         await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
