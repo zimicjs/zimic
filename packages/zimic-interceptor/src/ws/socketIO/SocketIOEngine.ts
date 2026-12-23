@@ -222,8 +222,8 @@ function findStoppingSocketIOEngine(
   interceptor: WebSocketInterceptorProtocolInterceptor,
   polling: SocketIOPollingInterceptor | undefined,
 ) {
-  const enginesToWaitFor = [findSocketIOEngine(interceptor), polling && enginesByPolling.get(polling)];
-  return enginesToWaitFor.find((engine) => engine?.pendingStop !== undefined);
+  const candidateEngines = [findSocketIOEngine(interceptor), polling && enginesByPolling.get(polling)];
+  return candidateEngines.find((engine) => engine?.pendingStop !== undefined);
 }
 
 class SocketIOEngine {
@@ -397,7 +397,7 @@ class SocketIOEngine {
     }
 
     if (packet.type === PacketType.DISCONNECT) {
-      this.releaseNamespaceConnection(session, connection);
+      this.leaveNamespace(session, connection);
     } else if (packet.type === PacketType.EVENT) {
       // Parsers emit binary events as event packets once their attachments arrive.
       receiveEventPacket(connection.client, packet);
@@ -460,7 +460,7 @@ class SocketIOEngine {
     session.upgradingConnection?.close();
 
     for (const connection of session.connections.values()) {
-      this.releaseNamespaceConnection(session, connection);
+      this.leaveNamespace(session, connection);
     }
   }
 
@@ -539,8 +539,8 @@ class SocketIOEngine {
     }
   }
 
-  // Clearing an interceptor makes it let go of the connections still opening too. The namespace of a session that joined
-  // none yet is unknown, so the interceptor lets the session go only if the session later joins its namespace.
+  // The namespace of a session that joined none yet is unknown, so the clear is recorded and applies only if the session
+  // later joins the namespace of the interceptor.
   clear(protocol: AnySocketIOProtocol) {
     for (const session of this.sessions.values()) {
       if (session.connections.size === 0) {
@@ -566,8 +566,8 @@ class SocketIOEngine {
   // As `socket.disconnect()` in a Socket.IO server, which leaves the connection open for other namespaces. Sockets still
   // joining the namespace are told too, because they wait for their connection until they receive a reply.
   private disconnectNamespaceConnection(session: SocketIOEngineSession, connection: SocketIONamespaceConnection) {
-    // Released first, so an encoder error does not keep the client listed.
-    this.releaseNamespaceConnection(session, connection);
+    // The socket leaves first, so an encoder error does not keep the client listed.
+    this.leaveNamespace(session, connection);
     this.sendDisconnectPacket(session, connection.namespace);
   }
 
@@ -575,7 +575,7 @@ class SocketIOEngine {
     this.sendSocketPacket(session, { type: PacketType.DISCONNECT, nsp: namespace });
   }
 
-  private releaseNamespaceConnection(session: SocketIOEngineSession, connection: SocketIONamespaceConnection) {
+  private leaveNamespace(session: SocketIOEngineSession, connection: SocketIONamespaceConnection) {
     session.connections.delete(connection.namespace);
     connection.leaveController.abort();
   }
@@ -666,7 +666,7 @@ class SocketIOEngine {
       return;
     }
 
-    // A connection whose holders were cleared while it was decided is already released.
+    // A socket whose holders were cleared while its connection was decided already left the namespace.
     const wasClearedBeforeDeciding =
       openClientResult.result === 'aborted' && session.connections.get(connection.namespace) === connection;
 
@@ -880,10 +880,9 @@ function getOrCreateSocketIOEngine(
   return engine;
 }
 
-export async function startSocketIOEngine(
-  interceptor: WebSocketInterceptorProtocolInterceptor,
-  protocol: AnySocketIOProtocol,
-) {
+export async function startSocketIOEngine(protocol: AnySocketIOProtocol) {
+  const { interceptor } = protocol;
+
   // A stopping engine still owns its polling interceptor, so a new engine is created only after it stops.
   let stoppingEngine = findStoppingSocketIOEngine(interceptor, protocol.polling);
 

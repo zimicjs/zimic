@@ -24,6 +24,7 @@ import type {
   WebSocketInterceptorProtocolClientOptions,
   WebSocketInterceptorProtocolConnection,
   WebSocketInterceptorProtocolConnectionClaim,
+  WebSocketInterceptorProtocolInterceptor,
   WebSocketInterceptorProtocolOpenClientResult,
 } from '../interceptor/types/protocol';
 import {
@@ -51,9 +52,9 @@ interface WebSocketConnectionHolder {
   client: InternalWebSocketInterceptorClient;
 }
 
-// A connection of a client opened by a protocol, from the moment it starts being decided.
-interface ProtocolWebSocketConnection {
-  // Kept in the order the interceptors started. Interceptors that let the connection go are removed.
+// A client opened by a protocol, from the moment its connection starts being decided.
+interface ProtocolWebSocketClient {
+  // Kept in the order the interceptors started. Interceptors that let the client go are removed.
   holders: WebSocketConnectionHolder[];
   onRelease: () => void;
 }
@@ -118,7 +119,7 @@ abstract class WebSocketInterceptorWorker {
   private runningInterceptors: AnyWebSocketInterceptorImplementation[] = [];
   private messageHandlers: WebSocketMessageHandler[] = [];
   private connectionHandlers: WebSocketConnectionHandler[] = [];
-  private protocolConnections = new Set<ProtocolWebSocketConnection>();
+  private protocolClients = new Set<ProtocolWebSocketClient>();
 
   // Clients whose holders let the connection go. A client that closes leaves its interceptors without being released,
   // because a real server still receives the messages sent before the close.
@@ -439,90 +440,94 @@ abstract class WebSocketInterceptorWorker {
   ): Promise<WebSocketInterceptorProtocolOpenClientResult> {
     const wasCleared = this.wasClearedAfterClaimedFrame;
 
-    const connection: ProtocolWebSocketConnection = {
-      holders: options.interceptors.flatMap((protocolInterceptor) => {
-        const interceptor = this.runningInterceptors.find((interceptor) => {
-          return interceptor.protocolInterceptor === protocolInterceptor;
-        });
+    const holdingInterceptors = options.interceptors
+      .map((protocolInterceptor) => this.findProtocolInterceptor(protocolInterceptor))
+      .filter((interceptor) => interceptor !== undefined)
+      .filter((interceptor) => !wasCleared?.(interceptor));
 
-        return interceptor && !wasCleared?.(interceptor)
-          ? [{ interceptor, client: this.createProtocolClient(interceptor, options) }]
-          : [];
-      }),
+    const protocolClient: ProtocolWebSocketClient = {
+      holders: holdingInterceptors.map((interceptor) => ({
+        interceptor,
+        client: this.createHolderClient(interceptor, options),
+      })),
       onRelease: options.onRelease,
     };
 
-    this.protocolConnections.add(connection);
+    this.protocolClients.add(protocolClient);
 
-    options.signal.addEventListener('abort', () => this.removeProtocolConnection(connection), { once: true });
+    options.signal.addEventListener('abort', () => this.removeProtocolClient(protocolClient), { once: true });
 
     const handling = await this.handleConnectionWithHandlers(
       { url: options.url, protocols: [], auth: options.auth },
-      (interceptor) => connection.holders.some((holder) => holder.interceptor === interceptor),
+      (interceptor) => protocolClient.holders.some((holder) => holder.interceptor === interceptor),
       { wasCleared },
     );
 
-    if (connection.holders.length === 0) {
-      this.protocolConnections.delete(connection);
+    if (protocolClient.holders.length === 0) {
+      this.protocolClients.delete(protocolClient);
       return { result: 'aborted' };
     }
 
     if (handling.action === 'reject') {
-      this.protocolConnections.delete(connection);
+      this.protocolClients.delete(protocolClient);
       return { result: 'rejected', error: handling.error };
     }
 
-    for (const { interceptor, client } of connection.holders) {
+    for (const { interceptor, client } of protocolClient.holders) {
       interceptor.addClient(client);
     }
 
     options.onOpen({
-      receive: (message) => this.handleDecodedMessage(connection.holders, message),
+      receive: (message) => this.handleDecodedMessage(protocolClient.holders, message),
     });
 
     // Every holder lists the client before the effects run, so an effect that clears another holder makes it let the
     // client go, as with WebSocket connections.
     await this.applyConnectionEffect(
       handling,
-      connection.holders.map(({ interceptor, client }) => ({ registeredInterceptor: { interceptor }, client })),
+      protocolClient.holders.map(({ interceptor, client }) => ({ registeredInterceptor: { interceptor }, client })),
     );
 
     return { result: 'accepted' };
   }
 
-  // The client left, so its holders are not released and still handle the messages it sent before.
-  private removeProtocolConnection(connection: ProtocolWebSocketConnection) {
-    this.protocolConnections.delete(connection);
+  private findProtocolInterceptor(protocolInterceptor: WebSocketInterceptorProtocolInterceptor) {
+    return this.runningInterceptors.find((interceptor) => interceptor.protocolInterceptor === protocolInterceptor);
+  }
 
-    for (const { interceptor, client } of connection.holders) {
+  // The client left, so its holders are not released and still handle the messages it sent before.
+  private removeProtocolClient(protocolClient: ProtocolWebSocketClient) {
+    this.protocolClients.delete(protocolClient);
+
+    for (const { interceptor, client } of protocolClient.holders) {
       interceptor.removeClient(client);
     }
 
-    connection.holders = [];
+    protocolClient.holders = [];
   }
 
   // As with WebSocket connections, clearing or stopping one interceptor must not affect the others, so a shared client
   // stays connected until its last holder lets it go.
   releaseProtocolClients(interceptor: AnyWebSocketInterceptorImplementation) {
-    for (const connection of this.protocolConnections) {
-      const releasedHolder = connection.holders.find((holder) => holder.interceptor === interceptor);
+    for (const protocolClient of this.protocolClients) {
+      const releasedHolder = protocolClient.holders.find((holder) => holder.interceptor === interceptor);
 
       if (!releasedHolder) {
         continue;
       }
 
-      connection.holders = connection.holders.filter((holder) => holder !== releasedHolder);
+      protocolClient.holders = protocolClient.holders.filter((holder) => holder !== releasedHolder);
       this.releaseClient(releasedHolder.interceptor, releasedHolder.client);
 
-      if (connection.holders.length === 0) {
-        this.protocolConnections.delete(connection);
-        connection.onRelease();
+      if (protocolClient.holders.length === 0) {
+        this.protocolClients.delete(protocolClient);
+        protocolClient.onRelease();
       }
     }
   }
 
   // A client retained after its interceptor lets it go does nothing, as with WebSocket connection clients.
-  private createProtocolClient<ServerMessage>(
+  private createHolderClient<ServerMessage>(
     interceptor: AnyWebSocketInterceptorImplementation,
     options: Pick<WebSocketInterceptorProtocolClientOptions<ServerMessage>, 'url' | 'auth' | 'send' | 'close'>,
   ) {

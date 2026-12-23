@@ -41,7 +41,7 @@ class SocketIOProtocol<ServerMessage extends SocketIOMessage> implements WebSock
     this.context = context;
 
     try {
-      const { engine, engineStart } = await startSocketIOEngine(context.interceptor, this);
+      const { engine, engineStart } = await startSocketIOEngine(this);
       this.engine = engine;
 
       await engineStart;
