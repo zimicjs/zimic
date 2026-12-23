@@ -58,14 +58,15 @@ function getBinaryBaseURL(type: WebSocketInterceptorType) {
 
 async function waitForResponseMessage<
   Schema extends UserWebSocketSchema | NotificationWebSocketSchema,
-  ResponseMessageType extends Extract<WebSocketSchemaMessage<Schema>, { type: string }>['type'],
+  ResponseMessageType extends Extract<WebSocketSchemaMessage.Server<Schema>, { type: string }>['type'],
+  ResponseMessage extends { type: string } = Extract<
+    WebSocketSchemaMessage.Server<Schema>,
+    { type: ResponseMessageType }
+  >,
 >(socket: ClientTestWebSocket<Schema>, responseMessageType: ResponseMessageType) {
-  return new Promise<Extract<WebSocketSchemaMessage<Schema>, { type: ResponseMessageType }>>((resolve) => {
+  return new Promise<ResponseMessage>((resolve) => {
     function messageListener(event: ClientTestWebSocketMessageEvent<Schema>) {
-      const message = JSON.parse(event.data as string) as Extract<
-        WebSocketSchemaMessage<Schema>,
-        { type: ResponseMessageType }
-      >;
+      const message = JSON.parse(event.data as string) as ResponseMessage;
 
       if (message.type === responseMessageType) {
         socket.removeEventListener('message', messageListener);

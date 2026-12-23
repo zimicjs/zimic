@@ -1,4 +1,5 @@
 import { HttpSearchParams } from '@zimic/utils/http';
+import { PossiblePromise } from '@zimic/utils/types';
 import { JSONStringified, WebSocketMessageData, WebSocketMessageSchema, WebSocketSchema } from '@zimic/ws';
 import { describe, expectTypeOf, it } from 'vitest';
 
@@ -7,7 +8,7 @@ import {
   WebSocketInterceptorClient,
   WebSocketInterceptorServer,
 } from '../../interceptor/types/messages';
-import type { LocalWebSocketInterceptor } from '../../interceptor/types/public';
+import type { LocalWebSocketInterceptor, RemoteWebSocketInterceptor } from '../../interceptor/types/public';
 import type { WebSocketMessageHandlerMessageContext } from '../types/messages';
 import type {
   LocalWebSocketMessageHandler,
@@ -38,6 +39,28 @@ type PathKeyedSchema = WebSocketSchema<{
   };
   '/health': {
     message: HealthMessage;
+  };
+}>;
+
+interface PingMessage {
+  type: 'ping';
+}
+
+interface SendChatMessage {
+  type: 'chat:send';
+  text: string;
+}
+
+interface ReceivedChatMessage {
+  type: 'chat:received';
+  text: string;
+}
+
+type DirectionalSchema = WebSocketSchema<{
+  '/rooms/:roomId': {
+    message: PingMessage;
+    serverMessage: ReceivedChatMessage;
+    clientMessage: SendChatMessage;
   };
 }>;
 
@@ -168,6 +191,46 @@ describe('WebSocketMessageHandler > Types', () => {
 
       // @ts-expect-error The message belongs to another path.
       handler.respond({ type: 'ping' });
+    }
+
+    expectTypeOf(declareHandler).toBeFunction();
+  });
+
+  it('should type received messages as the messages sent by clients', () => {
+    function declareHandler(
+      interceptor: LocalWebSocketInterceptor<DirectionalSchema> | RemoteWebSocketInterceptor<DirectionalSchema>,
+    ) {
+      const handler = interceptor.message('/rooms/:roomId');
+
+      handler.effect((message) => {
+        expectTypeOf(message).toEqualTypeOf<PingMessage | SendChatMessage>();
+      });
+
+      expectTypeOf(handler.messages[0].data).toEqualTypeOf<PingMessage | SendChatMessage>();
+
+      handler.with({ type: 'chat:send' });
+
+      // @ts-expect-error Only the server sends this message.
+      handler.with({ type: 'chat:received' });
+    }
+
+    expectTypeOf(declareHandler).toBeFunction();
+  });
+
+  it('should type responses as the messages sent by the server', () => {
+    function declareHandler(
+      interceptor: LocalWebSocketInterceptor<DirectionalSchema> | RemoteWebSocketInterceptor<DirectionalSchema>,
+    ) {
+      type ServerMessage = PingMessage | ReceivedChatMessage;
+      type ComputedDeclaration = (...parameters: never[]) => unknown;
+
+      const handler = interceptor.message('/rooms/:roomId');
+
+      expectTypeOf(handler.respond).parameter(0).exclude<ComputedDeclaration>().toEqualTypeOf<ServerMessage>();
+      expectTypeOf(handler.respond)
+        .parameter(0)
+        .extract<ComputedDeclaration>()
+        .returns.toEqualTypeOf<PossiblePromise<ServerMessage>>();
     }
 
     expectTypeOf(declareHandler).toBeFunction();

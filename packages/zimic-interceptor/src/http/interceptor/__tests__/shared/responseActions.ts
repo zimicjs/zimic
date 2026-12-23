@@ -1,10 +1,10 @@
 import { HttpSchema, HttpSearchParams } from '@zimic/http';
+import { createPromiseWithResolvers } from '@zimic/utils/data';
 import { expectFetchError } from '@zimic/utils/fetch';
 import { joinURL } from '@zimic/utils/url';
-import { beforeEach, describe, expect, inject, it } from 'vitest';
+import { beforeEach, describe, expect, inject, it, vi } from 'vitest';
 
 import UnsupportedResponseBypassError from '@/server/errors/UnsupportedResponseBypassError';
-import { usingElapsedTime } from '@/utils/time';
 import { GLOBAL_FALLBACK_SERVER_RESPONSE_STATUS, GLOBAL_FALLBACK_SERVER_HEADERS } from '@tests/setup/global/shared';
 import { usingIgnoredConsole } from '@tests/utils/console';
 import { expectBypassedResponse } from '@tests/utils/fetch';
@@ -420,26 +420,46 @@ export function declareResponseActionsHttpInterceptorTests(options: RuntimeShare
         await usingHttpInterceptor<{
           '/users': { GET: MethodSchema };
         }>(interceptorOptions, async (interceptor) => {
-          const handler = await promiseIfRemote(interceptor.get('/users').respond({ status: 204 }), interceptor);
-          expect(handler.requests).toHaveLength(0);
-
-          const response = await fetch(joinURL(baseURL, '/users'), { method: 'GET' });
-          expect(response.status).toBe(204);
-
-          expect(handler.requests).toHaveLength(1);
-          expect(handler.requests[0].response.status).toBe(204);
-
           const delay = 100;
+          const dispatchStartedPromise = createPromiseWithResolvers<void>();
+          const respond = vi.fn(() => ({ action: 'bypass' as const }));
 
-          await promiseIfRemote(handler.respond({ action: 'bypass' }).delay(delay), interceptor);
-
+          const handler = await promiseIfRemote(
+            interceptor
+              .get('/users')
+              .with(() => {
+                dispatchStartedPromise.resolve();
+                return true;
+              })
+              .respond(respond)
+              .delay(delay),
+            interceptor,
+          );
           expect(handler.requests).toHaveLength(0);
 
-          const { elapsedTime } = await usingElapsedTime(async () => {
-            const responsePromise = fetch(joinURL(baseURL, '/users'), { method: 'GET' });
-            await expectBypassedResponse(responsePromise);
-          });
-          expect(elapsedTime).toBeGreaterThanOrEqual(delay);
+          // The timers are faked only after the interceptor is set up, which relies on real timers.
+          vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+          let responseExpectation: Promise<void>;
+
+          try {
+            responseExpectation = expectBypassedResponse(fetch(joinURL(baseURL, '/users'), { method: 'GET' }));
+
+            await dispatchStartedPromise;
+
+            // Lets the pending asynchronous steps schedule the delay timer.
+            await vi.advanceTimersByTimeAsync(0);
+
+            await vi.advanceTimersByTimeAsync(delay - 1);
+            expect(respond).not.toHaveBeenCalled();
+
+            await vi.advanceTimersByTimeAsync(1);
+            expect(respond).toHaveBeenCalledTimes(1);
+          } finally {
+            vi.useRealTimers();
+          }
+
+          await responseExpectation;
 
           expect(handler.requests).toHaveLength(1);
 
@@ -456,26 +476,46 @@ export function declareResponseActionsHttpInterceptorTests(options: RuntimeShare
       await usingHttpInterceptor<{
         '/users': { GET: MethodSchema };
       }>(interceptorOptions, async (interceptor) => {
-        const handler = await promiseIfRemote(interceptor.get('/users').respond({ status: 204 }), interceptor);
-        expect(handler.requests).toHaveLength(0);
-
-        const response = await fetch(joinURL(baseURL, '/users'), { method: 'GET' });
-        expect(response.status).toBe(204);
-
-        expect(handler.requests).toHaveLength(1);
-        expect(handler.requests[0].response.status).toBe(204);
-
         const delay = 100;
+        const dispatchStartedPromise = createPromiseWithResolvers<void>();
+        const respond = vi.fn(() => ({ action: 'reject' as const }));
 
-        await promiseIfRemote(handler.respond({ action: 'reject' }).delay(delay), interceptor);
-
+        const handler = await promiseIfRemote(
+          interceptor
+            .get('/users')
+            .with(() => {
+              dispatchStartedPromise.resolve();
+              return true;
+            })
+            .respond(respond)
+            .delay(delay),
+          interceptor,
+        );
         expect(handler.requests).toHaveLength(0);
 
-        const { elapsedTime } = await usingElapsedTime(async () => {
-          const responsePromise = fetch(joinURL(baseURL, '/users'), { method: 'GET' });
-          await expectFetchError(responsePromise);
-        });
-        expect(elapsedTime).toBeGreaterThanOrEqual(delay);
+        // The timers are faked only after the interceptor is set up, which relies on real timers.
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+
+        let responseExpectation: Promise<void>;
+
+        try {
+          responseExpectation = expectFetchError(fetch(joinURL(baseURL, '/users'), { method: 'GET' }));
+
+          await dispatchStartedPromise;
+
+          // Lets the pending asynchronous steps schedule the delay timer.
+          await vi.advanceTimersByTimeAsync(0);
+
+          await vi.advanceTimersByTimeAsync(delay - 1);
+          expect(respond).not.toHaveBeenCalled();
+
+          await vi.advanceTimersByTimeAsync(1);
+          expect(respond).toHaveBeenCalledTimes(1);
+        } finally {
+          vi.useRealTimers();
+        }
+
+        await responseExpectation;
 
         expect(handler.requests).toHaveLength(0);
       });

@@ -21,10 +21,8 @@ import {
 export interface InternalWebSocketMessageHandler<
   Schema extends WebSocketSchema,
   Path extends string = string,
-  RestrictedMessage extends WebSocketInterceptorPathMessage<Schema, Path> = WebSocketInterceptorPathMessage<
-    Schema,
-    Path
-  >,
+  RestrictedMessage extends WebSocketInterceptorPathMessage.Client<Schema, Path> =
+    WebSocketInterceptorPathMessage.Client<Schema, Path>,
 > {
   implementation: WebSocketMessageHandlerImplementation<Schema, Path, RestrictedMessage>;
 }
@@ -33,10 +31,8 @@ export interface InternalWebSocketMessageHandler<
 export type WebSocketMessageHandlerMessageCallback<
   Schema extends WebSocketSchema,
   Path extends string = string,
-  RestrictedMessage extends WebSocketInterceptorPathMessage<Schema, Path> = WebSocketInterceptorPathMessage<
-    Schema,
-    Path
-  >,
+  RestrictedMessage extends WebSocketInterceptorPathMessage.Client<Schema, Path> =
+    WebSocketInterceptorPathMessage.Client<Schema, Path>,
 > = (
   message: WebSocketInterceptorMessageData<RestrictedMessage>,
   context: WebSocketMessageHandlerMessageContext<Schema, Path>,
@@ -46,16 +42,14 @@ export type WebSocketMessageHandlerMessageCallback<
 export type WebSocketMessageHandlerMessageStaticDeclaration<
   Schema extends WebSocketSchema,
   Path extends string = string,
-> = WebSocketInterceptorPathMessage<Schema, Path>;
+> = WebSocketInterceptorPathMessage.Server<Schema, Path>;
 
 /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlerrespond `handler.respond()` API reference} */
 export type WebSocketMessageHandlerMessageComputedDeclaration<
   Schema extends WebSocketSchema,
   Path extends string = string,
-  RestrictedMessage extends WebSocketInterceptorPathMessage<Schema, Path> = WebSocketInterceptorPathMessage<
-    Schema,
-    Path
-  >,
+  RestrictedMessage extends WebSocketInterceptorPathMessage.Client<Schema, Path> =
+    WebSocketInterceptorPathMessage.Client<Schema, Path>,
 > = (
   message: WebSocketInterceptorMessageData<RestrictedMessage>,
   context: WebSocketMessageHandlerMessageContext<Schema, Path>,
@@ -65,10 +59,8 @@ export type WebSocketMessageHandlerMessageComputedDeclaration<
 export type WebSocketMessageHandlerMessageDeclaration<
   Schema extends WebSocketSchema,
   Path extends string = string,
-  RestrictedMessage extends WebSocketInterceptorPathMessage<Schema, Path> = WebSocketInterceptorPathMessage<
-    Schema,
-    Path
-  >,
+  RestrictedMessage extends WebSocketInterceptorPathMessage.Client<Schema, Path> =
+    WebSocketInterceptorPathMessage.Client<Schema, Path>,
 > =
   | WebSocketMessageHandlerMessageStaticDeclaration<Schema, Path>
   | WebSocketMessageHandlerMessageComputedDeclaration<Schema, Path, RestrictedMessage>;
@@ -132,10 +124,8 @@ export type WebSocketMessageHandlerMessageWithRestriction<
 export interface LocalWebSocketMessageHandler<
   Schema extends WebSocketSchema,
   Path extends string = string,
-  RestrictedMessage extends WebSocketInterceptorPathMessage<Schema, Path> = WebSocketInterceptorPathMessage<
-    Schema,
-    Path
-  >,
+  RestrictedMessage extends WebSocketInterceptorPathMessage.Client<Schema, Path> =
+    WebSocketInterceptorPathMessage.Client<Schema, Path>,
 > {
   /**
    * @readonly
@@ -192,10 +182,8 @@ export interface LocalWebSocketMessageHandler<
 export interface SyncedRemoteWebSocketMessageHandler<
   Schema extends WebSocketSchema,
   Path extends string = string,
-  RestrictedMessage extends WebSocketInterceptorPathMessage<Schema, Path> = WebSocketInterceptorPathMessage<
-    Schema,
-    Path
-  >,
+  RestrictedMessage extends WebSocketInterceptorPathMessage.Client<Schema, Path> =
+    WebSocketInterceptorPathMessage.Client<Schema, Path>,
 > {
   /**
    * @readonly
@@ -267,10 +255,8 @@ export interface SyncedRemoteWebSocketMessageHandler<
 export interface PendingRemoteWebSocketMessageHandler<
   Schema extends WebSocketSchema,
   Path extends string = string,
-  RestrictedMessage extends WebSocketInterceptorPathMessage<Schema, Path> = WebSocketInterceptorPathMessage<
-    Schema,
-    Path
-  >,
+  RestrictedMessage extends WebSocketInterceptorPathMessage.Client<Schema, Path> =
+    WebSocketInterceptorPathMessage.Client<Schema, Path>,
 > extends SyncedRemoteWebSocketMessageHandler<Schema, Path, RestrictedMessage> {
   /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler `WebSocketMessageHandler` API reference} */
   then: <
@@ -300,20 +286,16 @@ export interface PendingRemoteWebSocketMessageHandler<
 export type RemoteWebSocketMessageHandler<
   Schema extends WebSocketSchema,
   Path extends string = string,
-  RestrictedMessage extends WebSocketInterceptorPathMessage<Schema, Path> = WebSocketInterceptorPathMessage<
-    Schema,
-    Path
-  >,
+  RestrictedMessage extends WebSocketInterceptorPathMessage.Client<Schema, Path> =
+    WebSocketInterceptorPathMessage.Client<Schema, Path>,
 > = PendingRemoteWebSocketMessageHandler<Schema, Path, RestrictedMessage>;
 
 /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler `WebSocketMessageHandler` API reference} */
 export type WebSocketMessageHandler<
   Schema extends WebSocketSchema,
   Path extends string = string,
-  RestrictedMessage extends WebSocketInterceptorPathMessage<Schema, Path> = WebSocketInterceptorPathMessage<
-    Schema,
-    Path
-  >,
+  RestrictedMessage extends WebSocketInterceptorPathMessage.Client<Schema, Path> =
+    WebSocketInterceptorPathMessage.Client<Schema, Path>,
 > =
   | LocalWebSocketMessageHandler<Schema, Path, RestrictedMessage>
   | RemoteWebSocketMessageHandler<Schema, Path, RestrictedMessage>;

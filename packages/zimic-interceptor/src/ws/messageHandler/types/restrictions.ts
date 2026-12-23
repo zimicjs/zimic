@@ -44,7 +44,7 @@ type WebSocketMessageHandlerComputedBooleanRestriction<
 export type WebSocketMessageHandlerComputedTypeGuardRestriction<
   Schema extends WebSocketSchema,
   Path extends string = string,
-  Message extends WebSocketMessageSchema = WebSocketInterceptorPathMessage<Schema, Path>,
+  Message extends WebSocketMessageSchema = WebSocketInterceptorPathMessage.Client<Schema, Path>,
   PredicateMessage extends WebSocketInterceptorMessageData<Message> = WebSocketInterceptorMessageData<Message>,
 > = (
   message: WebSocketInterceptorMessageData<Message>,
@@ -55,7 +55,7 @@ export type WebSocketMessageHandlerComputedTypeGuardRestriction<
 export type WebSocketMessageHandlerComputedRestriction<
   Schema extends WebSocketSchema,
   Path extends string = string,
-  Message extends WebSocketMessageSchema = WebSocketInterceptorPathMessage<Schema, Path>,
+  Message extends WebSocketMessageSchema = WebSocketInterceptorPathMessage.Client<Schema, Path>,
   PredicateMessage extends WebSocketInterceptorMessageData<Message> = WebSocketInterceptorMessageData<Message>,
 > =
   | WebSocketMessageHandlerComputedBooleanRestriction<Schema, Path, Message>
@@ -65,20 +65,20 @@ export type WebSocketMessageHandlerComputedRestriction<
 export type WebSocketMessageHandlerRestriction<
   Schema extends WebSocketSchema,
   Path extends string = string,
-  Message extends WebSocketMessageSchema = WebSocketInterceptorPathMessage<Schema, Path>,
+  Message extends WebSocketMessageSchema = WebSocketInterceptorPathMessage.Client<Schema, Path>,
 > =
   WebSocketMessageHandlerStaticRestriction<Message> | WebSocketMessageHandlerComputedRestriction<Schema, Path, Message>;
 
 /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlerwith `handler.with()` API reference} */
+// Not distributive, because generic handler code cannot resolve the distributive form as an arguments tuple.
 export type WebSocketMessageHandlerRestrictionOptionsArguments<
   Schema extends WebSocketSchema,
   Path extends string,
   Message extends WebSocketMessageSchema,
   Restriction,
-> =
-  Restriction extends WebSocketMessageHandlerComputedRestriction<Schema, Path, Message>
-    ? []
-    : [options?: WebSocketMessageHandlerStaticRestrictionOptions];
+> = [Restriction] extends [WebSocketMessageHandlerComputedRestriction<Schema, Path, Message>]
+  ? []
+  : [options?: WebSocketMessageHandlerStaticRestrictionOptions];
 
 /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlerfrom `handler.from()` API reference} */
 export type WebSocketMessageHandlerSenderRestriction<

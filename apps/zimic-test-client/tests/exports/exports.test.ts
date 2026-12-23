@@ -404,6 +404,8 @@ describe('Exports', () => {
       expectTypeOf<WebSocketJSONStringified<never>>().not.toBeAny();
       expectTypeOf<WebSocketSchemaPath<never>>().not.toBeAny();
       expectTypeOf<WebSocketSchemaMessage<never>>().not.toBeAny();
+      expectTypeOf<WebSocketSchemaMessage.Server<never>>().not.toBeAny();
+      expectTypeOf<WebSocketSchemaMessage.Client<never>>().not.toBeAny();
       expectTypeOf<WebSocketInferPathParams<never>>().not.toBeAny();
       expectTypeOf<WebSocketPathSchema>().not.toBeAny();
       expectTypeOf<WebSocketConnectionSchema>().not.toBeAny();
@@ -581,7 +583,8 @@ describe('Exports', () => {
 
       expectTypeOf<WebSocketInterceptorConnectionRequest>().not.toBeAny();
       expectTypeOf<WebSocketInterceptorMessageData<never>>().not.toBeAny();
-      expectTypeOf<WebSocketInterceptorPathMessage<never, never>>().not.toBeAny();
+      expectTypeOf<WebSocketInterceptorPathMessage.Client<never, never>>().not.toBeAny();
+      expectTypeOf<WebSocketInterceptorPathMessage.Server<never, never>>().not.toBeAny();
       expectTypeOf<WebSocketConnectionHandler<never>>().not.toBeAny();
       expectTypeOf<LocalWebSocketConnectionHandler<never>>().not.toBeAny();
       expectTypeOf<RemoteWebSocketConnectionHandler<never>>().not.toBeAny();

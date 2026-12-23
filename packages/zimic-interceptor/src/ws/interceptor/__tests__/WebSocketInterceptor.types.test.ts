@@ -1,4 +1,4 @@
-import { WebSocketSchema } from '@zimic/ws';
+import { WebSocketMessageData, WebSocketSchema } from '@zimic/ws';
 import { describe, expectTypeOf, it } from 'vitest';
 
 import type {
@@ -26,6 +26,14 @@ type PathKeyedSchema = WebSocketSchema<{
   };
   '/health': {
     message: { type: 'ping' };
+  };
+}>;
+
+type DirectionalSchema = WebSocketSchema<{
+  '/rooms/:roomId': {
+    message: { type: 'ping' };
+    serverMessage: { type: 'chat:received'; text: string };
+    clientMessage: { type: 'chat:send'; text: string };
   };
 }>;
 
@@ -58,6 +66,24 @@ describe('WebSocketInterceptor > Types', () => {
       interceptor.connection('/rooms/:roomId').effect((client) => {
         interceptor.server.send({ type: 'chat', text: 'hello' }, { to: client });
       });
+    });
+  });
+
+  it('should send the messages sent by the server through the interceptor server', () => {
+    declareWebSocketInterceptorTypes<DirectionalSchema>((interceptor) => {
+      type ServerMessage = { type: 'ping' } | { type: 'chat:received'; text: string };
+
+      expectTypeOf(interceptor.server.send)
+        .parameter(0)
+        .toEqualTypeOf<ServerMessage | WebSocketMessageData<ServerMessage>>();
+    });
+  });
+
+  it('should type the messages received by the interceptor server as the messages sent by clients', () => {
+    declareWebSocketInterceptorTypes<DirectionalSchema>((interceptor) => {
+      expectTypeOf(interceptor.server.messages[0].data).toEqualTypeOf<
+        { type: 'ping' } | { type: 'chat:send'; text: string }
+      >();
     });
   });
 

@@ -3,10 +3,10 @@ import { WebSocketCloseTimeoutError, WebSocketOpenTimeoutError } from '@zimic/ut
 import { createServer as createHttpServer, Server as HttpServer, IncomingMessage } from 'http';
 import { createServer as createHttpsServer } from 'https';
 import { Socket } from 'net';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import { WebSocketClient } from '@/client/WebSocketClient';
-import { WebSocketSchema } from '@/types/schema';
+import { WebSocketMessageData, WebSocketSchema, WebSocketSchemaMessage } from '@/types/schema';
 
 import ClosedWebSocketServerError from '../errors/ClosedWebSocketServerError';
 import { WebSocketServer } from '../WebSocketServer';
@@ -499,6 +499,24 @@ describe('WebSocketServer', () => {
         delayedWebSocketServerClose.restore();
         await webSocketServer.close();
       }
+    });
+  });
+
+  describe('Types', () => {
+    type DirectionalSchema = WebSocketSchema<{
+      '/rooms/:roomId': {
+        message: { type: 'ping' };
+        serverMessage: { type: 'chat:received'; text: string };
+        clientMessage: { type: 'chat:send'; text: string };
+      };
+    }>;
+
+    it('should type connected clients as the server side', () => {
+      type ConnectedClient = WebSocketServer.EventListenerParameters<DirectionalSchema>['connection'][0];
+
+      expectTypeOf<ConnectedClient['send']>()
+        .parameter(0)
+        .toEqualTypeOf<WebSocketMessageData<WebSocketSchemaMessage.Server<DirectionalSchema>>>();
     });
   });
 });

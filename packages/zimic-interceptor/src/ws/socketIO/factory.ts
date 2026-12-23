@@ -13,9 +13,9 @@ const DEFAULT_NAMESPACE = '/';
  *
  * @see {@link https://zimic.dev/docs/interceptor/guides/ws/socket-io#enabling-socketio-in-a-websocket-interceptor Enabling Socket.IO in a WebSocket interceptor}
  */
-export function createSocketIOProtocol<Message extends SocketIOMessage = SocketIOMessage>(
+export function createSocketIOProtocol<ServerMessage extends SocketIOMessage = SocketIOMessage>(
   options: SocketIOProtocolOptions = {},
-): WebSocketInterceptorProtocol<Message> {
+): WebSocketInterceptorProtocol<ServerMessage> {
   assertTypeOf('options.namespace', options.namespace, 'string', { optional: true });
   assertTypeOf('options.polling', options.polling, 'object', { optional: true });
   assertTypeOf('options.parser', options.parser, 'object', { optional: true });
@@ -25,7 +25,7 @@ export function createSocketIOProtocol<Message extends SocketIOMessage = SocketI
     assertTypeOf('options.parser.Decoder', options.parser.Decoder, 'function');
   }
 
-  return new SocketIOProtocol<Message>({
+  return new SocketIOProtocol<ServerMessage>({
     namespace: options.namespace ?? DEFAULT_NAMESPACE,
     polling: options.polling,
     parser: options.parser ?? defaultParser,

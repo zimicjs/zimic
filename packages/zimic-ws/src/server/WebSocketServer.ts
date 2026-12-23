@@ -19,7 +19,10 @@ export namespace WebSocketServer {
   export interface EventListenerParameters<Schema extends WebSocketSchema> {
     // A server accepts connections to any path of its schema, so its clients can exchange the messages of any of them.
     /** @see {@link https://zimic.dev/docs/ws/api/websocket-server#serveraddeventlistener `server.addEventListener()` API reference} */
-    connection: [client: WebSocketClient<Schema, WebSocketSchemaPath.Literal<Schema>>, request: IncomingMessage];
+    connection: [
+      client: WebSocketClient<Schema, WebSocketSchemaPath.Literal<Schema>, 'server'>,
+      request: IncomingMessage,
+    ];
     /** @see {@link https://zimic.dev/docs/ws/api/websocket-server#serveraddeventlistener `server.addEventListener()` API reference} */
     error: [error: Error];
     /** @see {@link https://zimic.dev/docs/ws/api/websocket-server#serveraddeventlistener `server.addEventListener()` API reference} */
@@ -51,6 +54,10 @@ export interface WebSocketServerRawEventListenerParameters {
 type WebSocketServerRawEventListener<Type extends WebSocketServer.EventType> = (
   ...parameters: WebSocketServerRawEventListenerParameters[Type]
 ) => void;
+
+type WebSocketServerSideClientConstructor<Schema extends WebSocketSchema> = new (
+  socket: WebSocket,
+) => WebSocketClient<Schema, WebSocketSchemaPath.Literal<Schema>, 'server'>;
 
 /** @see {@link https://zimic.dev/docs/ws/api/websocket-server `WebSocketServer` API reference} */
 export class WebSocketServer<Schema extends WebSocketSchema> {
@@ -170,13 +177,8 @@ export class WebSocketServer<Schema extends WebSocketSchema> {
         const typedListener = listener as WebSocketServer.EventListener<Schema, 'connection'>;
 
         return ((...[rawClient, ...parameters]: WebSocketServerRawEventListenerParameters['connection']) => {
-          const wrappedClient =
-            rawClient instanceof WebSocketClient
-              ? rawClient
-              : (new WebSocketClient<WebSocketSchema>(rawClient) as unknown as WebSocketClient<
-                  Schema,
-                  WebSocketSchemaPath.Literal<Schema>
-                >);
+          const ServerSideClient: WebSocketServerSideClientConstructor<Schema> = WebSocketClient;
+          const wrappedClient = rawClient instanceof WebSocketClient ? rawClient : new ServerSideClient(rawClient);
 
           typedListener.call(this, wrappedClient, ...parameters);
         }) as WebSocketServerRawEventListener<Type>;

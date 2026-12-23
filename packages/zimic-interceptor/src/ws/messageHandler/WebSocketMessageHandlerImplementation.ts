@@ -65,10 +65,8 @@ export interface WebSocketMessageHandlerApplyContext<
 class WebSocketMessageHandlerImplementation<
   Schema extends WebSocketSchema,
   Path extends string = string,
-  RestrictedMessage extends WebSocketInterceptorPathMessage<Schema, Path> = WebSocketInterceptorPathMessage<
-    Schema,
-    Path
-  >,
+  RestrictedMessage extends WebSocketInterceptorPathMessage.Client<Schema, Path> =
+    WebSocketInterceptorPathMessage.Client<Schema, Path>,
 > {
   private restrictions: {
     restriction: WebSocketMessageHandlerRestriction<Schema, Path, RestrictedMessage>;
@@ -85,7 +83,7 @@ class WebSocketMessageHandlerImplementation<
 
   private numberOfMatchedMessages = 0;
   private unmatchedMessageGroups: UnmatchedWebSocketInterceptorMessageGroup<
-    WebSocketInterceptorPathMessage<Schema, Path>
+    WebSocketInterceptorPathMessage.Client<Schema, Path>
   >[] = [];
   private savedMessageIndex: WebSocketInterceptorMessageHandlerIndex<Schema, Path, RestrictedMessage>;
 
@@ -245,7 +243,7 @@ class WebSocketMessageHandlerImplementation<
   }
 
   async matchesMessage(
-    message: WebSocketInterceptorMessageData<WebSocketInterceptorPathMessage<Schema, Path>>,
+    message: WebSocketInterceptorMessageData<WebSocketInterceptorPathMessage.Client<Schema, Path>>,
     context: WebSocketMessageHandlerApplyContext<Schema, Path>,
   ): Promise<WebSocketMessageHandlerMessageMatch> {
     const clearGeneration = this.#clearGeneration;
@@ -285,9 +283,9 @@ class WebSocketMessageHandlerImplementation<
   }
 
   private async matchesRestrictions(
-    message: WebSocketInterceptorMessageData<WebSocketInterceptorPathMessage<Schema, Path>>,
+    message: WebSocketInterceptorMessageData<WebSocketInterceptorPathMessage.Client<Schema, Path>>,
     context: WebSocketMessageHandlerApplyContext<Schema, Path>,
-  ): Promise<WebSocketMessageHandlerRestrictionMatch<WebSocketInterceptorPathMessage<Schema, Path>>> {
+  ): Promise<WebSocketMessageHandlerRestrictionMatch<WebSocketInterceptorPathMessage.Client<Schema, Path>>> {
     for (const senderRestriction of this.senderRestrictions) {
       const senderMatch = this.matchesSenderRestriction(context.sender, senderRestriction);
 
@@ -325,7 +323,7 @@ class WebSocketMessageHandlerImplementation<
   private matchesSenderRestriction(
     sender: InternalWebSocketInterceptorClient<Schema, Path>,
     restriction: WebSocketMessageHandlerSenderRestriction<Schema, Path>,
-  ): WebSocketMessageHandlerRestrictionMatch<WebSocketInterceptorPathMessage<Schema, Path>> {
+  ): WebSocketMessageHandlerRestrictionMatch<WebSocketInterceptorPathMessage.Client<Schema, Path>> {
     if (this.isClientSenderRestriction(restriction)) {
       return sender === restriction ? { success: true } : { success: false, diff: { sender: { type: 'client' } } };
     }
@@ -351,7 +349,7 @@ class WebSocketMessageHandlerImplementation<
   }
 
   private async matchesStaticMessageRestriction(
-    message: WebSocketInterceptorMessageData<WebSocketInterceptorPathMessage<Schema, Path>>,
+    message: WebSocketInterceptorMessageData<WebSocketInterceptorPathMessage.Client<Schema, Path>>,
     restriction: WebSocketMessageHandlerStaticRestriction<RestrictedMessage>,
     options: WebSocketMessageHandlerStaticRestrictionOptions,
   ) {
@@ -387,7 +385,7 @@ class WebSocketMessageHandlerImplementation<
   }
 
   private assumeMessageMatchesRestrictions(
-    message: WebSocketInterceptorMessageData<WebSocketInterceptorPathMessage<Schema, Path>>,
+    message: WebSocketInterceptorMessageData<WebSocketInterceptorPathMessage.Client<Schema, Path>>,
   ) {
     return message as WebSocketInterceptorMessageData<RestrictedMessage>;
   }
@@ -397,8 +395,8 @@ class WebSocketMessageHandlerImplementation<
   }
 
   markMessageAsUnmatched(
-    message: WebSocketInterceptorMessageData<WebSocketInterceptorPathMessage<Schema, Path>>,
-    options: { diff: WebSocketMessageHandlerRestrictionDiffs<WebSocketInterceptorPathMessage<Schema, Path>> },
+    message: WebSocketInterceptorMessageData<WebSocketInterceptorPathMessage.Client<Schema, Path>>,
+    options: { diff: WebSocketMessageHandlerRestrictionDiffs<WebSocketInterceptorPathMessage.Client<Schema, Path>> },
   ) {
     const shouldSaveUnmatchedMessages =
       this.interceptor.messageSaving.enabled && this.hasRestrictions() && this.timesPointer !== undefined;
@@ -412,9 +410,9 @@ class WebSocketMessageHandlerImplementation<
   // was counted in. Returns the response to send, which is `undefined` if none is declared, or `null` if the message was
   // not handled.
   async applyDeclarations(
-    message: WebSocketInterceptorMessageData<WebSocketInterceptorPathMessage<Schema, Path>>,
+    message: WebSocketInterceptorMessageData<WebSocketInterceptorPathMessage.Client<Schema, Path>>,
     context: WebSocketMessageHandlerApplyContext<Schema, Path>,
-  ): Promise<{ response: WebSocketInterceptorPathMessage<Schema, Path> | undefined } | null> {
+  ): Promise<{ response: WebSocketInterceptorPathMessage.Server<Schema, Path> | undefined } | null> {
     const clearGeneration = this.#clearGeneration;
     const restrictedMessage = this.assumeMessageMatchesRestrictions(message);
 
@@ -444,14 +442,14 @@ class WebSocketMessageHandlerImplementation<
   }
 
   sendResponse(
-    response: WebSocketInterceptorPathMessage<Schema, Path>,
+    response: WebSocketInterceptorPathMessage.Server<Schema, Path>,
     context: WebSocketMessageHandlerApplyContext<Schema, Path>,
   ) {
     context.sender.send(response);
   }
 
   saveInterceptedMessage(
-    message: WebSocketInterceptorMessageData<WebSocketInterceptorPathMessage<Schema, Path>>,
+    message: WebSocketInterceptorMessageData<WebSocketInterceptorPathMessage.Client<Schema, Path>>,
     context: WebSocketMessageHandlerApplyContext<Schema, Path>,
   ) {
     this.interceptor.messageStore.save(this.savedMessageIndex, this.assumeMessageMatchesRestrictions(message), context);

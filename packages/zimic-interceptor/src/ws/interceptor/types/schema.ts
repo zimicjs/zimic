@@ -64,7 +64,16 @@ export type DeclaredWebSocketInterceptorPath<Schema extends WebSocketSchema, Pat
  * The messages of the schema paths described by a handler path. A handler without a path, typed as `string`, describes
  * all of them.
  */
-export type WebSocketInterceptorPathMessage<
-  Schema extends WebSocketSchema,
-  Path extends string,
-> = WebSocketSchemaMessage<Schema, DeclaredWebSocketInterceptorPath<Schema, Path>>;
+export namespace WebSocketInterceptorPathMessage {
+  /** The messages clients send to the schema paths described by a handler path. */
+  export type Client<Schema extends WebSocketSchema, Path extends string> = WebSocketSchemaMessage.Client<
+    Schema,
+    DeclaredWebSocketInterceptorPath<Schema, Path>
+  >;
+
+  /** The messages the interceptor sends to clients of the schema paths described by a handler path. */
+  export type Server<Schema extends WebSocketSchema, Path extends string> = WebSocketSchemaMessage.Server<
+    Schema,
+    DeclaredWebSocketInterceptorPath<Schema, Path>
+  >;
+}

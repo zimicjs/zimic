@@ -429,11 +429,10 @@ abstract class WebSocketInterceptorWorker {
     });
   }
 
-  // As with a pending WebSocket connection, an interceptor that lets the client go while it is decided, or before its
-  // frame arrives, does not list it.
-  async openProtocolClient<Message>(
+  // As with a pending WebSocket connection, an interceptor that lets the client go while it is decided does not list it.
+  async openProtocolClient<ServerMessage>(
     interceptor: AnyWebSocketInterceptorImplementation,
-    options: WebSocketInterceptorProtocolClientOptions<Message>,
+    options: WebSocketInterceptorProtocolClientOptions<ServerMessage>,
   ): Promise<WebSocketInterceptorProtocolOpenClientResult> {
     const wasCleared = this.wasClearedAfterClaimedFrame;
 
@@ -463,7 +462,7 @@ abstract class WebSocketInterceptorWorker {
       send: (message) => {
         if (interceptor.clients.includes(client)) {
           // Clients are schema-erased and user code may bypass types, so protocols validate what they send.
-          options.send(message as Message);
+          options.send(message as ServerMessage);
         }
       },
       close: (code, reason) => {

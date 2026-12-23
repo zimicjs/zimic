@@ -78,7 +78,7 @@ type SocketIONamespaceConnection =
   | {
       state: 'open';
       releaseController: AbortController;
-      client: WebSocketInterceptorProtocolOpenedClient<SocketIOMessage>;
+      client: WebSocketInterceptorProtocolOpenedClient;
     };
 
 export type SocketIOTransport = Omit<WebSocketInterceptorProtocolConnection, 'url'>;
@@ -614,7 +614,7 @@ class SocketIOEngine {
       signal: releaseController.signal,
       send: (message: SocketIOMessage) => this.sendSocketPacket(session, protocol.createMessagePacket(message)),
       close: () => this.disconnectNamespace(protocol, session),
-      onOpen: (client: WebSocketInterceptorProtocolOpenedClient<SocketIOMessage>) => {
+      onOpen: (client: WebSocketInterceptorProtocolOpenedClient) => {
         this.acceptNamespaceConnection(protocol, session, { state: 'open', releaseController, client });
       },
     });

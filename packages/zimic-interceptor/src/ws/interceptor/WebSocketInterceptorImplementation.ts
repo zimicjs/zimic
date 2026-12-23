@@ -22,7 +22,7 @@ import NotRunningWebSocketInterceptorError from './errors/NotRunningWebSocketInt
 import RunningWebSocketInterceptorError from './errors/RunningWebSocketInterceptorError';
 import type { WebSocketInterceptorConnectionRequest, WebSocketInterceptorMessageData } from './types/messages';
 import type { UnhandledMessageStrategy, WebSocketInterceptorType } from './types/options';
-import type { WebSocketInterceptorProtocol, WebSocketInterceptorProtocolContext } from './types/protocol';
+import type { WebSocketInterceptorSchemaProtocol } from './types/protocol';
 import type { WebSocketInterceptorConnectionSaving, WebSocketInterceptorMessageSaving } from './types/public';
 import type { WebSocketInterceptorPathMessage } from './types/schema';
 import {
@@ -73,7 +73,7 @@ class WebSocketInterceptorImplementation<
   #server: InternalWebSocketInterceptorServer<Schema>;
   #clients: InternalWebSocketInterceptorClient<Schema>[] = [];
 
-  readonly protocol: WebSocketInterceptorProtocol<WebSocketSchemaMessage<Schema>> | undefined;
+  readonly protocol: WebSocketInterceptorSchemaProtocol<Schema> | undefined;
 
   private createWorker: () => WebSocketInterceptorWorker;
   private deleteWorker: () => void;
@@ -91,7 +91,7 @@ class WebSocketInterceptorImplementation<
     messageSaving?: Partial<WebSocketInterceptorMessageSaving>;
     connectionSaving?: Partial<WebSocketInterceptorConnectionSaving>;
     onUnhandledMessage?: UnhandledMessageStrategy;
-    protocol: WebSocketInterceptorProtocol<WebSocketSchemaMessage<Schema>> | undefined;
+    protocol: WebSocketInterceptorSchemaProtocol<Schema> | undefined;
     MessageHandler: MessageHandlerConstructor;
     ConnectionHandler: WebSocketConnectionHandlerConstructor;
     createWorker: () => WebSocketInterceptorWorker;
@@ -139,7 +139,7 @@ class WebSocketInterceptorImplementation<
     );
   }
 
-  private createProtocolContext(): WebSocketInterceptorProtocolContext<WebSocketSchemaMessage<Schema>> {
+  private createProtocolContext(): Parameters<WebSocketInterceptorSchemaProtocol<Schema>['start']>[0] {
     return {
       interceptor: { type: this.type, baseURL: this.baseURLAsString },
       openClient: (options) => this.workerOrThrow.openProtocolClient(this, options),
@@ -324,9 +324,10 @@ class WebSocketInterceptorImplementation<
     return handler;
   }
 
-  registerMessageHandler<Path extends string, RestrictedMessage extends WebSocketInterceptorPathMessage<Schema, Path>>(
-    handler: InternalWebSocketMessageHandler<Schema, Path, RestrictedMessage>,
-  ) {
+  registerMessageHandler<
+    Path extends string,
+    RestrictedMessage extends WebSocketInterceptorPathMessage.Client<Schema, Path>,
+  >(handler: InternalWebSocketMessageHandler<Schema, Path, RestrictedMessage>) {
     if (!this.isRunning || this.isStopping) {
       throw new NotRunningWebSocketInterceptorError();
     }
@@ -436,7 +437,7 @@ class WebSocketInterceptorImplementation<
   // Unlike HTTP, unhandled messages have no bypass or reject action. WebSocket is not request-response, so a message
   // needs no reply and the connection stays open.
   async logUnhandledMessageIfNecessary(
-    message: WebSocketInterceptorMessageData<WebSocketSchemaMessage<Schema>>,
+    message: WebSocketInterceptorMessageData<WebSocketSchemaMessage.Client<Schema>>,
     url: string,
   ) {
     const strategy = await this.getUnhandledMessageStrategy(message);
@@ -447,7 +448,7 @@ class WebSocketInterceptorImplementation<
   }
 
   private async getUnhandledMessageStrategy(
-    message: WebSocketInterceptorMessageData<WebSocketSchemaMessage<Schema>>,
+    message: WebSocketInterceptorMessageData<WebSocketSchemaMessage.Client<Schema>>,
   ): Promise<UnhandledMessageStrategy.Declaration> {
     try {
       if (typeof this.onUnhandledMessage === 'function') {

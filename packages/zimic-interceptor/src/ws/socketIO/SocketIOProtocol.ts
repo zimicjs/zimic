@@ -25,8 +25,8 @@ function printInvalidMessage(message: object) {
   }
 }
 
-class SocketIOProtocol<Message extends SocketIOMessage> implements WebSocketInterceptorProtocol<Message> {
-  private context!: WebSocketInterceptorProtocolContext<Message>;
+class SocketIOProtocol<ServerMessage extends SocketIOMessage> implements WebSocketInterceptorProtocol<ServerMessage> {
+  private context!: WebSocketInterceptorProtocolContext<ServerMessage>;
   private engine?: SocketIOEngine;
 
   private isRunning = false;
@@ -45,7 +45,7 @@ class SocketIOProtocol<Message extends SocketIOMessage> implements WebSocketInte
     return this.options.parser;
   }
 
-  async start(context: WebSocketInterceptorProtocolContext<Message>) {
+  async start(context: WebSocketInterceptorProtocolContext<ServerMessage>) {
     if (this.isRunning) {
       throw new SharedSocketIOProtocolError();
     }
@@ -81,12 +81,12 @@ class SocketIOProtocol<Message extends SocketIOMessage> implements WebSocketInte
     return this.engine?.claimConnection(connection);
   }
 
-  openClient(options: WebSocketInterceptorProtocolClientOptions<Message>) {
+  openClient(options: WebSocketInterceptorProtocolClientOptions<ServerMessage>) {
     return this.context.openClient(options);
   }
 
   // Parsers are user code, and socket.io-parser accepts non-string event names.
-  receiveEventPacket(client: WebSocketInterceptorProtocolOpenedClient<SocketIOMessage>, packet: Packet) {
+  receiveEventPacket(client: WebSocketInterceptorProtocolOpenedClient, packet: Packet) {
     if (!isPacketValid(packet)) {
       return;
     }
@@ -106,7 +106,7 @@ class SocketIOProtocol<Message extends SocketIOMessage> implements WebSocketInte
     } satisfies SocketIOMessage);
   }
 
-  createMessagePacket(message: Message): Packet {
+  createMessagePacket(message: ServerMessage): Packet {
     // Messages come from user code that may bypass the schema types.
     const untypedMessage: unknown = message;
 

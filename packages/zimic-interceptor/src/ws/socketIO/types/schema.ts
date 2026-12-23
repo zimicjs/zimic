@@ -33,8 +33,8 @@ type SocketIOEventAckId<EventParameters extends unknown[]> = number extends Even
       ? { ackId?: number }
       : unknown;
 
-// `never` rejects an `ackId` that object literals would accept from other union members. A client event of the same
-// name may still carry one, so the protocol also rejects it at runtime.
+// Interceptors send server events, which expect no acknowledgement from clients. User code may bypass this type, so the
+// protocol also rejects an `ackId` at runtime.
 type SocketIOServerEventMessages<Events extends LooseSocketIORecord> = {
   [Type in keyof Events & string]: { type: Type; ackId?: never } & SocketIOArguments<
     SocketIOEventArguments<SocketIOEventParameters<Events[Type]>>
@@ -61,7 +61,7 @@ type SocketIOAckMessages<Events extends LooseSocketIORecord> = {
 /** @see {@link https://zimic.dev/docs/interceptor/guides/ws/socket-io#enabling-socketio-in-a-websocket-interceptor Enabling Socket.IO in a WebSocket interceptor} */
 export type SocketIOSchema<
   ServerToClientEvents extends LooseSocketIORecord = SocketIOEventsMap,
-  ClientToServerEvents extends LooseSocketIORecord = SocketIOEventsMap,
+  ClientToServerEvents extends LooseSocketIORecord = ServerToClientEvents,
   Auth extends LooseSocketIORecord = Record<string, unknown>,
 > = WebSocketSchema<{
   '/': {
@@ -72,9 +72,8 @@ export type SocketIOSchema<
       // `WebSocketConnectionSchema`, whose keys are all optional, so TypeScript accepts it.
       protocols?: never;
     };
-    message:
-      | SocketIOServerEventMessages<ServerToClientEvents>
-      | SocketIOClientEventMessages<ClientToServerEvents>
-      | SocketIOAckMessages<ClientToServerEvents>;
+    // The server acknowledges client events, so acks are server messages.
+    serverMessage: SocketIOServerEventMessages<ServerToClientEvents> | SocketIOAckMessages<ClientToServerEvents>;
+    clientMessage: SocketIOClientEventMessages<ClientToServerEvents>;
   };
 }>;

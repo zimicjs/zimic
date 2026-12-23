@@ -23,10 +23,8 @@ const PENDING_PROPERTIES = new Set<string | symbol>(['then'] satisfies (keyof Pr
 class RemoteWebSocketMessageHandler<
   Schema extends WebSocketSchema,
   Path extends string = string,
-  RestrictedMessage extends WebSocketInterceptorPathMessage<Schema, Path> = WebSocketInterceptorPathMessage<
-    Schema,
-    Path
-  >,
+  RestrictedMessage extends WebSocketInterceptorPathMessage.Client<Schema, Path> =
+    WebSocketInterceptorPathMessage.Client<Schema, Path>,
 > implements PublicPendingRemoteWebSocketMessageHandler<Schema, Path, RestrictedMessage> {
   readonly type = 'remote';
 

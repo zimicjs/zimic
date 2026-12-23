@@ -280,16 +280,17 @@ describe('WebSocketClient > Lifecycle', () => {
       webSocketClient = new WebSocketClient<Schema>(interceptor.baseURL);
 
       let closePromise: Promise<void> | undefined;
-      let reopenPromise: Promise<void> | undefined;
+      let reopenExpectation: Promise<void> | undefined;
 
       webSocketClient.addEventListener('open', () => {
         closePromise = webSocketClient!.close();
-        reopenPromise = webSocketClient!.open();
+        reopenExpectation = expect(webSocketClient!.open()).rejects.toThrow(closingStateError);
       });
 
       await webSocketClient.open();
 
-      await expect(reopenPromise).rejects.toThrow(closingStateError);
+      expect(reopenExpectation).toBeDefined();
+      await reopenExpectation;
 
       await closePromise;
       expect(webSocketClient.readyState).toBe(webSocketClient.CLOSED);
@@ -315,11 +316,13 @@ describe('WebSocketClient > Lifecycle', () => {
         webSocketClient = createClient();
 
         const abortedOpenPromise = webSocketClient.open();
+        const abortedOpenExpectation = expect(abortedOpenPromise).rejects.toHaveProperty('type', 'error');
+
         const closePromise = webSocketClient.close();
 
         await expect(webSocketClient.open()).rejects.toThrow(closingStateError);
 
-        await expect(abortedOpenPromise).rejects.toHaveProperty('type', 'error');
+        await abortedOpenExpectation;
         await closePromise;
         expect(webSocketClient.readyState).toBe(webSocketClient.CLOSED);
       },
