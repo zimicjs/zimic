@@ -19,7 +19,7 @@ import { HttpInterceptorOptions, UnhandledRequestStrategy } from '../../types/op
 import { RuntimeSharedHttpInterceptorTestsOptions } from './utils';
 
 export function declareClearHttpInterceptorTests(options: RuntimeSharedHttpInterceptorTestsOptions) {
-  const { type, getBaseURL, getInterceptorOptions } = options;
+  const { platform, type, getBaseURL, getInterceptorOptions } = options;
 
   let baseURL: string;
   let interceptorOptions: HttpInterceptorOptions;
@@ -415,6 +415,10 @@ export function declareClearHttpInterceptorTests(options: RuntimeSharedHttpInter
     });
   });
 
+  // No HTTP counterpart for "should apply the unhandled connection strategy of an older interceptor if the last started
+  // one is cleared while connections are being handled": a cleared HTTP interceptor still responds to its pending
+  // requests, while clearing a WebSocket interceptor drops its connections.
+
   // No HTTP counterpart for "should clear only clients held by the selected interceptor": WebSocket connections are
   // long-lived, so one can outlive the clear of an interceptor holding it.
 
@@ -554,6 +558,10 @@ export function declareClearHttpInterceptorTests(options: RuntimeSharedHttpInter
     },
   );
 
+  // No HTTP counterpart for "should close connections if their only interceptor is cleared while a connection handler
+  // decides them (restriction result: $restrictionResult)": HTTP requests open no connection that a cleared interceptor
+  // must close.
+
   it('should not record unmatched requests of handlers cleared while older handlers are matching them', async () => {
     const olderRestrictionStartedPromise = createPromiseWithResolvers<void>();
     const olderRestrictionReleasedPromise = createPromiseWithResolvers<void>();
@@ -636,6 +644,10 @@ export function declareClearHttpInterceptorTests(options: RuntimeSharedHttpInter
     });
   });
 
+  // No HTTP counterpart for "should not apply the unhandled connection strategy after cleared while a connection is being
+  // handled": a cleared HTTP interceptor still responds to its pending requests, while clearing a WebSocket interceptor
+  // drops its connections.
+
   it('should apply the unhandled request strategy after cleared while a request is being handled', async () => {
     const restrictionStartedPromise = createPromiseWithResolvers<void>();
     const restrictionReleasedPromise = createPromiseWithResolvers<void>();
@@ -668,6 +680,10 @@ export function declareClearHttpInterceptorTests(options: RuntimeSharedHttpInter
       expect(onUnhandledRequest).toHaveBeenCalledTimes(1);
     });
   });
+
+  // No HTTP counterpart for "should not apply the unhandled connection strategy after cleared while a connection is being
+  // delayed": a cleared HTTP interceptor still responds to its pending requests, while clearing a WebSocket interceptor
+  // drops its connections.
 
   it('should apply the unhandled request strategy after cleared while a request is being delayed', async () => {
     const delayStartedPromise = createPromiseWithResolvers<void>();
@@ -709,9 +725,59 @@ export function declareClearHttpInterceptorTests(options: RuntimeSharedHttpInter
   // client is being handled": a client that aborts an HTTP request withdraws it, while a WebSocket message stays sent
   // after its client closes.
 
-  // No HTTP counterpart for "should not intercept messages from closed clients with handlers redeclared after cleared
-  // while the messages were being matched": a client that aborts an HTTP request withdraws it, while a WebSocket message
-  // stays sent after its client closes.
+  // Local interceptors receive requests without an interceptor server, which reports that a client disconnected. Browsers
+  // may not close the connection of an aborted request if the page has a service worker, such as the one registered by
+  // local interceptors.
+  if (type === 'remote' && platform === 'node') {
+    function isAbortMessage(message: InterceptorServerEventMessage) {
+      return message.channel === 'interceptors/http/requests/abort';
+    }
+
+    it('should not intercept requests from closed clients with handlers redeclared after cleared while the requests were being matched', async () => {
+      const restrictionStartedPromise = createPromiseWithResolvers<void>();
+      const restrictionReleasedPromise = createPromiseWithResolvers<void>();
+
+      const restriction = vi.fn(async () => {
+        restrictionStartedPromise.resolve();
+        await restrictionReleasedPromise;
+        return false;
+      });
+
+      await usingHeldInterceptorWorkerMessages(isAbortMessage, async (messages) => {
+        await usingHttpInterceptor<{
+          '/users': { GET: MethodWithSearchParamsSchema };
+        }>(interceptorOptions, async (interceptor) => {
+          const olderHandler = await promiseIfRemote(interceptor.get('/users').respond({ status: 204 }), interceptor);
+          await promiseIfRemote(interceptor.get('/users').with(restriction).respond({ status: 204 }), interceptor);
+
+          const abortController = new AbortController();
+          const abortedResponsePromise = fetch(joinURL(baseURL, '/users?value=aborted'), {
+            method: 'GET',
+            signal: abortController.signal,
+          });
+          await restrictionStartedPromise;
+
+          abortController.abort();
+          await expect(abortedResponsePromise).rejects.toThrow();
+
+          await messages.heldPromise;
+          messages.release();
+
+          await promiseIfRemote(interceptor.clear(), interceptor);
+          await promiseIfRemote(olderHandler.respond({ status: 204 }), interceptor);
+
+          restrictionReleasedPromise.resolve();
+
+          // The aborted request finishes being handled before the next one starts.
+          const response = await fetch(joinURL(baseURL, '/users?value=next'), { method: 'GET' });
+          expect(response.status).toBe(204);
+
+          expect(olderHandler.requests.map((request) => request.searchParams.get('value'))).toEqual(['next']);
+          expect(restriction).toHaveBeenCalledTimes(1);
+        });
+      });
+    });
+  }
 
   // No HTTP counterpart for "should apply the unhandled connection strategy of an older interceptor if the last started
   // one is cleared while computing its strategy": a cleared HTTP interceptor still responds to its pending requests,
@@ -736,8 +802,4 @@ export function declareClearHttpInterceptorTests(options: RuntimeSharedHttpInter
       expect(onUnhandledRequest).toHaveBeenCalledTimes(1);
     });
   });
-
-  // No HTTP counterpart for "should close connections if their only interceptor is cleared while a connection handler
-  // decides them (restriction result: $restrictionResult)": HTTP requests open no connection that a cleared interceptor
-  // must close.
 }

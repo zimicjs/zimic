@@ -33,7 +33,7 @@ import {
   SyncedRemoteWebSocketMessageHandler,
 } from '../../../messageHandler/types/public';
 import NotRunningWebSocketInterceptorError from '../../errors/NotRunningWebSocketInterceptorError';
-import { UnhandledMessageStrategy } from '../../types/options';
+import { UnhandledConnectionStrategy, UnhandledMessageStrategy } from '../../types/options';
 import WebSocketInterceptorStore from '../../WebSocketInterceptorStore';
 import { RuntimeSharedWebSocketInterceptorTestsOptions, WebSocketInterceptorOptionsWithoutProtocol } from './utils';
 
@@ -487,12 +487,6 @@ export function declareLifeCycleWebSocketInterceptorTests(options: RuntimeShared
     });
   });
 
-  // No WebSocket message counterpart for "should apply the unhandled connection strategy of an older interceptor if the
-  // last started one is stopped while computing its strategy": a message strategy only decides whether to log.
-
-  // No WebSocket message counterpart for "should close connections if their only interceptor is stopped while computing
-  // its unhandled connection strategy": a message strategy does not decide whether the connection stays open.
-
   it('should apply the binary type set after open to intercepted messages after a local interceptor is stopped', async () => {
     await usingWebSocketInterceptor<BinaryMessageSchema>({ type: 'local', baseURL }, (localInterceptor) => {
       expect(localInterceptor.isRunning).toBe(true);
@@ -538,6 +532,15 @@ export function declareLifeCycleWebSocketInterceptorTests(options: RuntimeShared
       });
     });
   });
+
+  // No WebSocket message counterpart for "should apply the unhandled connection strategy of an older interceptor if the
+  // last started one is stopped while computing its strategy": a message strategy only decides whether to log.
+
+  // No WebSocket message counterpart for "should close connections if their only interceptor is stopped while computing
+  // its unhandled connection strategy": a message strategy does not decide whether the connection stays open.
+
+  // No WebSocket message counterpart for "should not log unhandled connections if the interceptor server stops while
+  // their strategy is being computed": a message log states no outcome that the server stopping could make false.
 
   it('should keep intercepting messages after a local HTTP interceptor is restarted', async () => {
     await usingWebSocketInterceptor<MessageSchema>(interceptorOptions, async (interceptor) => {
@@ -721,6 +724,45 @@ export function declareLifeCycleWebSocketInterceptorTests(options: RuntimeShared
       );
     });
 
+    // No WebSocket connection counterpart for "should not apply the unhandled message strategy after stopped while a
+    // message from a closed client is being handled": no strategy applies to a connection closed by its client, which gets
+    // no answer.
+
+    it('should apply the unhandled connection strategy of an older interceptor if the last started one is stopped while connections are being handled', async () => {
+      const restrictionStartedPromise = createPromiseWithResolvers<void>();
+      const restrictionReleasedPromise = createPromiseWithResolvers<void>();
+
+      const otherOnUnhandledConnection = vi.fn<UnhandledConnectionStrategy.DeclarationFactory>();
+
+      await usingWebSocketInterceptor<MessageSchema>(
+        { ...interceptorOptions, onUnhandledConnection: { action: 'reject', log: false } },
+        async (interceptor) => {
+          await promiseIfRemote(
+            interceptor.connection().with(async () => {
+              restrictionStartedPromise.resolve();
+              await restrictionReleasedPromise;
+              return false;
+            }),
+            interceptor,
+          );
+
+          await usingWebSocketInterceptor<MessageSchema>(
+            { ...interceptorOptions, onUnhandledConnection: otherOnUnhandledConnection },
+            async (otherInterceptor) => {
+              const attemptPromise = openWebSocketUntilSettled(baseURL);
+              await restrictionStartedPromise;
+
+              await otherInterceptor.stop();
+              restrictionReleasedPromise.resolve();
+
+              expectWebSocketAttemptToBeRefused(await attemptPromise);
+              expect(otherOnUnhandledConnection).not.toHaveBeenCalled();
+            },
+          );
+        },
+      );
+    });
+
     it('should apply the unhandled connection strategy of an older interceptor if the last started one is stopped while computing its strategy', async () => {
       const strategyStartedPromise = createPromiseWithResolvers<void>();
       const strategyReleasedPromise = createPromiseWithResolvers<void>();
@@ -755,15 +797,16 @@ export function declareLifeCycleWebSocketInterceptorTests(options: RuntimeShared
       const strategyStartedPromise = createPromiseWithResolvers<void>();
       const strategyReleasedPromise = createPromiseWithResolvers<void>();
 
+      const onUnhandledConnection = vi
+        .fn<UnhandledConnectionStrategy.DeclarationFactory>(() => ({ action: 'accept' }))
+        .mockImplementationOnce(async () => {
+          strategyStartedPromise.resolve();
+          await strategyReleasedPromise;
+          return { action: 'reject', log: true };
+        });
+
       await usingWebSocketInterceptor<MessageSchema>(
-        {
-          ...interceptorOptions,
-          onUnhandledConnection: async () => {
-            strategyStartedPromise.resolve();
-            await strategyReleasedPromise;
-            return { action: 'reject', log: true };
-          },
-        },
+        { ...interceptorOptions, onUnhandledConnection },
         async (interceptor) => {
           await usingIgnoredConsole(['error'], async (console) => {
             const client = new WebSocketClient<MessageSchema, '/'>(baseURL);
@@ -781,6 +824,12 @@ export function declareLifeCycleWebSocketInterceptorTests(options: RuntimeShared
 
               const closeEvent = await closeEventPromise;
               expect(closeEvent.code).toBe(WEB_SOCKET_CLOSE_CODES.DEFAULT);
+
+              // The closed connection finishes being decided before the next one opens.
+              await interceptor.start();
+              await expectWebSocketConnectionToOpen(baseURL);
+
+              expect(onUnhandledConnection).toHaveBeenCalledTimes(2);
               expect(console.error).not.toHaveBeenCalled();
             } finally {
               await openPromise;
