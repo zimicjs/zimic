@@ -121,7 +121,9 @@ const UNHANDLED_CONNECTION_OUTCOMES = {
   close: color.red('closed'),
 };
 
-export async function logUnhandledConnection(
+// Formatting is asynchronous, so it is separate from printing. Callers can then check that the outcome still applies and
+// print it in one synchronous step.
+export async function prepareUnhandledConnectionLog(
   connection: { url: string; protocols: readonly string[]; auth?: Record<string, unknown> },
   action: keyof typeof UNHANDLED_CONNECTION_OUTCOMES,
 ) {
@@ -134,17 +136,19 @@ export async function logUnhandledConnection(
     formatValueToLog(auth),
   ]);
 
-  logger[action === 'accept' ? 'warn' : 'error'](
-    `${action === 'accept' ? 'Warning:' : 'Error:'} Connection was not handled and was ` +
-      `${UNHANDLED_CONNECTION_OUTCOMES[action]}.\n\n `,
-    url,
-    '\n    Search params:',
-    formattedSearchParams,
-    '\n    Protocols:',
-    formattedProtocols,
-    ...(auth ? ['\n    Auth:', formattedAuth] : []),
-    '\n\nLearn more: https://zimic.dev/docs/interceptor/guides/ws/unhandled-connections',
-  );
+  return function logUnhandledConnection() {
+    logger[action === 'accept' ? 'warn' : 'error'](
+      `${action === 'accept' ? 'Warning:' : 'Error:'} Connection was not handled and was ` +
+        `${UNHANDLED_CONNECTION_OUTCOMES[action]}.\n\n `,
+      url,
+      '\n    Search params:',
+      formattedSearchParams,
+      '\n    Protocols:',
+      formattedProtocols,
+      ...(auth ? ['\n    Auth:', formattedAuth] : []),
+      '\n\nLearn more: https://zimic.dev/docs/interceptor/guides/ws/unhandled-connections',
+    );
+  };
 }
 
 export async function logUnhandledSocketIONamespaceConnectionError(url: string, namespace: string) {

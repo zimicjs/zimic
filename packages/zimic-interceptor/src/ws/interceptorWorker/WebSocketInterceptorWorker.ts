@@ -6,7 +6,7 @@ import { WebSocketMessageData, WebSocketMessageSchema, WebSocketSchema } from '@
 import type { ClearCheck } from '@/interceptor/RemoteClearTracker';
 import { removeArrayElement } from '@/utils/arrays';
 import { isClientSide } from '@/utils/environment';
-import { logUnhandledConnection } from '@/utils/logging';
+import { prepareUnhandledConnectionLog } from '@/utils/logging';
 import { createPathMatchingURL, parsePathParams } from '@/utils/urls';
 
 import type { WebSocketConnectionHandlerRejectDeclaration } from '../connectionHandler/types/public';
@@ -328,32 +328,36 @@ abstract class WebSocketInterceptorWorker {
     return null;
   }
 
-  // As with messages, the newest interceptor still holding the connection decides its strategy. One that lets the
-  // connection go while computing its strategy leaves the decision to the next newest. If none is left, the connection
-  // is closed whatever the action.
+  // The last started interceptor still holding the connection decides its strategy. Unlike with messages, a cleared
+  // interceptor does not decide, because it lets its connections go. If no interceptor is left, the connection is closed
+  // whatever the action.
   private async handleUnhandledConnection(
     connection: UnparsedWebSocketConnectionHandshake,
     isHolding: (interceptor: AnyWebSocketInterceptorImplementation) => boolean,
   ): Promise<WebSocketConnectionHandling> {
-    let newestHolder = this.runningInterceptors.findLast(isHolding);
+    for (const interceptor of this.runningInterceptors.toReversed()) {
+      if (!isHolding(interceptor)) {
+        continue;
+      }
 
-    while (newestHolder) {
-      const strategy = await newestHolder.getUnhandledConnectionStrategy({
+      const { action, log } = await interceptor.getUnhandledConnectionStrategy({
         url: connection.url,
         protocols: connection.protocols,
         auth: connection.auth,
         searchParams: new HttpSearchParams(new URL(connection.url).searchParams),
       });
 
-      if (isHolding(newestHolder)) {
-        if (strategy.log) {
-          await logUnhandledConnection(connection, strategy.action);
-        }
+      const logUnhandledConnection = log ? await prepareUnhandledConnectionLog(connection, action) : undefined;
 
-        return { action: strategy.action };
+      // The interceptor may have let the connection go while its strategy was computed or its log was prepared. Nothing
+      // is awaited after this check, so the log and the action always apply to a connection it holds.
+      if (!isHolding(interceptor)) {
+        continue;
       }
 
-      newestHolder = this.runningInterceptors.findLast(isHolding);
+      logUnhandledConnection?.();
+
+      return { action };
     }
 
     return { action: 'accept' };

@@ -6,7 +6,7 @@ import type { WebSocket as Socket } from 'isomorphic-ws';
 import { WebSocket as ClientSocket } from 'ws';
 import * as z from 'zod';
 
-import { logUnhandledConnection } from '@/utils/logging';
+import { prepareUnhandledConnectionLog } from '@/utils/logging';
 import { isURLUnderBaseURL } from '@/utils/urls';
 import { WebSocketMessageAbortError } from '@/utils/webSocket';
 import InvalidWebSocketMessageError from '@/utils/webSocket/errors/InvalidWebSocketMessageError';
@@ -519,13 +519,15 @@ class WebSocketInterceptorServerRuntime {
       return;
     }
 
-    await logUnhandledConnection(
+    const logUnhandledConnection = await prepareUnhandledConnectionLog(
       {
         url: this.getWebSocketRequestURL(request).href,
         protocols: this.getWebSocketRequestProtocols(request),
       },
       termination,
     );
+
+    logUnhandledConnection();
   }
 
   private getWebSocketRequestURL(request: IncomingMessage) {
