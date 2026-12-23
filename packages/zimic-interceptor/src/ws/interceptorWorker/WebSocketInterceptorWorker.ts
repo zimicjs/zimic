@@ -430,9 +430,9 @@ abstract class WebSocketInterceptorWorker {
   }
 
   // As with a pending WebSocket connection, an interceptor that lets the client go while it is decided does not list it.
-  async openProtocolClient<ServerMessage, ClientMessage>(
+  async openProtocolClient<ServerMessage>(
     interceptor: AnyWebSocketInterceptorImplementation,
-    options: WebSocketInterceptorProtocolClientOptions<ServerMessage, ClientMessage>,
+    options: WebSocketInterceptorProtocolClientOptions<ServerMessage>,
   ): Promise<WebSocketInterceptorProtocolOpenClientResult> {
     const wasCleared = this.wasClearedAfterClaimedFrame;
 

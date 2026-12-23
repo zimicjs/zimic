@@ -25,11 +25,8 @@ function printInvalidMessage(message: object) {
   }
 }
 
-class SocketIOProtocol<
-  ServerMessage extends SocketIOMessage,
-  ClientMessage extends SocketIOMessage,
-> implements WebSocketInterceptorProtocol<ServerMessage, ClientMessage> {
-  private context!: WebSocketInterceptorProtocolContext<ServerMessage, ClientMessage>;
+class SocketIOProtocol<ServerMessage extends SocketIOMessage> implements WebSocketInterceptorProtocol<ServerMessage> {
+  private context!: WebSocketInterceptorProtocolContext<ServerMessage>;
   private engine?: SocketIOEngine;
 
   private isRunning = false;
@@ -48,7 +45,7 @@ class SocketIOProtocol<
     return this.options.parser;
   }
 
-  async start(context: WebSocketInterceptorProtocolContext<ServerMessage, ClientMessage>) {
+  async start(context: WebSocketInterceptorProtocolContext<ServerMessage>) {
     if (this.isRunning) {
       throw new SharedSocketIOProtocolError();
     }
@@ -84,12 +81,12 @@ class SocketIOProtocol<
     return this.engine?.claimConnection(connection);
   }
 
-  openClient(options: WebSocketInterceptorProtocolClientOptions<ServerMessage, ClientMessage>) {
+  openClient(options: WebSocketInterceptorProtocolClientOptions<ServerMessage>) {
     return this.context.openClient(options);
   }
 
   // Parsers are user code, and socket.io-parser accepts non-string event names.
-  receiveEventPacket(client: WebSocketInterceptorProtocolOpenedClient<SocketIOMessage>, packet: Packet) {
+  receiveEventPacket(client: WebSocketInterceptorProtocolOpenedClient, packet: Packet) {
     if (!isPacketValid(packet)) {
       return;
     }

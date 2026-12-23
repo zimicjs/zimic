@@ -64,13 +64,10 @@ interface ClientTestInterceptorProtocolMessage {
 export interface ClientTestInterceptorProtocol {
   // The path clients of the protocol connect to, such as `/socket.io`, appended to each interceptor base URL.
   path: string;
-  create: <
-    ServerMessage extends ClientTestInterceptorProtocolMessage,
-    ClientMessage extends ClientTestInterceptorProtocolMessage,
-  >(options: {
+  create: <ServerMessage extends ClientTestInterceptorProtocolMessage>(options: {
     type: WebSocketInterceptorType;
     baseURL: string;
-  }) => WebSocketInterceptorProtocol<ServerMessage, ClientMessage>;
+  }) => WebSocketInterceptorProtocol<ServerMessage>;
 }
 
 export interface ClientTestOptions {

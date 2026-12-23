@@ -13,11 +13,9 @@ const DEFAULT_NAMESPACE = '/';
  *
  * @see {@link https://zimic.dev/docs/interceptor/guides/ws/socket-io#enabling-socketio-in-a-websocket-interceptor Enabling Socket.IO in a WebSocket interceptor}
  */
-// The client messages are `never`, so the protocol fits interceptors of any Socket.IO schema. It decodes client messages
-// without checking them against the schema in any case.
 export function createSocketIOProtocol<ServerMessage extends SocketIOMessage = SocketIOMessage>(
   options: SocketIOProtocolOptions = {},
-): WebSocketInterceptorProtocol<ServerMessage, never> {
+): WebSocketInterceptorProtocol<ServerMessage> {
   assertTypeOf('options.namespace', options.namespace, 'string', { optional: true });
   assertTypeOf('options.polling', options.polling, 'object', { optional: true });
   assertTypeOf('options.parser', options.parser, 'object', { optional: true });
@@ -27,7 +25,7 @@ export function createSocketIOProtocol<ServerMessage extends SocketIOMessage = S
     assertTypeOf('options.parser.Decoder', options.parser.Decoder, 'function');
   }
 
-  return new SocketIOProtocol<ServerMessage, never>({
+  return new SocketIOProtocol<ServerMessage>({
     namespace: options.namespace ?? DEFAULT_NAMESPACE,
     polling: options.polling,
     parser: options.parser ?? defaultParser,
