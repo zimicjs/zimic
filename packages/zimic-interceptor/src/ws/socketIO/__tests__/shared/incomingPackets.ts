@@ -344,7 +344,10 @@ export function declareIncomingPacketsSocketIOProtocolTests(options: SharedSocke
       }
     }
 
-    const parser: SocketIOParser = { Encoder: defaultParser.Encoder, Decoder: HeldDecoder };
+    const parser: SocketIOParser = {
+      Encoder: defaultParser.Encoder,
+      Decoder: HeldDecoder,
+    };
 
     await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions({ parser }), async (interceptor) => {
       const session = await openPollingSession(baseURL);
