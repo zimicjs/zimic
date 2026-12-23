@@ -345,15 +345,16 @@ class SocketIOEngine {
       } else {
         this.receivePacket(session, packet);
       }
-
-      if (!this.sessions.has(session.id)) {
-        break;
-      }
     }
   }
 
   // As a Socket.IO server, the engine closes sessions that send packets it cannot decode.
   private receivePacket(session: SocketIOEngineSession, packet: EngineIOPacket) {
+    // Packets sent before the client learns that its session closed may still arrive.
+    if (!this.sessions.has(session.id)) {
+      return;
+    }
+
     if (packet.type === 'error') {
       this.closeSession(session);
       return;
@@ -583,7 +584,8 @@ class SocketIOEngine {
     namespace: string,
     auth: WebSocketInterceptorProtocolClientAuth,
   ) {
-    // As a Socket.IO server, which closes clients that connect again to a namespace they did not leave.
+    // As a Socket.IO server does for joined namespaces. The session also closes if the namespace is still being joined, so
+    // that a socket that disconnected and connected again before the reply reconnects.
     if (session.connections.has(namespace)) {
       this.closeSession(session);
       return;

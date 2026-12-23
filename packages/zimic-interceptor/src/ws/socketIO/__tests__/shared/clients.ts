@@ -98,12 +98,12 @@ export function declareClientsSocketIOProtocolTests(options: SharedSocketIOProto
       });
     });
 
-    it('should not intercept connections sent before a clear with handlers declared after it', async () => {
-      // The namespace connection of the root socket arrives in the same channel.
-      function isAdminConnectionMessage(message: InterceptorServerEventMessage) {
-        return message.channel === 'interceptors/ws/messages/handle' && message.data.data.data.includes('/admin');
-      }
+    // The namespace connection of the root socket arrives in the same channel.
+    function isAdminConnectionMessage(message: InterceptorServerEventMessage) {
+      return message.channel === 'interceptors/ws/messages/handle' && message.data.data.data.includes('/admin');
+    }
 
+    it('should not intercept connections sent before a clear with handlers declared after it', async () => {
       await usingHeldInterceptorWorkerMessages(isAdminConnectionMessage, async (messages) => {
         await usingSocketIONamespaceInterceptors(
           { type, baseURL, polling },
@@ -133,11 +133,6 @@ export function declareClientsSocketIOProtocolTests(options: SharedSocketIOProto
     });
 
     it('should intercept connections sent before another interceptor is cleared', async () => {
-      // The namespace connection of the root socket arrives in the same channel.
-      function isAdminConnectionMessage(message: InterceptorServerEventMessage) {
-        return message.channel === 'interceptors/ws/messages/handle' && message.data.data.data.includes('/admin');
-      }
-
       await usingHeldInterceptorWorkerMessages(isAdminConnectionMessage, async (messages) => {
         await usingSocketIONamespaceInterceptors(
           { type, baseURL, polling },
@@ -174,11 +169,6 @@ export function declareClientsSocketIOProtocolTests(options: SharedSocketIOProto
     });
 
     it('should disconnect sockets when the last interceptor holding them is cleared if another one was cleared before their connection arrived', async () => {
-      // The namespace connection of the root socket arrives in the same channel.
-      function isAdminConnectionMessage(message: InterceptorServerEventMessage) {
-        return message.channel === 'interceptors/ws/messages/handle' && message.data.data.data.includes('/admin');
-      }
-
       await usingHeldInterceptorWorkerMessages(isAdminConnectionMessage, async (messages) => {
         await usingSocketIONamespaceInterceptors(
           { type, baseURL, polling },
@@ -313,7 +303,7 @@ export function declareClientsSocketIOProtocolTests(options: SharedSocketIOProto
         { type, baseURL, polling },
         {},
         async (rootInterceptor, adminInterceptor) => {
-          await adminInterceptor.connection().with(async () => {
+          await rootInterceptor.connection().with(async () => {
             decisionStartedPromise.resolve();
             await decisionReleasedPromise;
             return true;
@@ -322,18 +312,18 @@ export function declareClientsSocketIOProtocolTests(options: SharedSocketIOProto
           const reconnectionOptions = { reconnection: true, reconnectionDelay: 1 };
 
           await usingSocketManager(baseURL, { transports, ...reconnectionOptions }, async (manager) => {
-            // The root namespace keeps the connection open after the admin socket disconnects.
             const rootSocket = manager.socket('/');
-            await waitForSocketConnection(rootSocket);
-            await waitForSocketTransportUpgrade(manager, transports);
-
             const adminSocket = manager.socket('/admin');
             await decisionStartedPromise;
+            await waitForSocketTransportUpgrade(manager, transports);
 
             const closePromise = waitForSocketManagerClose(manager);
 
-            adminSocket.disconnect();
-            adminSocket.connect();
+            // One socket at a time, because the manager closes its connection when all of them are disconnected.
+            for (const socket of [rootSocket, adminSocket]) {
+              socket.disconnect();
+              socket.connect();
+            }
             await closePromise;
 
             const reconnectionPromises = [waitForSocketConnection(rootSocket), waitForSocketConnection(adminSocket)];
