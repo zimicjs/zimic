@@ -5,6 +5,7 @@
  */
 
 import { execFile } from 'child_process';
+import { existsSync } from 'fs';
 import fs from 'fs/promises';
 import os from 'os';
 import path from 'path';
@@ -42,22 +43,28 @@ async function measureEntryPoints(repositoryDirectory) {
 
   for (const packageDirectoryName of PUBLIC_PACKAGE_DIRECTORIES) {
     const packageDirectory = path.join(repositoryDirectory, 'packages', packageDirectoryName);
+
+    // A package can exist in only one of the compared checkouts.
+    if (!existsSync(packageDirectory)) {
+      continue;
+    }
+
     const packageManifest = JSON.parse(await fs.readFile(path.join(packageDirectory, 'package.json'), 'utf-8'));
 
-    const entryPoints = Object.entries(packageManifest.exports).filter(
-      ([exportPath]) => exportPath !== './package.json',
+    const entryPoints = await Promise.all(
+      Object.entries(packageManifest.exports)
+        .filter(([exportPath]) => exportPath !== './package.json')
+        .map(async ([exportPath, exportConditions]) => ({
+          name: path.posix.join(packageManifest.name, exportPath),
+          bundle: await bundleEntryPoint(packageDirectory, exportConditions.import),
+        })),
     );
 
-    const bundles = await Promise.all(
-      entryPoints.map(([_exportPath, exportConditions]) => bundleEntryPoint(packageDirectory, exportConditions.import)),
-    );
-
-    for (const [index, [exportPath]] of entryPoints.entries()) {
-      const bundle = bundles[index];
+    for (const { name, bundle } of entryPoints) {
       const isTypeOnly = bundle.length === 0;
 
       if (!isTypeOnly) {
-        gzippedSizes.set(path.posix.join(packageManifest.name, exportPath), gzipSync(bundle).length);
+        gzippedSizes.set(name, gzipSync(bundle).length);
       }
     }
   }

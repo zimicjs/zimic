@@ -22,8 +22,6 @@ runs:
         pnpm turbo build ${{ inputs.build-filters }} --concurrency 100%
       env:
         BASE_DIRECTORY: ${{ runner.temp }}/zimic-base
-        # Turbo hashes this variable, so it must match the default of zimic-setup to reuse the cached builds.
-        NODE_VERSION: lts/*
 
     - name: Create bundle size report
       shell: bash

@@ -290,6 +290,10 @@ jobs:
       contents: read
       pull-requests: write
 
+    env:
+      # Turbo hashes this variable, so both builds need the same value to share cached results.
+      NODE_VERSION: lts/*
+
     steps:
       - name: Checkout code
         uses: actions/checkout@v7.0.1
@@ -302,9 +306,10 @@ jobs:
         id: zimic-setup
         uses: ./.github/actions/zimic-setup
         with:
+          node-version: ${{ env.NODE_VERSION }}
           turbo-token: ${{ env.TURBO_TOKEN }}
           turbo-team: ${{ env.TURBO_TEAM }}
-          install: '"@zimic/*..."'
+          install: '"@zimic/*..." "zimic-*..."'
           build: '"@zimic/*"'
 
       - name: Report bundle size
