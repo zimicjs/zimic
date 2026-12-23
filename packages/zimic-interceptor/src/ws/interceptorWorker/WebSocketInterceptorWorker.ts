@@ -386,8 +386,8 @@ abstract class WebSocketInterceptorWorker {
   // A protocol owns the framing of the connections it claims, so it takes them before interceptors without protocols,
   // which could not serve its frames. Among protocols, the newest claiming holder takes the connection, as the newest
   // handler takes precedence, and decides which interceptors hold the clients it opens. Interceptors without protocols
-  // share the connections no protocol claims, and a protocol serves only the connections it claims. The protocol closes a
-  // claimed connection, so it stays open after its holders let it go. No caller awaits claims, so their errors are
+  // share the connections no protocol claims, and a protocol serves only the connections it claims. The protocol closes
+  // a claimed connection, so it stays open after its holders let it go. No caller awaits claims, so their errors are
   // logged.
   protected routeConnectionToHolders<Holder extends { interceptor: AnyWebSocketInterceptorImplementation }>(
     connection: WebSocketInterceptorProtocolConnection,
@@ -456,16 +456,20 @@ abstract class WebSocketInterceptorWorker {
       const client = this.createProtocolClient(interceptor, options);
       interceptor.addClient(client);
 
-      signal.addEventListener('abort', () => this.releaseClient(interceptor, client), { once: true });
+      signal.addEventListener(
+        'abort',
+        () => {
+          this.releaseClient(interceptor, client);
+        },
+        { once: true },
+      );
 
       return { interceptor, client };
     });
 
     options.onOpen({
       holderProtocols: remainingHolders.map(({ protocol }) => protocol),
-      receive: (message) => {
-        void this.handleDecodedMessage(connectionHolders, message);
-      },
+      receive: (message) => this.handleDecodedMessage(connectionHolders, message),
     });
 
     // Every holder lists the client before the effects run, so an effect that clears another holder makes it let the
