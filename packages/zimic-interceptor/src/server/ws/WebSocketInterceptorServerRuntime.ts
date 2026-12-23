@@ -434,7 +434,7 @@ class WebSocketInterceptorServerRuntime {
     );
 
     // The message is sent to the worker once with all holders, so the worker tries their handlers together by creation
-    // order and applies the unhandled message strategy of the newest holder still holding the connection.
+    // order and applies the unhandled message strategy of the last started holder still running.
     this.webSocketServer.send(
       'interceptors/ws/messages/handle',
       {
@@ -504,10 +504,10 @@ class WebSocketInterceptorServerRuntime {
       holders: worker.interceptors.filter((interceptor) => isURLUnderBaseURL(requestURL.href, interceptor.baseURL)),
     }));
 
-    // Only one worker holds a connection, the same one that decides the unhandled message strategy. Other workers belong
-    // to other processes or authentication tokens, so they do not serve each other's connections. A connection goes to
-    // the newest worker with a running interceptor whose base URL is a prefix of the connection URL, even if that
-    // interceptor has no handlers, as HTTP requests do.
+    // Only one worker holds a connection, the same one that decides the unhandled connection and message strategies.
+    // Other workers belong to other processes or authentication tokens, so they do not serve each other's connections. A
+    // connection goes to the newest worker with a running interceptor whose base URL is a prefix of the connection URL,
+    // even if that interceptor has no handlers, as HTTP requests do.
     return workers.findLast((target) => target.holders.length > 0);
   }
 

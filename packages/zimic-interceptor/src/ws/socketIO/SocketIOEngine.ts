@@ -636,7 +636,7 @@ class SocketIOEngine {
   }
 
   private rejectUnknownNamespace(session: SocketIOEngineSession, namespace: string) {
-    // No interceptor owns an unregistered namespace, so no unhandled message strategy applies and the error is always
+    // No interceptor owns an unregistered namespace, so no unhandled connection strategy applies and the error is always
     // logged.
     void logUnhandledSocketIONamespaceConnectionError(session.url, namespace);
 
