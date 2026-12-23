@@ -321,6 +321,27 @@ export function declareClientsSocketIOProtocolTests(options: SharedSocketIOProto
       });
     });
 
+    it('should remove the clients of a connection closed without disconnecting its socket from every interceptor sharing it', async () => {
+      await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (olderInterceptor) => {
+        await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (newerInterceptor) => {
+          await usingSocketManager(baseURL, { transports }, async (manager) => {
+            const socket = manager.socket('/');
+            await waitForSocketConnection(socket);
+            await waitForSocketTransportUpgrade(manager, transports);
+            expect(olderInterceptor.clients).toHaveLength(1);
+            expect(newerInterceptor.clients).toHaveLength(1);
+
+            manager.engine.close();
+
+            await waitFor(() => {
+              expect(olderInterceptor.clients).toHaveLength(0);
+              expect(newerInterceptor.clients).toHaveLength(0);
+            });
+          });
+        });
+      });
+    });
+
     it('should disconnect a socket when its client is closed', async () => {
       await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
         await usingSocket(baseURL, { transports }, async (socket) => {

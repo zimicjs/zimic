@@ -681,6 +681,28 @@ export function declareNamespacesSocketIOProtocolTests(options: SharedSocketIOPr
         });
       });
 
+      it('should apply the unhandled message strategy of the last started interceptor that was not cleared', async () => {
+        const remainingStrategy = vi.fn(() => ({ log: false }));
+        const clearedStrategy = vi.fn(() => ({ log: false }));
+
+        await usingSharedNamespaceInterceptors({}, async (remainingInterceptor, clearedInterceptor) => {
+          remainingInterceptor.onUnhandledMessage = remainingStrategy;
+          clearedInterceptor.onUnhandledMessage = clearedStrategy;
+
+          await usingSocket(baseURL, { transports }, async (socket) => {
+            await waitForSocketConnection(socket);
+
+            await clearedInterceptor.clear();
+
+            socket.emit('event', 'data');
+
+            await waitFor(() => expect(remainingStrategy).toHaveBeenCalledTimes(1));
+            expect(remainingStrategy).toHaveBeenCalledWith({ type: 'event', data: 'data' });
+            expect(clearedStrategy).not.toHaveBeenCalled();
+          });
+        });
+      });
+
       describe.each([
         { releasedName: 'older', releasedIndex: 0, remainingIndex: 1 },
         { releasedName: 'newer', releasedIndex: 1, remainingIndex: 0 },
