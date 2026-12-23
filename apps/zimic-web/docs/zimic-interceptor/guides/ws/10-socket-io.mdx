@@ -196,8 +196,6 @@ Remote interceptors serve polling and WebSocket transports. Polling sessions upg
 
 With polling, an event or a connection sent just before you clear its [message handler](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlerclear) or [connection handler](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlerclear) can still reach that handler if you declare it again right away.
 
-With any transport, wait for clients to connect before calling [`interceptor.clear()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorclear). A client that is still connecting can reach the handlers declared after the clear. It can also be disconnected when it joins the namespace. In this case, call `socket.connect()` to join again. If other interceptors [share the namespace](#sharing-namespaces), the client may stay connected to them without reaching the cleared interceptor.
-
 If your clients use `transports: ['websocket']` only, you can omit the `polling` option, which disables polling.
 
 ## Handling event messages
@@ -324,9 +322,9 @@ A client uses one connection for all of its namespaces, so interceptors of the s
 
 ### Using several authentication tokens
 
-Use the same authentication token in all [remote interceptors](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md) of a base URL. Interceptors with different tokens do not share sockets, because the interceptor server gives [each connection](/docs/zimic-interceptor/guides/ws/8-unhandled-messages.md#when-a-message-is-unhandled) to the interceptors of one token. If you need several tokens:
+Use the same authentication token in all [remote interceptors](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md) of a base URL. Interceptors with different tokens do not share sockets, because the interceptor server gives [each connection](/docs/zimic-interceptor/guides/ws/8-unhandled-messages.md#when-a-message-is-unhandled) to the interceptors of one process and token. If you need several tokens:
 
-- Create one polling interceptor for each token, with the same `auth` as its WebSocket interceptors. Otherwise, `interceptor.start()` throws an `InvalidSocketIOPollingInterceptorError`.
+- Create one polling interceptor for each token, with the same `auth` as its WebSocket interceptors. If interceptors with different tokens use the same polling interceptor, `interceptor.start()` throws an `InvalidSocketIOPollingInterceptorError`.
 - Handle every namespace your clients use with the interceptors of each token. A socket that reaches one token fails with `'Invalid namespace'` when it connects to a namespace handled only by interceptors of another token.
 - Start the interceptors of all tokens before clients connect. Starting an interceptor with a newer token disconnects the sockets still polling with an older one. The older interceptors list the clients of these sockets until you clear or stop them.
 
@@ -337,6 +335,8 @@ As with the `connection` event of a Socket.IO server, an interceptor lists a [cl
 - `socket.disconnect()` in the client removes its client from every interceptor of its namespace.
 - [`client.close()`](/docs/zimic-interceptor/api/ws/5-websocket-interceptor-client.mdx#clientclose) disconnects the socket from the namespace in every interceptor sharing it, as `socket.disconnect()` in a Socket.IO server. Socket.IO has no close codes, so the code and reason are ignored. The socket receives the disconnect reason `'io server disconnect'` and does not reconnect automatically.
 - [`interceptor.clear()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorclear) and [`interceptor.stop()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorstop) disconnect the sockets that no other interceptor [shares](#sharing-namespaces), with the same reason, and close the connections that no other namespace uses. If a socket uses [polling](#polling), stopping may take up to half a second longer, so that the socket learns that it was disconnected before the interceptor stops.
+
+Wait for clients to connect before calling `interceptor.clear()`. A client that is still connecting can reach the handlers declared after the clear. It can also be disconnected when it joins the namespace. In this case, call `socket.connect()` to join again. If other interceptors [share the namespace](#sharing-namespaces), the client may stay connected to them without reaching the cleared interceptor.
 
 As `socket.handshake.auth` in a Socket.IO server, the `auth` option of the socket is available as `request.auth` in connection handlers, as [`client.auth`](/docs/zimic-interceptor/api/ws/5-websocket-interceptor-client.mdx#clientauth), and in saved [`handler.connections`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlerconnections). It is `{}` if the socket sends none. Each namespace a socket joins has its own `auth`. Declare its type as the third parameter of `SocketIOSchema`, which defaults to `Record<string, unknown>`.
 
