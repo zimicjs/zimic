@@ -350,11 +350,6 @@ class SocketIOEngine {
 
   // As a Socket.IO server, the engine closes sessions that send packets it cannot decode.
   private receivePacket(session: SocketIOEngineSession, packet: EngineIOPacket) {
-    // Packets sent before the client learns that its session closed may still arrive.
-    if (!this.sessions.has(session.id)) {
-      return;
-    }
-
     if (packet.type === 'error') {
       this.closeSession(session);
       return;
@@ -380,6 +375,12 @@ class SocketIOEngine {
   }
 
   private receiveSocketPacket(session: SocketIOEngineSession, packet: Packet) {
+    // Packets sent before the client learns that its session closed may still arrive, and custom parsers may finish
+    // decoding packets after it.
+    if (!this.sessions.has(session.id)) {
+      return;
+    }
+
     if (packet.type === PacketType.CONNECT) {
       // The default parser rejects `CONNECT` data that is neither an object nor absent. Data from custom parsers passes
       // through unchecked, as `socket.handshake.auth` does in a Socket.IO server, and clients that send none get an

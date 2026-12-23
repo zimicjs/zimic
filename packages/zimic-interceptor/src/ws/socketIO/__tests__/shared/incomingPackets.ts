@@ -310,6 +310,44 @@ export function declareIncomingPacketsSocketIOProtocolTests(options: SharedSocke
     );
   });
 
+  it('should not list clients whose connect packet is decoded after their connection closes', async () => {
+    const decodingReleasedPromise = createPromiseWithResolvers<void>();
+
+    // Custom parsers may decode asynchronously, which the default parser never does.
+    class HeldDecoder {
+      private decoder = new defaultParser.Decoder();
+
+      add(chunk: unknown) {
+        this.decoder.add(chunk);
+      }
+
+      on(event: 'decoded', listener: (packet: Packet) => void) {
+        return this.decoder.on(event, (packet) => {
+          void decodingReleasedPromise.then(() => listener(packet));
+        });
+      }
+    }
+
+    const parser: SocketIOParser = { Encoder: defaultParser.Encoder, Decoder: HeldDecoder };
+
+    await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions({ parser }), async (interceptor) => {
+      const session = await openPollingSession(baseURL);
+
+      await fetch(session.url, {
+        method: 'POST',
+        body: [NAMESPACE_CONNECT_PACKET, CLOSE_PACKET].join(POLLING_PACKET_SEPARATOR),
+      });
+
+      decodingReleasedPromise.resolve();
+
+      // Connections are decided in order, so the next socket connects after a connection from the closed session would.
+      await usingSocket(baseURL, { transports: pollingTransports }, async (socket) => {
+        await waitForSocketConnection(socket);
+        expect(interceptor.clients).toHaveLength(1);
+      });
+    });
+  });
+
   // Local interceptors close every WebSocket connection before creating its decoder, because they serve Socket.IO over
   // polling only.
   if (type === 'remote') {
