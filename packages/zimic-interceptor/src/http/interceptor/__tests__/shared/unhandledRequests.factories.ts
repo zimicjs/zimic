@@ -302,7 +302,7 @@ export function declareUnhandledRequestFactoriesHttpInterceptorTests(
     });
   });
 
-  it('should call an unhandled request factory once if multiple handlers match a request', async () => {
+  it('should call an unhandled request factory once if multiple handlers do not match a request', async () => {
     const onUnhandledRequest = vi.fn<UnhandledRequestStrategy.RemoteDeclarationFactory>(() => ({
       action: 'reject',
       log: false,

@@ -39,18 +39,6 @@ export function declareUnhandledConnectionLoggingWebSocketInterceptorTests(
     interceptorOptions = getInterceptorOptions();
   });
 
-  // No WebSocket connection counterpart for "should show a warning when logging is enabled and requests with body are
-  // unhandled and bypassed": a handshake has no body.
-
-  // No WebSocket connection counterpart for "should show an error when logging is enabled and requests with body are
-  // unhandled and rejected": a handshake has no body.
-
-  // No WebSocket connection counterpart for "should show an error when logging is enabled and requests with an unknown
-  // method are unhandled and rejected": a handshake has no method to choose.
-
-  // No WebSocket connection counterpart for "should show a warning when logging is enabled and binary messages are
-  // unhandled": a handshake has no data.
-
   describe.each([{ declarationType: 'static' as const }, { declarationType: 'factory' as const }])(
     'Logging enabled and accepted (declaration type: $declarationType)',
     ({ declarationType }) => {
@@ -82,6 +70,12 @@ export function declareUnhandledConnectionLoggingWebSocketInterceptorTests(
           },
         );
       });
+
+      // No WebSocket connection counterpart for "should show a warning when logging is enabled and requests with body are
+      // unhandled and bypassed": a handshake has no body.
+
+      // No WebSocket connection counterpart for "should show a warning when logging is enabled and binary messages are
+      // unhandled": a handshake has no data.
 
       it('should show a warning when logging is enabled and connections are unhandled due to restrictions and accepted', async () => {
         await usingWebSocketInterceptor<Schema>(
@@ -202,6 +196,9 @@ export function declareUnhandledConnectionLoggingWebSocketInterceptorTests(
       });
     });
 
+    // No WebSocket connection counterpart for "should show an error when logging is enabled and requests with body are
+    // unhandled and rejected": a handshake has no body.
+
     it('should show an error when logging is enabled and connections are unhandled due to restrictions and rejected', async () => {
       await usingWebSocketInterceptor<Schema>({ ...interceptorOptions, onUnhandledConnection }, async (interceptor) => {
         await promiseIfRemote(
@@ -259,6 +256,9 @@ export function declareUnhandledConnectionLoggingWebSocketInterceptorTests(
         });
       });
     });
+
+    // No WebSocket connection counterpart for "should show an error when logging is enabled and requests with an unknown
+    // method are unhandled and rejected": a handshake has no method to choose.
 
     it('should show an error when logging is enabled and connections with array search params are unhandled and rejected', async () => {
       await usingWebSocketInterceptor<Schema>({ ...interceptorOptions, onUnhandledConnection }, async () => {
@@ -337,6 +337,9 @@ export function declareUnhandledConnectionLoggingWebSocketInterceptorTests(
     },
   );
 
+  // No WebSocket connection counterpart for "should not log unhandled requests when no interceptors exist": without
+  // interceptors, no strategy exists to log a connection.
+
   it('should not log unhandled connections when no interceptor matching the base URL of the connection was found', async () => {
     const otherBaseURL = joinURL(baseURL, 'other');
 
@@ -349,13 +352,15 @@ export function declareUnhandledConnectionLoggingWebSocketInterceptorTests(
           if (type === 'local') {
             const socket = new WebSocket(baseURL);
 
-            // The connection reaches the network, where no WebSocket server accepts it. MSW does not reliably close
-            // bypassed connections, so wait for no log instead of the close.
-            await waitForNot(() => {
-              expect(console.error).toHaveBeenCalled();
-            });
-
-            socket.close();
+            try {
+              // The connection reaches the network, where no WebSocket server accepts it. MSW does not reliably close
+              // bypassed connections, so wait for no log instead of the close.
+              await waitForNot(() => {
+                expect(console.error).toHaveBeenCalled();
+              });
+            } finally {
+              socket.close();
+            }
           } else {
             // The interceptor server of these tests does not log unhandled connections.
             await expectWebSocketConnectionToBeRefused(baseURL);
@@ -367,9 +372,6 @@ export function declareUnhandledConnectionLoggingWebSocketInterceptorTests(
       },
     );
   });
-
-  // No WebSocket connection counterpart for "should not log unhandled requests when no interceptors exist": without
-  // interceptors, no strategy exists to log a connection.
 
   it('should not log unhandled connections when the matched interceptor is not running', async () => {
     await usingWebSocketInterceptor<Schema>(
@@ -388,13 +390,15 @@ export function declareUnhandledConnectionLoggingWebSocketInterceptorTests(
           if (type === 'local') {
             const socket = new WebSocket(baseURL);
 
-            // The connection reaches the network, where no WebSocket server accepts it. MSW does not reliably close
-            // bypassed connections, so wait for no log instead of the close.
-            await waitForNot(() => {
-              expect(console.error).toHaveBeenCalled();
-            });
-
-            socket.close();
+            try {
+              // The connection reaches the network, where no WebSocket server accepts it. MSW does not reliably close
+              // bypassed connections, so wait for no log instead of the close.
+              await waitForNot(() => {
+                expect(console.error).toHaveBeenCalled();
+              });
+            } finally {
+              socket.close();
+            }
           } else {
             // The interceptor server of these tests does not log unhandled connections.
             await expectWebSocketConnectionToBeRefused(baseURL);

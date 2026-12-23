@@ -628,6 +628,29 @@ export function declareNamespacesSocketIOProtocolTests(options: SharedSocketIOPr
       });
     });
 
+    it('should log an error for connections to a namespace without an interceptor even if the unhandled connection strategy disables logging', async () => {
+      const onUnhandledConnection = vi
+        .fn<UnhandledConnectionStrategy.DeclarationFactory>()
+        .mockReturnValue({ action: 'accept', log: false });
+
+      await usingIgnoredConsole(['error'], async (console) => {
+        await usingWebSocketInterceptor<AnySchema>(
+          { ...getSocketIOInterceptorOptions(), onUnhandledConnection },
+          async () => {
+            await usingSocket(baseURL, { transports, nsp: '/unknown' }, async (socket) => {
+              await expect(waitForSocketConnection(socket)).rejects.toThrow('Invalid namespace');
+
+              await waitFor(() => {
+                expect(console.error).toHaveBeenCalledTimes(1);
+              });
+            });
+          },
+        );
+      });
+
+      expect(onUnhandledConnection).not.toHaveBeenCalled();
+    });
+
     it('should log the namespace of each unhandled connection sharing an Engine.IO connection', async () => {
       await usingNamespaceInterceptors({}, async (rootInterceptor, adminInterceptor) => {
         rootInterceptor.onUnhandledConnection = { action: 'reject' };

@@ -261,7 +261,7 @@ export function declareUnhandledMessageFactoriesWebSocketInterceptorTests(
     );
   });
 
-  it('should call an unhandled message factory once if multiple handlers match a message', async () => {
+  it('should call an unhandled message factory once if multiple handlers do not match a message', async () => {
     const onUnhandledMessage = vi.fn<UnhandledMessageStrategy.DeclarationFactory>(() => ({ log: false }));
 
     await usingWebSocketInterceptor<MessageSchema>(

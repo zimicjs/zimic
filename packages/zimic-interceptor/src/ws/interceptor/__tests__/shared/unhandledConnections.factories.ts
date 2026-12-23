@@ -111,25 +111,6 @@ export function declareUnhandledConnectionFactoriesWebSocketInterceptorTests(
     });
   });
 
-  it('should call an unhandled connection factory with the connection request', async () => {
-    const onUnhandledConnection = vi.fn<UnhandledConnectionStrategy.DeclarationFactory>(() => ({ action: 'accept' }));
-
-    await usingWebSocketInterceptor<Schema>({ ...interceptorOptions, onUnhandledConnection }, async () => {
-      await expectWebSocketConnectionToOpen(`${url}?value=1`, ['chat']);
-
-      expect(onUnhandledConnection.mock.calls).toStrictEqual([
-        [
-          {
-            url: `${url}?value=1`,
-            searchParams: new HttpSearchParams({ value: '1' }),
-            protocols: ['chat'],
-            auth: undefined,
-          },
-        ],
-      ]);
-    });
-  });
-
   it('should log an error if a synchronous unhandled connection factory throws', async () => {
     const error = new Error('Unhandled connection.');
 
@@ -164,7 +145,7 @@ export function declareUnhandledConnectionFactoriesWebSocketInterceptorTests(
     });
   });
 
-  it('should call an unhandled connection factory once if multiple handlers match a connection', async () => {
+  it('should call an unhandled connection factory once if multiple handlers do not match a connection', async () => {
     const onUnhandledConnection = vi.fn<UnhandledConnectionStrategy.DeclarationFactory>(() => ({ action: 'accept' }));
 
     await usingWebSocketInterceptor<Schema>({ ...interceptorOptions, onUnhandledConnection }, async (interceptor) => {
@@ -187,6 +168,25 @@ export function declareUnhandledConnectionFactoriesWebSocketInterceptorTests(
       await expectWebSocketConnectionToOpen(`${url}?value=2`);
 
       expect(onUnhandledConnection).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('should call an unhandled connection factory with the connection request', async () => {
+    const onUnhandledConnection = vi.fn<UnhandledConnectionStrategy.DeclarationFactory>(() => ({ action: 'accept' }));
+
+    await usingWebSocketInterceptor<Schema>({ ...interceptorOptions, onUnhandledConnection }, async () => {
+      await expectWebSocketConnectionToOpen(`${url}?value=1`, ['chat']);
+
+      expect(onUnhandledConnection.mock.calls).toStrictEqual([
+        [
+          {
+            url: `${url}?value=1`,
+            searchParams: new HttpSearchParams({ value: '1' }),
+            protocols: ['chat'],
+            auth: undefined,
+          },
+        ],
+      ]);
     });
   });
 
@@ -236,9 +236,14 @@ export function declareUnhandledConnectionFactoriesWebSocketInterceptorTests(
       { ...interceptorOptions, onUnhandledConnection: olderOnUnhandledConnection },
       async () => {
         await usingWebSocketInterceptor<Schema>(interceptorOptions, async () => {
-          await expectWebSocketConnectionToOpen(url);
+          await usingIgnoredConsole(['warn', 'error'], async (console) => {
+            await expectWebSocketConnectionToOpen(url);
 
-          expect(olderOnUnhandledConnection).not.toHaveBeenCalled();
+            expect(olderOnUnhandledConnection).not.toHaveBeenCalled();
+
+            expect(console.warn).not.toHaveBeenCalled();
+            expect(console.error).not.toHaveBeenCalled();
+          });
         });
       },
     );
