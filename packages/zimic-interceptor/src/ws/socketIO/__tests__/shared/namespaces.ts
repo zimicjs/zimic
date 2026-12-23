@@ -565,21 +565,30 @@ export function declareNamespacesSocketIOProtocolTests(options: SharedSocketIOPr
         });
       });
 
-      it('should share namespace connections between interceptors whose base URLs differ by a trailing slash', async () => {
-        await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (olderInterceptor) => {
+      it.each([
+        { slashedInterceptor: 'newer', olderSuffix: '', newerSuffix: '/' },
+        { slashedInterceptor: 'older', olderSuffix: '/', newerSuffix: '' },
+      ])(
+        'should share namespace connections between interceptors whose base URLs differ by a trailing slash ($slashedInterceptor with slash)',
+        async ({ olderSuffix, newerSuffix }) => {
           await usingWebSocketInterceptor<AnySchema>(
-            { ...getSocketIOInterceptorOptions(), baseURL: `${baseURL}/` },
-            async (newerInterceptor) => {
-              await usingSocket(baseURL, { transports }, async (socket) => {
-                await waitForSocketConnection(socket);
+            { ...getSocketIOInterceptorOptions(), baseURL: `${baseURL}${olderSuffix}` },
+            async (olderInterceptor) => {
+              await usingWebSocketInterceptor<AnySchema>(
+                { ...getSocketIOInterceptorOptions(), baseURL: `${baseURL}${newerSuffix}` },
+                async (newerInterceptor) => {
+                  await usingSocket(baseURL, { transports }, async (socket) => {
+                    await waitForSocketConnection(socket);
 
-                expect(olderInterceptor.clients).toHaveLength(1);
-                expect(newerInterceptor.clients).toHaveLength(1);
-              });
+                    expect(olderInterceptor.clients).toHaveLength(1);
+                    expect(newerInterceptor.clients).toHaveLength(1);
+                  });
+                },
+              );
             },
           );
-        });
-      });
+        },
+      );
 
       it('should intercept messages with an older interceptor if the handlers of the newer one do not match them', async () => {
         await usingSharedNamespaceInterceptors(
@@ -658,16 +667,24 @@ export function declareNamespacesSocketIOProtocolTests(options: SharedSocketIOPr
         });
       });
 
-      it.each([
-        { lifecycleAction: 'cleared', letGo: (interceptor: SocketIOTestInterceptor) => interceptor.clear() },
-        { lifecycleAction: 'stopped', letGo: (interceptor: SocketIOTestInterceptor) => interceptor.stop() },
-      ])(
-        'should keep namespace connections shared with another interceptor open after $lifecycleAction',
-        async ({ letGo }) => {
-          await usingSharedNamespaceInterceptors(
-            { messageSaving: { enabled: true } },
-            async (remainingInterceptor, releasedInterceptor) => {
-              const remainingHandler = await remainingInterceptor.message().with({ type: 'event' });
+      describe.each([
+        { releasedName: 'older', releasedIndex: 0, remainingIndex: 1 },
+        { releasedName: 'newer', releasedIndex: 1, remainingIndex: 0 },
+      ])('Released interceptor: $releasedName', ({ releasedIndex, remainingIndex }) => {
+        it.each([
+          { lifecycleAction: 'cleared', letGo: (interceptor: SocketIOTestInterceptor) => interceptor.clear() },
+          { lifecycleAction: 'stopped', letGo: (interceptor: SocketIOTestInterceptor) => interceptor.stop() },
+        ])(
+          'should keep namespace connections shared with another interceptor open after $lifecycleAction',
+          async ({ letGo }) => {
+            await usingSharedNamespaceInterceptors({ messageSaving: { enabled: true } }, async (...interceptors) => {
+              const releasedInterceptor = interceptors[releasedIndex];
+              const remainingInterceptor = interceptors[remainingIndex];
+
+              const remainingHandler = await remainingInterceptor
+                .message()
+                .with({ type: 'event' })
+                .respond({ type: 'reply', data: 'reply' });
 
               await usingSocket(baseURL, { transports }, async (socket) => {
                 await waitForSocketConnection(socket);
@@ -677,15 +694,19 @@ export function declareNamespacesSocketIOProtocolTests(options: SharedSocketIOPr
                 expect(releasedInterceptor.clients).toHaveLength(0);
                 expect(remainingInterceptor.clients).toHaveLength(1);
 
+                const replyPromise = new Promise<unknown>((resolve) => {
+                  socket.once('reply', resolve);
+                });
                 socket.emit('event', 'data');
 
-                await waitFor(() => expect(remainingHandler.messages).toHaveLength(1));
+                expect(await replyPromise).toBe('reply');
+                expect(remainingHandler.messages).toHaveLength(1);
                 expect(socket.connected).toBe(true);
               });
-            },
-          );
-        },
-      );
+            });
+          },
+        );
+      });
 
       it('should not share namespace connections with interceptors started after they open', async () => {
         await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (olderInterceptor) => {
@@ -841,9 +862,8 @@ export function declareNamespacesSocketIOProtocolTests(options: SharedSocketIOPr
           const olderAuth = { token: 'older' };
           const newerAuth = { token: 'newer' };
 
-          // Each token has its own worker, which starts the polling interceptor of its token.
-          const olderPolling = createSocketIOPollingInterceptor(type, baseURL);
-          const newerPolling = createSocketIOPollingInterceptor(type, baseURL);
+          const olderPolling = createSocketIOPollingInterceptor(type, baseURL, olderAuth);
+          const newerPolling = createSocketIOPollingInterceptor(type, baseURL, newerAuth);
 
           await usingWebSocketInterceptor<AnySchema>(
             { ...getSocketIOInterceptorOptions({ polling: olderPolling }), type, auth: olderAuth },

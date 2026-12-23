@@ -386,8 +386,9 @@ abstract class WebSocketInterceptorWorker {
   // A protocol owns the framing of the connections it claims, so it takes them before interceptors without protocols,
   // which could not serve its frames. Among protocols, the newest claiming holder takes the connection, as the newest
   // handler takes precedence, and decides which interceptors hold the clients it opens. Interceptors without protocols
-  // share the connections no protocol claims, and a protocol serves only the connections it claims. The protocol closes a claimed connection, so it stays open after its
-  // holders let it go. No caller awaits claims, so their errors are logged.
+  // share the connections no protocol claims, and a protocol serves only the connections it claims. The protocol closes a
+  // claimed connection, so it stays open after its holders let it go. No caller awaits claims, so their errors are
+  // logged.
   protected routeConnectionToHolders<Holder extends { interceptor: AnyWebSocketInterceptorImplementation }>(
     connection: WebSocketInterceptorProtocolConnection,
     holders: Holder[],

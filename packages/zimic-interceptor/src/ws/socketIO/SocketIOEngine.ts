@@ -231,6 +231,10 @@ class SocketIOEngine {
     );
   }
 
+  ownsPolling(polling: SocketIOPollingInterceptor) {
+    return this.options.polling === polling;
+  }
+
   private async startPolling(polling: SocketIOPollingInterceptor) {
     await polling.start();
     await polling.get('/').respond((request) => this.respondToPoll(request));
@@ -283,7 +287,7 @@ class SocketIOEngine {
     }
 
     // Sessions opened while the engine stops would outlive it.
-    if (this.hasNoNamespaces) {
+    if (this.hasNoProtocols) {
       return { status: 403, body: ENGINE_IO_ERRORS.FORBIDDEN } as const;
     }
 
@@ -451,7 +455,7 @@ class SocketIOEngine {
     }
   }
 
-  private get hasNoNamespaces() {
+  private get hasNoProtocols() {
     return this.protocols.length === 0;
   }
 
@@ -480,7 +484,7 @@ class SocketIOEngine {
     this.clear(protocol);
     removeArrayElement(this.protocols, protocol);
 
-    if (!this.hasNoNamespaces) {
+    if (!this.hasNoProtocols) {
       return;
     }
 
@@ -804,7 +808,7 @@ class SocketIOEngine {
   }
 
   private openWebSocketSession(url: string, connection: WebSocketInterceptorProtocolConnection) {
-    if (this.hasNoNamespaces) {
+    if (this.hasNoProtocols) {
       connection.close();
       return CLOSED_CONNECTION_CLAIM;
     }
@@ -840,9 +844,19 @@ function validatePollingInterceptor(
 
   const expectedBaseURL = interceptor.baseURL.replace(/^ws/, 'http');
 
-  if (polling.baseURL !== expectedBaseURL) {
+  if (removeTrailingSlash(polling.baseURL) !== removeTrailingSlash(expectedBaseURL)) {
     throw new InvalidSocketIOPollingInterceptorError(
       `its base URL must be ${expectedBaseURL}, the WebSocket base URL with \`http\` instead of \`ws\`.`,
+    );
+  }
+
+  // Engines of the same base URL differ only by authentication token. The polling interceptor may still be starting, so
+  // `isRunning` does not tell that another engine owns it.
+  const isOwnedByAnotherToken = Array.from(engines).some((engine) => engine.ownsPolling(polling));
+
+  if (isOwnedByAnotherToken) {
+    throw new InvalidSocketIOPollingInterceptorError(
+      'it is in use with another authentication token. Create one polling interceptor for each token.',
     );
   }
 
@@ -874,7 +888,7 @@ export async function startSocketIOEngine(interceptor: SocketIOEngineInterceptor
     existingEngine = findSocketIOEngine(interceptor);
   }
 
-  // The engine registers the namespace in the same step it is found, so no other namespace can stop it in between.
+  // The engine registers the protocol in the same step it is found, so no other protocol can stop it in between.
   const engine = getOrCreateSocketIOEngine(interceptor, { polling: protocol.polling, parser: protocol.parser });
   return { engine, engineStart: engine.start(protocol) };
 }

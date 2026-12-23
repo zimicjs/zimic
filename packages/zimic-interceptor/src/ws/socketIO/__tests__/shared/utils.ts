@@ -41,10 +41,15 @@ export function getSocketIOBaseURL(serverBaseURL: string) {
   return `${serverBaseURL}/socket.io`;
 }
 
-export function createSocketIOPollingInterceptor(type: WebSocketInterceptorType, baseURL: string) {
+export function createSocketIOPollingInterceptor(
+  type: WebSocketInterceptorType,
+  baseURL: string,
+  auth?: { token: string },
+) {
   return createHttpInterceptor<SocketIOPollingSchema>({
     type,
     baseURL: baseURL.replace(/^ws/, 'http'),
+    auth,
     requestSaving: { enabled: false },
   });
 }

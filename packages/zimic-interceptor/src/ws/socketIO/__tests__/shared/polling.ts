@@ -919,6 +919,28 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
 
     // Local interceptors do not connect to an interceptor server, so they do not authenticate.
     if (type === 'remote') {
+      it('should not start with a polling interceptor in use with another authentication token', async () => {
+        await usingWebSocketInterceptor<AnySchema>(
+          { ...getSocketIOInterceptorOptions(), type, auth: { token: 'token' } },
+          async (interceptor) => {
+            await usingIgnoredConsole(['error'], async () => {
+              await expect(
+                usingWebSocketInterceptor<AnySchema>(
+                  { ...getSocketIOInterceptorOptions(), type, auth: { token: 'other' } },
+                  vi.fn(),
+                ),
+              ).rejects.toThrow(
+                new InvalidSocketIOPollingInterceptorError(
+                  'it is in use with another authentication token. Create one polling interceptor for each token.',
+                ),
+              );
+            });
+
+            expect(interceptor.isRunning).toBe(true);
+          },
+        );
+      });
+
       it('should be able to start after adding required authentication to the polling interceptor', async () => {
         const authenticatedBaseURL = `${getAuthenticatedBaseURL()}/socket.io`;
 
