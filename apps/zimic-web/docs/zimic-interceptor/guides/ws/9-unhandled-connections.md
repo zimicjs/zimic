@@ -100,7 +100,7 @@ If the function throws an error, the error is logged and the default strategy is
 
 A connection is tried against the handlers of every running interceptor [sharing it](/docs/zimic-interceptor/guides/ws/4-connections.mdx#sharing-connections), from the last handler created to the first. If a restriction, delay, or response of a handler throws an error, the error is logged, the connection is unhandled, and older handlers are not tried. The same happens if the handler is cleared during its delay or while computing its response.
 
-An unhandled connection uses the strategy of the last started interceptor sharing it, or the default strategy if that interceptor defines none. If that interceptor is cleared or stopped before deciding, the interceptor started before it decides. A connection whose interceptors were all cleared or stopped closes with code `1000`.
+An unhandled connection uses the strategy of the last started interceptor sharing it, or the default strategy if that interceptor defines none. If that interceptor is cleared or stopped before deciding, it lets the connection go, and the decision passes to the last started interceptor still sharing the connection. A connection whose interceptors were all cleared or stopped closes with code `1000`. In Socket.IO, the socket is [disconnected from its namespace](/docs/zimic-interceptor/guides/ws/10-socket-io.mdx#connections-and-clients) instead.
 
 [Remote interceptors](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md) follow the same rules, considering only the interceptors of one process and authentication token, as described in [When a message is unhandled](/docs/zimic-interceptor/guides/ws/8-unhandled-messages.md#when-a-message-is-unhandled).
 
@@ -133,11 +133,12 @@ Learn more: https://zimic.dev/docs/interceptor/guides/ws/unhandled-connections
 If you expected a connection to be handled, but it was not, make sure that:
 
 1. The interceptor is running before the connection is opened (see [`interceptor.start()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorstart));
-2. The [base URL](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorbaseurl) of the interceptor is a prefix of the connection URL shown in the log;
+2. The [base URL](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorbaseurl) of the interceptor is a prefix of the connection URL;
 3. The [path](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#declaring-connection-handlers) of the handler, if present, matches the connection URL;
 4. The [restrictions](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlerwith) of the handler, if present, correctly match the connection;
 5. The handler has not already matched the maximum number of connections declared with [`handler.times()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlertimes);
 6. No errors occurred while running the handler;
-7. If you use Socket.IO, the path of the base URL is passed to the `path` option of `io()`, not in its URL (see [connecting clients](/docs/zimic-interceptor/guides/ws/10-socket-io.mdx#connecting-clients)).
+7. The interceptor was not [cleared](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorclear) while the connection was being handled;
+8. If you use Socket.IO, the path of the base URL is passed to the `path` option of `io()`, not in its URL (see [connecting clients](/docs/zimic-interceptor/guides/ws/10-socket-io.mdx#connecting-clients)).
 
 :::

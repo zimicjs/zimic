@@ -302,7 +302,7 @@ The interceptors of a base URL and [authentication token](#using-several-authent
 - A `MismatchedSocketIOProtocolOptionsError` if protocols sharing connections use different `polling` or `parser` options.
 - A `SharedSocketIOProtocolError` if another interceptor uses the same protocol.
 
-A socket connecting to a namespace without an interceptor fails with a `connect_error` of message `'Invalid namespace'`, and the interceptor logs an [unhandled connection](/docs/zimic-interceptor/guides/ws/9-unhandled-connections.md) error with the namespace.
+A socket connecting to a namespace without an interceptor fails with a `connect_error` of message `'Invalid namespace'`, and the interceptor logs an [unhandled connection](/docs/zimic-interceptor/guides/ws/9-unhandled-connections.md#connections-without-an-interceptor) error with the namespace.
 
 ### Sharing namespaces
 

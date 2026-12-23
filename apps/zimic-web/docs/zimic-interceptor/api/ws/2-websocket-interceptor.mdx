@@ -180,7 +180,7 @@ If you are using a [remote interceptor](/docs/zimic-interceptor/guides/ws/2-remo
 
 ## `interceptor.stop()`
 
-Stops the interceptor, preventing it from intercepting WebSocket connections and messages. Stopped interceptors are automatically cleared, exactly as if [`interceptor.clear()`](#interceptorclear) had been called. While an interceptor is stopped, its [`onUnhandledMessage`](#interceptoronunhandledmessage) strategy does not apply, even to the messages it was handling.
+Stops the interceptor, preventing it from intercepting WebSocket connections and messages. Stopped interceptors are automatically cleared, exactly as if [`interceptor.clear()`](#interceptorclear) had been called. While an interceptor is stopped, its [`onUnhandledConnection`](#interceptoronunhandledconnection) and [`onUnhandledMessage`](#interceptoronunhandledmessage) strategies do not apply, even to the connections and messages it was handling.
 
 ```ts
 await interceptor.stop();
@@ -385,7 +385,7 @@ Clears the interceptor and all of its [`WebSocketMessageHandler`](/docs/zimic-in
 
 After calling this method, the interceptor leaves connections and messages unhandled until new handlers are declared. It keeps the strategies set in [`interceptor.onUnhandledConnection`](#interceptoronunhandledconnection) and [`interceptor.onUnhandledMessage`](#interceptoronunhandledmessage). This is useful in an `afterEach` hook (or equivalent) to reset the interceptor mocks between tests.
 
-Messages that the interceptor is still handling are not saved and become [unhandled](/docs/zimic-interceptor/guides/ws/8-unhandled-messages.md#when-a-message-is-unhandled).
+Messages that the interceptor is still handling are not saved and become [unhandled](/docs/zimic-interceptor/guides/ws/8-unhandled-messages.md#when-a-message-is-unhandled). Connections that it is still handling are not saved either, and its `onUnhandledConnection` strategy [does not apply to them](/docs/zimic-interceptor/guides/ws/9-unhandled-connections.md#when-a-connection-is-unhandled).
 
 Clearing the interceptor also empties `handler.messages`, `client.messages`, and `interceptor.server.messages`.
 
