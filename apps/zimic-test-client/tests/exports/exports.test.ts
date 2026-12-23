@@ -404,6 +404,8 @@ describe('Exports', () => {
       expectTypeOf<WebSocketJSONStringified<never>>().not.toBeAny();
       expectTypeOf<WebSocketSchemaPath<never>>().not.toBeAny();
       expectTypeOf<WebSocketSchemaMessage<never>>().not.toBeAny();
+      expectTypeOf<WebSocketSchemaMessage.Server<never>>().not.toBeAny();
+      expectTypeOf<WebSocketSchemaMessage.Client<never>>().not.toBeAny();
       expectTypeOf<WebSocketInferPathParams<never>>().not.toBeAny();
       expectTypeOf<WebSocketPathSchema>().not.toBeAny();
       expectTypeOf<WebSocketConnectionSchema>().not.toBeAny();
