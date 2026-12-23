@@ -192,20 +192,38 @@ async function waitForPollResponses() {
   await waitForNextTask();
 }
 
-// Each engine serves the interceptors of one worker and base URL.
-const engines = new Set<SocketIOEngine>();
+// Each engine serves the interceptors of one worker and base URL, and owns its polling interceptor.
+const enginesByWorker = new WeakMap<object, Map<string, SocketIOEngine>>();
+const enginesByPolling = new WeakMap<SocketIOPollingInterceptor, SocketIOEngine>();
 
-function findSocketIOEngine(interceptor: WebSocketInterceptorProtocolInterceptor) {
-  return Array.from(engines).find((engine) => engine.serves(interceptor));
+function getEnginesByBaseURL(worker: object) {
+  let enginesByBaseURL = enginesByWorker.get(worker);
+
+  if (!enginesByBaseURL) {
+    enginesByBaseURL = new Map();
+    enginesByWorker.set(worker, enginesByBaseURL);
+  }
+
+  return enginesByBaseURL;
 }
 
+// The Socket.IO path matches with or without a trailing slash, so base URLs that differ only by it share an engine.
+function getEngineBaseURL(interceptor: WebSocketInterceptorProtocolInterceptor) {
+  return removeTrailingSlash(interceptor.baseURL);
+}
+
+function findSocketIOEngine(interceptor: WebSocketInterceptorProtocolInterceptor) {
+  return getEnginesByBaseURL(interceptor.worker).get(getEngineBaseURL(interceptor));
+}
+
+// The engine serving the interceptor and the one owning the polling interceptor differ if they have different
+// authentication tokens.
 function findStoppingSocketIOEngine(
   interceptor: WebSocketInterceptorProtocolInterceptor,
   polling: SocketIOPollingInterceptor | undefined,
 ) {
-  return Array.from(engines).find(
-    (engine) => engine.pendingStop && (engine.serves(interceptor) || engine.ownsPolling(polling)),
-  );
+  const enginesToWaitFor = [findSocketIOEngine(interceptor), polling && enginesByPolling.get(polling)];
+  return enginesToWaitFor.find((engine) => engine?.pendingStop !== undefined);
 }
 
 class SocketIOEngine {
@@ -225,18 +243,6 @@ class SocketIOEngine {
   ) {
     this.encoder = new options.parser.Encoder();
     this.pollingStart = options.polling ? this.startPolling(options.polling) : Promise.resolve();
-  }
-
-  // The Socket.IO path matches with or without a trailing slash, so base URLs that differ only by it share an engine.
-  serves(interceptor: WebSocketInterceptorProtocolInterceptor) {
-    return (
-      interceptor.worker === this.interceptor.worker &&
-      removeTrailingSlash(interceptor.baseURL) === removeTrailingSlash(this.interceptor.baseURL)
-    );
-  }
-
-  ownsPolling(polling: SocketIOPollingInterceptor | undefined) {
-    return polling !== undefined && this.options.polling === polling;
   }
 
   private async startPolling(polling: SocketIOPollingInterceptor) {
@@ -508,7 +514,11 @@ class SocketIOEngine {
         await this.options.polling.stop();
       }
     } finally {
-      engines.delete(this);
+      getEnginesByBaseURL(this.interceptor.worker).delete(getEngineBaseURL(this.interceptor));
+
+      if (this.options.polling) {
+        enginesByPolling.delete(this.options.polling);
+      }
     }
   }
 
@@ -831,7 +841,7 @@ function validatePollingInterceptor(
 
   // Engines of the same base URL differ only by authentication token. The polling interceptor may still be starting, so
   // `isRunning` does not tell that another engine owns it.
-  const isOwnedByAnotherToken = Array.from(engines).some((engine) => engine.ownsPolling(polling));
+  const isOwnedByAnotherToken = enginesByPolling.has(polling);
 
   if (isOwnedByAnotherToken) {
     throw new InvalidSocketIOPollingInterceptorError(
@@ -855,7 +865,11 @@ function getOrCreateSocketIOEngine(
   if (!engine) {
     validatePollingInterceptor(interceptor, options.polling);
     engine = new SocketIOEngine(interceptor, options);
-    engines.add(engine);
+    getEnginesByBaseURL(interceptor.worker).set(getEngineBaseURL(interceptor), engine);
+
+    if (options.polling) {
+      enginesByPolling.set(options.polling, engine);
+    }
   }
 
   return engine;
