@@ -490,11 +490,12 @@ abstract class WebSocketInterceptorWorker {
     return { result: 'accepted' };
   }
 
+  // The client left, so its holders are not released and still handle the messages it sent before.
   private removeProtocolConnection(connection: ProtocolWebSocketConnection) {
     this.protocolConnections.delete(connection);
 
     for (const { interceptor, client } of connection.holders) {
-      this.releaseClient(interceptor, client);
+      interceptor.removeClient(client);
     }
 
     connection.holders = [];

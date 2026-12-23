@@ -1,3 +1,4 @@
+import { createPromiseWithResolvers } from '@zimic/utils/data';
 import { waitFor } from '@zimic/utils/time';
 import type { WebSocketSchema } from '@zimic/ws';
 import type { ManagerOptions } from 'socket.io-client';
@@ -19,6 +20,7 @@ import {
   getPollingSessionURL,
   getSocketIOBaseURL,
   NAMESPACE_CONNECT_PACKET,
+  NAMESPACE_DISCONNECT_PACKET,
   openPollingSession,
   SharedSocketIOProtocolTestsOptions,
   SocketIOPollingInterceptor,
@@ -128,6 +130,64 @@ export function declareIncomingPacketsSocketIOProtocolTests(options: SharedSocke
         expect(interceptor.clients).toHaveLength(1);
       });
     });
+  });
+
+  it.each([
+    { packetName: 'disconnect', packet: NAMESPACE_DISCONNECT_PACKET },
+    { packetName: 'close', packet: CLOSE_PACKET },
+  ])('should intercept events sent right before a $packetName packet', async ({ packet }) => {
+    await usingWebSocketInterceptor<AnySchema>(
+      getSocketIOInterceptorOptions({}, { messageSaving: { enabled: true } }),
+      async (interceptor) => {
+        const handler = await interceptor.message().with({ type: 'event' });
+
+        const session = await openPollingSession(baseURL);
+        await fetch(session.url, { method: 'POST', body: NAMESPACE_CONNECT_PACKET });
+        await waitFor(() => expect(interceptor.clients).toHaveLength(1));
+
+        await fetch(session.url, {
+          method: 'POST',
+          body: ['42["event","first"]', '42["event","second"]', packet].join(POLLING_PACKET_SEPARATOR),
+        });
+
+        await waitFor(() => expect(handler.messages).toHaveLength(2));
+        expect(handler.messages.map((message) => message.data)).toStrictEqual([
+          { type: 'event', data: 'first' },
+          { type: 'event', data: 'second' },
+        ]);
+        expect(interceptor.clients).toHaveLength(0);
+      },
+    );
+  });
+
+  it('should intercept events received before their client is closed', async () => {
+    const matchingStartedPromise = createPromiseWithResolvers<void>();
+    const matchingReleasedPromise = createPromiseWithResolvers<void>();
+
+    await usingWebSocketInterceptor<AnySchema>(
+      getSocketIOInterceptorOptions({}, { messageSaving: { enabled: true } }),
+      async (interceptor) => {
+        const handler = await interceptor.message().with(async () => {
+          matchingStartedPromise.resolve();
+          await matchingReleasedPromise;
+          return true;
+        });
+
+        await usingSocket(baseURL, { transports: pollingTransports }, async (socket) => {
+          await waitForSocketConnection(socket);
+
+          socket.emit('event', 'data');
+          await matchingStartedPromise;
+
+          interceptor.clients[0].close();
+          expect(interceptor.clients).toHaveLength(0);
+          matchingReleasedPromise.resolve();
+
+          await waitFor(() => expect(handler.messages).toHaveLength(1));
+          expect(handler.messages[0].data).toStrictEqual({ type: 'event', data: 'data' });
+        });
+      },
+    );
   });
 
   it('should not intercept events whose name is not a string', async () => {
