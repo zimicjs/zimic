@@ -251,6 +251,10 @@ export function declareLifeCycleHttpInterceptorTests(options: RuntimeSharedHttpI
   // No HTTP counterpart for "should close connections if their only interceptor is stopped while computing its unhandled
   // connection strategy": HTTP requests open no connection that a stopped interceptor must close.
 
+  // No HTTP counterpart for "should not log unhandled connections if the interceptor server stops while their strategy is
+  // being computed": remote interceptors only reject unhandled requests, which also fail if the server stops, so their log
+  // stays true.
+
   it('should keep intercepting requests after a local WebSocket interceptor is restarted', async () => {
     await usingHttpInterceptor<{
       '/users': { GET: MethodSchema };

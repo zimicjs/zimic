@@ -1,5 +1,5 @@
 import { createPromiseWithResolvers } from '@zimic/utils/data';
-import { waitFor } from '@zimic/utils/time';
+import { waitFor, waitForNot } from '@zimic/utils/time';
 import { WEB_SOCKET_CLOSE_CODES } from '@zimic/utils/ws';
 import { WebSocketClient, WebSocketSchema } from '@zimic/ws';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -790,6 +790,52 @@ export function declareLifeCycleWebSocketInterceptorTests(options: RuntimeShared
         },
       );
     });
+
+    // Only remote interceptors connect to an interceptor server, and browser tests cannot stop their shared server.
+    if (type === 'remote' && platform === 'node') {
+      it('should not log unhandled connections if the interceptor server stops while their strategy is being computed', async () => {
+        const strategyStartedPromise = createPromiseWithResolvers<void>();
+        const strategyReleasedPromise = createPromiseWithResolvers<void>();
+
+        await usingWebSocketInterceptor<MessageSchema>(
+          {
+            ...interceptorOptions,
+            onUnhandledConnection: async () => {
+              strategyStartedPromise.resolve();
+              await strategyReleasedPromise;
+              return { action: 'accept', log: true };
+            },
+          },
+          async (interceptor) => {
+            await usingIgnoredConsole(['warn'], async (console) => {
+              const attemptPromise = openWebSocketUntilSettled(baseURL);
+              await strategyStartedPromise;
+
+              await stopServer?.();
+
+              try {
+                expectWebSocketAttemptToBeRefused(await attemptPromise);
+
+                // The interceptor logs a warning when it detects that the server stopped.
+                await waitFor(() => {
+                  expect(console.warn).toHaveBeenCalledTimes(1);
+                });
+
+                strategyReleasedPromise.resolve();
+
+                await waitForNot(() => {
+                  expect(console.warn).toHaveBeenCalledTimes(2);
+                });
+
+                expect(interceptor.clients).toHaveLength(0);
+              } finally {
+                await startServer?.();
+              }
+            });
+          },
+        );
+      });
+    }
 
     type DeclaredConnectionHandler =
       LocalWebSocketConnectionHandler<MessageSchema> | SyncedRemoteWebSocketConnectionHandler<MessageSchema>;
