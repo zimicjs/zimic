@@ -215,7 +215,7 @@ An example of a valid pull request title:
 feat(interceptor): add new feature (#123)
 ```
 
-After opening the pull request, a maintainer will review your changes and automated style, lint, test, and security tests will run as part of our [CI pipeline](./.github/workflows/ci.yaml).
+After opening the pull request, a maintainer will review your changes and automated style, lint, test, and security tests will run as part of our [CI pipeline](./.github/workflows/ci.yaml). CI also reports how your changes affect the bundle size of each package, in a comment or, for pull requests from forks, in the job summary.
 
 > [!NOTE]
 >

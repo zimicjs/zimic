@@ -1,0 +1,70 @@
+name: Report Zimic Bundle Size
+description: Compare the bundle size of the public packages before and after a pull request and comment the result on it.
+
+inputs:
+  install-filters:
+    description: Filter flags of the packages to install in the base branch
+    required: true
+  build-filters:
+    description: Filter flags of the packages to build in the base branch
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Build base branch
+      shell: bash
+      run: |
+        # The post-checkout hook sets up new worktrees for development, including browsers that this report does not need.
+        HUSKY=0 git worktree add --detach "$BASE_DIRECTORY" HEAD^1
+        cd "$BASE_DIRECTORY"
+
+        pnpm install --prefer-offline --frozen-lockfile --filter zimic-root ${{ inputs.install-filters }}
+        pnpm turbo build ${{ inputs.build-filters }} --concurrency 100%
+      env:
+        BASE_DIRECTORY: ${{ runner.temp }}/zimic-base
+
+    - name: Create bundle size report
+      shell: bash
+      run: |
+        node .github/actions/zimic-bundle-size/createBundleSizeReport.mjs \
+          "$BASE_DIRECTORY" . "$(git rev-parse HEAD^1)" "$HEAD_SHA" > "$REPORT_FILE"
+
+        cat "$REPORT_FILE" >> "$GITHUB_STEP_SUMMARY"
+      env:
+        BASE_DIRECTORY: ${{ runner.temp }}/zimic-base
+        REPORT_FILE: ${{ runner.temp }}/zimic-bundle-size.md
+        HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+
+    - name: Comment on pull request
+      # Pull requests from forks get a read-only token, so their report is available only in the job summary.
+      if: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+      uses: actions/github-script@v9.0.0
+      env:
+        REPORT_FILE: ${{ runner.temp }}/zimic-bundle-size.md
+      with:
+        script: |
+          const fs = require('fs');
+
+          const COMMENT_MARKER = '<!-- zimic-bundle-size -->';
+          const COMMENT_AUTHOR = 'github-actions[bot]';
+
+          const report = fs.readFileSync(process.env.REPORT_FILE, 'utf-8');
+          const body = `${COMMENT_MARKER}\n${report}`;
+
+          const comments = await github.paginate(github.rest.issues.listComments, {
+            ...context.repo,
+            issue_number: context.issue.number,
+            per_page: 100,
+          });
+
+          const previousComments = comments.filter(
+            (comment) => comment.user?.login === COMMENT_AUTHOR && comment.body?.startsWith(COMMENT_MARKER),
+          );
+
+          // A new comment appears after the latest activity, while an updated one would keep its old position.
+          await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body });
+
+          for (const comment of previousComments) {
+            await github.rest.issues.deleteComment({ ...context.repo, comment_id: comment.id });
+          }
