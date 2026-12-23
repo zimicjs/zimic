@@ -18,11 +18,11 @@ const PUBLIC_PACKAGE_DIRECTORIES = ['zimic-http', 'zimic-fetch', 'zimic-ws', 'zi
 const TSUP_FILE = path.resolve(import.meta.dirname, '../../../packages/zimic-http/node_modules/.bin/tsup');
 
 const STATUS_ICONS = {
-  larger: '▲',
-  smaller: '▼',
+  larger: '🟡 ▲',
+  smaller: '🟢 ▼',
   added: '✚',
   removed: '✖',
-  unchanged: '●',
+  unchanged: '🟢',
 };
 
 const execFileAsync = promisify(execFile);
@@ -137,21 +137,6 @@ function formatPackageTable([packageName, entryPoints]) {
   ];
 }
 
-function getHighlight(entryPoints) {
-  const statuses = new Set(entryPoints.map(({ status }) => status));
-
-  if (statuses.has('larger')) {
-    return { alertType: 'WARNING', title: 'Bundle size increased' };
-  }
-  if (statuses.has('smaller')) {
-    return { alertType: 'TIP', title: 'Bundle size decreased' };
-  }
-  if (statuses.has('added') || statuses.has('removed')) {
-    return { alertType: 'NOTE', title: 'Entry points added or removed' };
-  }
-  return { alertType: 'NOTE', title: 'No change in bundle size' };
-}
-
 function formatStatusCounts(entryPoints) {
   return Object.entries(STATUS_ICONS)
     .map(([status, icon]) => ({ status, icon, count: entryPoints.filter((entry) => entry.status === status).length }))
@@ -173,15 +158,10 @@ const entryPoints = Array.from(new Set([...headSizes.keys(), ...baseSizes.keys()
 
 const entryPointsByPackage = Object.groupBy(entryPoints, ({ name }) => name.split('/').slice(0, 2).join('/'));
 
-const highlight = getHighlight(entryPoints);
-
 const report = [
   '## 📦 Bundle size',
   '',
-  `> [!${highlight.alertType}]`,
-  `> **${highlight.title}**`,
-  '>',
-  `> ${formatStatusCounts(entryPoints)}`,
+  formatStatusCounts(entryPoints),
   '',
   ...Object.entries(entryPointsByPackage).flatMap(formatPackageTable),
   '<details>',
