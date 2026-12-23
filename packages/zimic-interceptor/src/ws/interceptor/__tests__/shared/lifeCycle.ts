@@ -31,6 +31,7 @@ import {
   SyncedRemoteWebSocketMessageHandler,
 } from '../../../messageHandler/types/public';
 import NotRunningWebSocketInterceptorError from '../../errors/NotRunningWebSocketInterceptorError';
+import { UnhandledMessageStrategy } from '../../types/options';
 import WebSocketInterceptorStore from '../../WebSocketInterceptorStore';
 import { RuntimeSharedWebSocketInterceptorTestsOptions, WebSocketInterceptorOptionsWithoutProtocol } from './utils';
 
@@ -286,6 +287,55 @@ export function declareLifeCycleWebSocketInterceptorTests(options: RuntimeShared
         expect(interceptor.clients).toHaveLength(0);
       });
     });
+  });
+
+  it('should not apply the unhandled message strategy after stopped while a message from a closed client is being handled', async () => {
+    const restrictionStartedPromise = createPromiseWithResolvers<void>();
+    const restrictionReleasedPromise = createPromiseWithResolvers<void>();
+
+    const restriction = vi.fn(async () => {
+      restrictionStartedPromise.resolve();
+      await restrictionReleasedPromise;
+      return false;
+    });
+
+    const onUnhandledMessage = vi.fn<UnhandledMessageStrategy.DeclarationFactory>(() => ({ log: false }));
+
+    await usingWebSocketInterceptor<MessageSchema>(
+      { ...interceptorOptions, onUnhandledMessage },
+      async (interceptor) => {
+        await promiseIfRemote(interceptor.message().with(restriction), interceptor);
+
+        await usingWebSocketClient<MessageSchema>(baseURL, async (client) => {
+          client.send(JSON.stringify({ type: 'client', index: 1 }));
+          await restrictionStartedPromise;
+
+          await client.close();
+          await waitFor(() => {
+            expect(interceptor.clients).toHaveLength(0);
+          });
+        });
+
+        const stopPromise = interceptor.stop();
+        restrictionReleasedPromise.resolve();
+        await stopPromise;
+
+        expect(restriction).toHaveBeenCalledTimes(1);
+
+        await interceptor.start();
+
+        // The message of the closed client finishes being handled once its restriction is released, so the strategy
+        // being applied only to a message from a new client means that it was not applied to the first one.
+        await usingWebSocketClient<MessageSchema>(baseURL, async (client) => {
+          client.send(JSON.stringify({ type: 'client', index: 2 }));
+
+          await waitFor(() => {
+            expect(onUnhandledMessage).toHaveBeenCalled();
+          });
+          expect(onUnhandledMessage.mock.calls).toEqual([[{ type: 'client', index: 2 }]]);
+        });
+      },
+    );
   });
 
   it('should not accept connections opened while stopping', async () => {

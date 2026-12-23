@@ -186,6 +186,10 @@ export function declareLifeCycleHttpInterceptorTests(options: RuntimeSharedHttpI
   // No HTTP counterpart for "should not handle messages from existing clients after stopped": WebSocket connections are
   // long-lived, so a client can stay open after its interceptor stops.
 
+  // No HTTP counterpart for "should not apply the unhandled message strategy after stopped while a message from a closed
+  // client is being handled": a client that aborts an HTTP request withdraws it, while a WebSocket message stays sent
+  // after its client closes.
+
   // No HTTP counterpart for "should not accept connections opened while stopping": HTTP interceptors have no connections.
 
   // No HTTP counterpart for "should keep connections shared with another interceptor open after stopped": WebSocket

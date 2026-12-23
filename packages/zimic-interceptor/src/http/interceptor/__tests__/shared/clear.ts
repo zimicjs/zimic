@@ -605,13 +605,13 @@ export function declareClearHttpInterceptorTests(options: RuntimeSharedHttpInter
   // handled": clearing a WebSocket interceptor closes its connections, so a message being handled has no connection
   // left, while an HTTP request being handled still needs a response.
 
-  // No HTTP counterpart for "should not apply the unhandled message strategy after $action while a message from a closed
+  // No HTTP counterpart for "should not apply the unhandled message strategy after cleared while a message from a closed
   // client is being handled": a client that aborts an HTTP request withdraws it, while a WebSocket message stays sent
   // after its client closes.
 
-  // No HTTP counterpart for "should not intercept messages from closed clients with older handlers redeclared after
-  // cleared while newer handlers are matching them": a client that aborts an HTTP request withdraws it, while a WebSocket
-  // message stays sent after its client closes.
+  // No HTTP counterpart for "should not intercept messages from closed clients with handlers redeclared after cleared
+  // while the messages were being matched": a client that aborts an HTTP request withdraws it, while a WebSocket message
+  // stays sent after its client closes.
 
   // No HTTP counterpart for "should close connections if their only interceptor is cleared while a connection handler
   // decides them (restriction result: $restrictionResult)": HTTP requests open no connection that a cleared interceptor
