@@ -8,6 +8,13 @@
 
 -
 
+<!-- Optional. Omit this section by default. Add it only when a snippet helps readers see a public API that this pull request adds or changes, or a change in its behavior:
+
+### Example
+
+Use one snippet with the absolute minimum code needed, about 10 lines at most, without imports, setup, or unrelated code. Show only the new usage, or before and after for a breaking change.
+-->
+
 ### Checks
 
 <!-- Review and check every item. A checked item confirms that you followed the requirement or verified that it does not apply to this pull request. DO NOT remove this section or any checklist items. -->
