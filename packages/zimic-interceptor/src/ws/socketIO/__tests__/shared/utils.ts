@@ -151,6 +151,24 @@ export async function usingSocketIONamespaceInterceptors(
   );
 }
 
+export async function usingSharedSocketIONamespaceInterceptors(
+  context: SocketIOTestContext,
+  savingOptions: SocketIOTestSavingOptions,
+  callback: (olderInterceptor: AnySocketIOInterceptor, newerInterceptor: AnySocketIOInterceptor) => Promise<void>,
+) {
+  await usingWebSocketInterceptor<AnySchema>(
+    createSocketIOInterceptorOptions(context, {}, savingOptions),
+    async (olderInterceptor) => {
+      await usingWebSocketInterceptor<AnySchema>(
+        createSocketIOInterceptorOptions(context, {}, savingOptions),
+        async (newerInterceptor) => {
+          await callback(olderInterceptor, newerInterceptor);
+        },
+      );
+    },
+  );
+}
+
 export function getSocketIOTransportCases(options: SharedSocketIOProtocolTestsOptions) {
   const { type, PollingTransport, WebSocketTransport } = options;
 
