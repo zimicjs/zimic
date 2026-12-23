@@ -310,9 +310,9 @@ A socket connecting to a namespace without an interceptor fails with a `connect_
 
 Several interceptors can handle the same namespace of a base URL. They share its sockets as other WebSocket interceptors [share connections](/docs/zimic-interceptor/guides/ws/4-connections.mdx#sharing-connections). Their connection and message handlers are tried together, from the last one created to the first one. Each interceptor lists its own client for a socket that joins the namespace.
 
-Create one protocol for each interceptor and pass the same polling interceptor to all of them, even if they handle the same namespace. A client uses one connection for all of its namespaces, so the interceptors of a base URL need the same `polling` and `parser` options.
+Create one protocol for each interceptor and pass the same polling interceptor to all of them, even if they handle the same namespace. A client uses one connection for all of its namespaces, so the interceptors of a base URL need the same `polling` and `parser` options. Unlike in other WebSocket interceptors, base URLs that differ only by a trailing slash count as the same base URL.
 
-[Remote interceptors](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md) with different authentication tokens do not share connections, even if they handle different namespaces. Use the same token in all interceptors of a base URL. If you need several tokens, create one polling interceptor for each token.
+[Remote interceptors](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md) with different authentication tokens do not share connections, even if they handle different namespaces. The token that connected most recently receives the new connections, as described in [When a message is unhandled](/docs/zimic-interceptor/guides/ws/8-unhandled-messages.md#when-a-message-is-unhandled). Use the same token in all interceptors of a base URL. If you need several tokens, create one polling interceptor for each token, with the same `auth` as its WebSocket interceptors. Using one polling interceptor with several tokens makes `interceptor.start()` throw an `InvalidSocketIOPollingInterceptorError`.
 
 ## Connections and clients
 
