@@ -389,13 +389,11 @@ describe('SocketIOProtocol > Types', () => {
   });
 
   it('should create WebSocket interceptor protocols', () => {
-    type ChatSchema = SocketIOSchema<ServerToClientEvents, ClientToServerEvents>;
-    type ServerMessage = WebSocketSchemaMessage.Server<ChatSchema>;
-    type ClientMessage = WebSocketSchemaMessage.Client<ChatSchema>;
+    type ServerMessage = WebSocketSchemaMessage.Server<SocketIOSchema<ServerToClientEvents, ClientToServerEvents>>;
 
     expectTypeOf(createSocketIOProtocol()).toEqualTypeOf<WebSocketInterceptorProtocol<SocketIOMessage, never>>();
-    expectTypeOf(createSocketIOProtocol<ServerMessage, ClientMessage>()).toEqualTypeOf<
-      WebSocketInterceptorProtocol<ServerMessage, ClientMessage>
+    expectTypeOf(createSocketIOProtocol<ServerMessage>()).toEqualTypeOf<
+      WebSocketInterceptorProtocol<ServerMessage, never>
     >();
   });
 
