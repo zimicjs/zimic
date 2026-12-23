@@ -376,9 +376,44 @@ export function declareClearHttpInterceptorTests(options: RuntimeSharedHttpInter
     });
   }
 
-  // No HTTP counterpart for "should apply the unhandled message strategy of an older interceptor if the last started one
-  // is cleared while messages are being handled": clearing a WebSocket interceptor detaches it from its connections, so
-  // it no longer decides the strategy of their messages, while a cleared HTTP interceptor still decides it for requests.
+  it('should apply the unhandled request strategy of the last started interceptor if it is cleared while requests are being handled', async () => {
+    const restrictionStartedPromise = createPromiseWithResolvers<void>();
+    const restrictionReleasedPromise = createPromiseWithResolvers<void>();
+
+    const restriction = vi.fn(async () => {
+      restrictionStartedPromise.resolve();
+      await restrictionReleasedPromise;
+      return false;
+    });
+
+    const onUnhandledRequest = vi.fn<UnhandledRequestStrategy.RemoteDeclarationFactory>();
+    const otherOnUnhandledRequest = vi.fn<UnhandledRequestStrategy.RemoteDeclarationFactory>(() => ({
+      action: 'reject',
+      log: false,
+    }));
+
+    await usingHttpInterceptor<{
+      '/users': { GET: MethodSchema };
+    }>({ ...interceptorOptions, type, onUnhandledRequest }, async (interceptor) => {
+      await promiseIfRemote(interceptor.get('/users').with(restriction).respond({ status: 204 }), interceptor);
+
+      await usingHttpInterceptor<{
+        '/users': { GET: MethodSchema };
+      }>({ ...interceptorOptions, type, onUnhandledRequest: otherOnUnhandledRequest }, async (otherInterceptor) => {
+        const responsePromise = fetch(joinURL(baseURL, '/users'), { method: 'GET' });
+        await restrictionStartedPromise;
+
+        await promiseIfRemote(otherInterceptor.clear(), otherInterceptor);
+        restrictionReleasedPromise.resolve();
+
+        await expectFetchError(responsePromise);
+
+        expect(restriction).toHaveBeenCalledTimes(1);
+        expect(otherOnUnhandledRequest).toHaveBeenCalledTimes(1);
+        expect(onUnhandledRequest).not.toHaveBeenCalled();
+      });
+    });
+  });
 
   // No HTTP counterpart for "should clear only clients held by the selected interceptor": WebSocket connections are
   // long-lived, so one can outlive the clear of an interceptor holding it.
@@ -601,11 +636,76 @@ export function declareClearHttpInterceptorTests(options: RuntimeSharedHttpInter
     });
   });
 
-  // No HTTP counterpart for "should not apply the unhandled message strategy after cleared while a message is being
-  // handled": clearing a WebSocket interceptor closes its connections, so a message being handled has no connection
-  // left, while an HTTP request being handled still needs a response.
+  it('should apply the unhandled request strategy after cleared while a request is being handled', async () => {
+    const restrictionStartedPromise = createPromiseWithResolvers<void>();
+    const restrictionReleasedPromise = createPromiseWithResolvers<void>();
 
-  // No HTTP counterpart for "should not apply the unhandled message strategy after cleared while a message from a closed
+    const restriction = vi.fn(async () => {
+      restrictionStartedPromise.resolve();
+      await restrictionReleasedPromise;
+      return false;
+    });
+
+    const onUnhandledRequest = vi.fn<UnhandledRequestStrategy.RemoteDeclarationFactory>(() => ({
+      action: 'reject',
+      log: false,
+    }));
+
+    await usingHttpInterceptor<{
+      '/users': { GET: MethodSchema };
+    }>({ ...interceptorOptions, type, onUnhandledRequest }, async (interceptor) => {
+      await promiseIfRemote(interceptor.get('/users').with(restriction).respond({ status: 204 }), interceptor);
+
+      const responsePromise = fetch(joinURL(baseURL, '/users'), { method: 'GET' });
+      await restrictionStartedPromise;
+
+      await promiseIfRemote(interceptor.clear(), interceptor);
+      restrictionReleasedPromise.resolve();
+
+      await expectFetchError(responsePromise);
+
+      expect(restriction).toHaveBeenCalledTimes(1);
+      expect(onUnhandledRequest).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('should apply the unhandled request strategy after cleared while a request is being delayed', async () => {
+    const delayStartedPromise = createPromiseWithResolvers<void>();
+    const delayReleasedPromise = createPromiseWithResolvers<void>();
+
+    const onUnhandledRequest = vi.fn<UnhandledRequestStrategy.RemoteDeclarationFactory>(() => ({
+      action: 'reject',
+      log: false,
+    }));
+
+    await usingHttpInterceptor<{
+      '/users': { GET: MethodSchema };
+    }>({ ...interceptorOptions, type, onUnhandledRequest }, async (interceptor) => {
+      await promiseIfRemote(
+        interceptor
+          .get('/users')
+          .delay(async () => {
+            delayStartedPromise.resolve();
+            await delayReleasedPromise;
+            return 0;
+          })
+          .respond({ status: 204 }),
+        interceptor,
+      );
+
+      const responsePromise = fetch(joinURL(baseURL, '/users'), { method: 'GET' });
+      await delayStartedPromise;
+
+      await promiseIfRemote(interceptor.clear(), interceptor);
+      delayReleasedPromise.resolve();
+
+      await expectFetchError(responsePromise);
+
+      expect(onUnhandledRequest).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  // No HTTP counterpart for "should apply the unhandled message strategy after cleared while a message from a closed
   // client is being handled": a client that aborts an HTTP request withdraws it, while a WebSocket message stays sent
   // after its client closes.
 

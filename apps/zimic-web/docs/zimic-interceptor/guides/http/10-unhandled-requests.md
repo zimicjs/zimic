@@ -74,7 +74,7 @@ const interceptor = createHttpInterceptor<Schema>({
 
 A request is tried against the handlers of all running interceptors whose [base URL matches](/docs/zimic-interceptor/api/http/1-create-http-interceptor.mdx) the request URL, from the **last** handler created to the first, regardless of the order in which the interceptors started or the paths of the handlers. The first handler that matches the request handles it. If a handler throws an error while creating the response, the error is logged, the request is unhandled, and older handlers are not tried.
 
-When a request is unhandled, `@zimic/interceptor` uses the strategy of the **last** interceptor started with `await interceptor.start()` whose [base URL matches](/docs/zimic-interceptor/api/http/1-create-http-interceptor.mdx) the request URL, regardless of other interceptors with a more specific base URL or newer handlers. If that interceptor defines no strategy, the default strategy is used.
+When a request is unhandled, `@zimic/interceptor` uses the strategy of the **last** interceptor started with `await interceptor.start()` that is still running and whose [base URL matches](/docs/zimic-interceptor/api/http/1-create-http-interceptor.mdx) the request URL, regardless of other interceptors with a more specific base URL or newer handlers. If that interceptor defines no strategy, the default strategy is used.
 
 [Remote interceptors](/docs/zimic-interceptor/guides/http/2-remote-http-interceptors.md) follow the same rules. Interceptors in separate processes or with different authentication tokens can share an interceptor server, which sends each request to the interceptors of only one process and token. Among the groups with a running interceptor whose [base URL matches](/docs/zimic-interceptor/api/http/1-create-http-interceptor.mdx) the request URL, with or without handlers, the server picks the group that started its first interceptor most recently. A group keeps its place while any of its interceptors is running, so starting more interceptors, clearing, or declaring handlers does not change this order. Handlers of other processes and tokens are not tried.
 
@@ -89,6 +89,7 @@ If you expected a request to be handled, but it was not, make sure that:
 3. The [path and method](/docs/zimic-interceptor/api/http/2-http-interceptor.mdx#declaring-request-handlers) of the handler are correct;
 4. The [restrictions](/docs/zimic-interceptor/api/http/3-http-request-handler.mdx#handlerwith) of the handler, if present, correctly match the request;
 5. The handler has not already matched the maximum number of requests declared with [`handler.times()`](/docs/zimic-interceptor/api/http/3-http-request-handler.mdx#handlertimes);
-6. No errors occurred while creating the response.
+6. No errors occurred while creating the response;
+7. The interceptor was not [cleared](/docs/zimic-interceptor/api/http/2-http-interceptor.mdx#interceptorclear) while the request was being handled.
 
 :::

@@ -622,14 +622,17 @@ abstract class WebSocketInterceptorWorker {
     await this.logUnhandledMessageIfNecessary(message, holders);
   }
 
-  // Holders cleared while the message was handled no longer decide its strategy. If none is left, the message is dropped,
-  // as a cleared interceptor does not save the messages it was handling.
+  // As in HTTP, the last started interceptor decides the strategy, even if it was cleared while the message was handled.
+  // Interceptors that are stopping or stopped do not. If none is left, the message is dropped.
   private async logUnhandledMessageIfNecessary(
     message: WebSocketInterceptorMessageData<WebSocketMessageSchema>,
     holders: WebSocketConnectionHolder[],
   ) {
-    const newestHolder = holders.findLast((holder) => !this.wasHolderCleared(holder));
-    await newestHolder?.interceptor.logUnhandledMessageIfNecessary(message, newestHolder.client.url);
+    const newestRunningHolder = holders.findLast(({ interceptor }) => {
+      return this.runningInterceptors.includes(interceptor) && !interceptor.isStopping;
+    });
+
+    await newestRunningHolder?.interceptor.logUnhandledMessageIfNecessary(message, newestRunningHolder.client.url);
   }
 
   // Stopping an interceptor also clears it. A client closing does not count, because a real server still receives the

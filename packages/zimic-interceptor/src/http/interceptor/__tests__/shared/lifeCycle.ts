@@ -1,9 +1,10 @@
 import { HttpSchema } from '@zimic/http';
+import { createPromiseWithResolvers } from '@zimic/utils/data';
 import { expectFetchError } from '@zimic/utils/fetch';
 import { waitFor } from '@zimic/utils/time';
 import { joinURL } from '@zimic/utils/url';
 import { WebSocketSchema } from '@zimic/ws';
-import { beforeEach, expect, it } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 
 import { usingIgnoredConsole } from '@tests/utils/console';
 import { expectBypassedResponse } from '@tests/utils/fetch';
@@ -15,7 +16,7 @@ import {
 import { promiseIfRemote } from '@tests/utils/promises';
 
 import NotRunningHttpInterceptorError from '../../errors/NotRunningHttpInterceptorError';
-import { HttpInterceptorOptions } from '../../types/options';
+import { HttpInterceptorOptions, UnhandledRequestStrategy } from '../../types/options';
 import { RuntimeSharedHttpInterceptorTestsOptions } from './utils';
 
 export function declareLifeCycleHttpInterceptorTests(options: RuntimeSharedHttpInterceptorTestsOptions) {
@@ -189,6 +190,45 @@ export function declareLifeCycleHttpInterceptorTests(options: RuntimeSharedHttpI
   // No HTTP counterpart for "should not apply the unhandled message strategy after stopped while a message from a closed
   // client is being handled": a client that aborts an HTTP request withdraws it, while a WebSocket message stays sent
   // after its client closes.
+
+  it('should apply the unhandled request strategy of an older interceptor if the last started one is stopped while requests are being handled', async () => {
+    const restrictionStartedPromise = createPromiseWithResolvers<void>();
+    const restrictionReleasedPromise = createPromiseWithResolvers<void>();
+
+    const restriction = vi.fn(async () => {
+      restrictionStartedPromise.resolve();
+      await restrictionReleasedPromise;
+      return false;
+    });
+
+    const onUnhandledRequest = vi.fn<UnhandledRequestStrategy.RemoteDeclarationFactory>(() => ({
+      action: 'reject',
+      log: false,
+    }));
+    const otherOnUnhandledRequest = vi.fn<UnhandledRequestStrategy.RemoteDeclarationFactory>();
+
+    await usingHttpInterceptor<{
+      '/users': { GET: MethodSchema };
+    }>({ ...interceptorOptions, type, onUnhandledRequest }, async (interceptor) => {
+      await promiseIfRemote(interceptor.get('/users').with(restriction).respond({ status: 204 }), interceptor);
+
+      await usingHttpInterceptor<{
+        '/users': { GET: MethodSchema };
+      }>({ ...interceptorOptions, type, onUnhandledRequest: otherOnUnhandledRequest }, async (otherInterceptor) => {
+        const responsePromise = fetch(joinURL(baseURL, '/users'), { method: 'GET' });
+        await restrictionStartedPromise;
+
+        await otherInterceptor.stop();
+        restrictionReleasedPromise.resolve();
+
+        await expectFetchError(responsePromise);
+
+        expect(restriction).toHaveBeenCalledTimes(1);
+        expect(onUnhandledRequest).toHaveBeenCalledTimes(1);
+        expect(otherOnUnhandledRequest).not.toHaveBeenCalled();
+      });
+    });
+  });
 
   // No HTTP counterpart for "should not accept connections opened while stopping": HTTP interceptors have no connections.
 

@@ -338,6 +338,52 @@ export function declareLifeCycleWebSocketInterceptorTests(options: RuntimeShared
     );
   });
 
+  it('should apply the unhandled message strategy of an older interceptor if the last started one is stopped while messages are being handled', async () => {
+    const restrictionStartedPromise = createPromiseWithResolvers<void>();
+    const restrictionReleasedPromise = createPromiseWithResolvers<void>();
+
+    const restriction = vi.fn(async () => {
+      restrictionStartedPromise.resolve();
+      await restrictionReleasedPromise;
+      return false;
+    });
+
+    const onUnhandledMessage = vi.fn<UnhandledMessageStrategy.DeclarationFactory>(() => ({ log: false }));
+    const otherOnUnhandledMessage = vi.fn<UnhandledMessageStrategy.DeclarationFactory>();
+
+    await usingWebSocketInterceptor<MessageSchema>(
+      { ...interceptorOptions, onUnhandledMessage },
+      async (interceptor) => {
+        await promiseIfRemote(interceptor.message().with(restriction), interceptor);
+
+        await usingWebSocketInterceptor<MessageSchema>(
+          { ...interceptorOptions, onUnhandledMessage: otherOnUnhandledMessage },
+          async (otherInterceptor) => {
+            await usingWebSocketClient<MessageSchema>(baseURL, async (client) => {
+              await waitFor(() => {
+                expect(interceptor.clients).toHaveLength(1);
+                expect(otherInterceptor.clients).toHaveLength(1);
+              });
+
+              client.send(JSON.stringify({ type: 'client', index: 1 }));
+              await restrictionStartedPromise;
+
+              await otherInterceptor.stop();
+              restrictionReleasedPromise.resolve();
+
+              await waitFor(() => {
+                expect(onUnhandledMessage).toHaveBeenCalledTimes(1);
+              });
+
+              expect(restriction).toHaveBeenCalledTimes(1);
+              expect(otherOnUnhandledMessage).not.toHaveBeenCalled();
+            });
+          },
+        );
+      },
+    );
+  });
+
   it('should not accept connections opened while stopping', async () => {
     await usingWebSocketInterceptor<MessageSchema>(interceptorOptions, async (stoppingInterceptor) => {
       await usingWebSocketInterceptor<MessageSchema>(interceptorOptions, async (otherInterceptor) => {
