@@ -472,8 +472,8 @@ class SocketIOEngine {
     return this.interceptor.type === 'remote';
   }
 
-  // Unlike other interceptors of a base URL, the ones with this protocol must agree on these options, because each
-  // Engine.IO session has one decoder and one polling endpoint, whichever namespaces it joins.
+  // The interceptors of an engine must agree on these options, because each Engine.IO session has one decoder and one
+  // polling endpoint, whichever namespaces it joins.
   start(protocol: AnySocketIOProtocol) {
     if (protocol.parser !== this.options.parser) {
       throw new MismatchedSocketIOProtocolOptionsError('parser', this.interceptor.baseURL);
