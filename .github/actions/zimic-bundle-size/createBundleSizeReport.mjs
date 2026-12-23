@@ -101,8 +101,11 @@ function getStatus(baseSize, headSize) {
 }
 
 function formatChange({ baseSize, headSize, status }) {
-  if (status === 'added' || status === 'removed') {
-    return '-';
+  if (status === 'added') {
+    return `${STATUS_ICONS.added} **Added**`;
+  }
+  if (status === 'removed') {
+    return `${STATUS_ICONS.removed} **Removed**`;
   }
   if (status === 'unchanged') {
     return `${STATUS_ICONS.unchanged} No change`;
