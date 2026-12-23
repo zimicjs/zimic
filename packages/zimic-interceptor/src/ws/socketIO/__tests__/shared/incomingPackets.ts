@@ -92,6 +92,22 @@ export function declareIncomingPacketsSocketIOProtocolTests(options: SharedSocke
     });
   });
 
+  it('should not log malformed packets after a close packet in a polling payload', async () => {
+    await usingIgnoredConsole(['error'], async (console) => {
+      await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async () => {
+        const session = await openPollingSession(baseURL);
+
+        // The response arrives after the interceptor handles every packet of the payload.
+        await fetch(session.url, {
+          method: 'POST',
+          body: [CLOSE_PACKET, '42[malformed'].join(POLLING_PACKET_SEPARATOR),
+        });
+
+        expect(console.error).not.toHaveBeenCalled();
+      });
+    });
+  });
+
   it('should ignore the packets after a close packet in a polling payload', async () => {
     await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
       const session = await openPollingSession(baseURL);

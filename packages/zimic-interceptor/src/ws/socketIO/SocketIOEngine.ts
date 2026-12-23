@@ -350,6 +350,11 @@ class SocketIOEngine {
 
   // As a Socket.IO server, the engine closes sessions that send packets it cannot decode.
   private receivePacket(session: SocketIOEngineSession, packet: EngineIOPacket) {
+    // Packets sent before the client learns that its session closed may still arrive.
+    if (!this.sessions.has(session.id)) {
+      return;
+    }
+
     if (packet.type === 'error') {
       this.closeSession(session);
       return;
@@ -375,8 +380,7 @@ class SocketIOEngine {
   }
 
   private receiveSocketPacket(session: SocketIOEngineSession, packet: Packet) {
-    // Packets sent before the client learns that its session closed may still arrive, and custom parsers may finish
-    // decoding packets after it.
+    // Custom parsers may finish decoding a packet after its session closes.
     if (!this.sessions.has(session.id)) {
       return;
     }
