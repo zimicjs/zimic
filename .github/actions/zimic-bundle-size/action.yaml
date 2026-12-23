@@ -15,7 +15,8 @@ runs:
     - name: Build base branch
       shell: bash
       run: |
-        git worktree add --detach "$BASE_DIRECTORY" HEAD^1
+        # The post-checkout hook sets up new worktrees for development, including browsers that this report does not need.
+        HUSKY=0 git worktree add --detach "$BASE_DIRECTORY" HEAD^1
         cd "$BASE_DIRECTORY"
 
         pnpm install --prefer-offline --frozen-lockfile --filter zimic-root ${{ inputs.install-filters }}
