@@ -279,3 +279,36 @@ jobs:
         with:
           path: .turbo/cache
           key: ${{ runner.os }}-turbo
+
+  ci-bundle-size:
+    name: CI Bundle Size
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
+
+    permissions:
+      contents: read
+      pull-requests: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 2
+          # This job builds pull request code, which must not find the token that can write comments on disk.
+          persist-credentials: false
+
+      - name: Set up Zimic
+        id: zimic-setup
+        uses: ./.github/actions/zimic-setup
+        with:
+          turbo-token: ${{ env.TURBO_TOKEN }}
+          turbo-team: ${{ env.TURBO_TEAM }}
+          install: '"@zimic/*..."'
+          build: '"@zimic/*"'
+
+      - name: Report bundle size
+        uses: ./.github/actions/zimic-bundle-size
+        with:
+          install-filters: ${{ steps.zimic-setup.outputs.install-filters }}
+          build-filters: ${{ steps.zimic-setup.outputs.build-filters }}
