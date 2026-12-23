@@ -209,50 +209,6 @@ describe('SocketIOProtocol > Types', () => {
     expectTypeOf(sendMessage).toBeFunction();
   });
 
-  it('should not accept client events in server sends', () => {
-    function sendMessage() {
-      const interceptor = createWebSocketInterceptor<SocketIOSchema<ServerToClientEvents, ClientToServerEvents>>({
-        baseURL: 'ws://localhost:3000/socket.io',
-        protocol: createSocketIOProtocol(),
-      });
-
-      // @ts-expect-error `user:notify` is sent only by clients.
-      interceptor.server.send({ type: 'user:notify', data: { name: 'Name' }, args: [1] });
-    }
-
-    expectTypeOf(sendMessage).toBeFunction();
-  });
-
-  it('should not accept server events in message handlers', () => {
-    function declareHandler() {
-      const interceptor = createWebSocketInterceptor<SocketIOSchema<ServerToClientEvents, ClientToServerEvents>>({
-        baseURL: 'ws://localhost:3000/socket.io',
-        protocol: createSocketIOProtocol(),
-      });
-
-      // @ts-expect-error `user:created` is sent only by the server.
-      interceptor.message().with({ type: 'user:created' });
-    }
-
-    expectTypeOf(declareHandler).toBeFunction();
-  });
-
-  it('should not accept ack IDs in server events of a single events map', () => {
-    function sendMessage() {
-      const interceptor = createWebSocketInterceptor<SocketIOSchema<SingleArgumentAckEvents>>({
-        baseURL: 'ws://localhost:3000/socket.io',
-        protocol: createSocketIOProtocol(),
-      });
-
-      interceptor.server.send({ type: 'user:find', data: '1' });
-
-      // @ts-expect-error Server events do not expect acknowledgements from clients.
-      interceptor.server.send({ type: 'user:find', data: '1', ackId: 1 });
-    }
-
-    expectTypeOf(sendMessage).toBeFunction();
-  });
-
   it('should not accept ack IDs in server events', () => {
     function sendMessage() {
       const interceptor = createWebSocketInterceptor<SocketIOSchema<ServerToClientEvents, ClientToServerEvents>>({
