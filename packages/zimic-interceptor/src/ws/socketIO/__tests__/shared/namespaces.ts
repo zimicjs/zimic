@@ -17,6 +17,7 @@ import {
 } from '@tests/utils/socketIO';
 
 import type { WebSocketInterceptorClient } from '../../../interceptor/types/messages';
+import type { UnhandledMessageStrategy } from '../../../interceptor/types/options';
 import type { SocketIOProtocolOptions } from '../../types/options';
 import {
   AnySchema,
@@ -688,7 +689,7 @@ export function declareNamespacesSocketIOProtocolTests(options: SharedSocketIOPr
       });
 
       it('should apply the unhandled message strategy of the last started interceptor', async () => {
-        const olderStrategy = vi.fn(() => ({ log: false }));
+        const olderStrategy = vi.fn<UnhandledMessageStrategy.DeclarationFactory>();
         const newerStrategy = vi.fn(() => ({ log: false }));
 
         await usingSharedNamespaceInterceptors({}, async (olderInterceptor, newerInterceptor) => {
@@ -709,7 +710,7 @@ export function declareNamespacesSocketIOProtocolTests(options: SharedSocketIOPr
 
       it('should apply the unhandled message strategy of the last started interceptor that was not cleared', async () => {
         const remainingStrategy = vi.fn(() => ({ log: false }));
-        const clearedStrategy = vi.fn(() => ({ log: false }));
+        const clearedStrategy = vi.fn<UnhandledMessageStrategy.DeclarationFactory>();
 
         await usingSharedNamespaceInterceptors({}, async (remainingInterceptor, clearedInterceptor) => {
           remainingInterceptor.onUnhandledMessage = remainingStrategy;
