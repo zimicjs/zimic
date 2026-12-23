@@ -56,7 +56,7 @@ Counterparts:
 - Package introductions: package index pages follow one section order, with capabilities before guidance on when to use them: tagline sentence, intro paragraph, Highlights, When to use, Learn more. Package READMEs follow the same order without the tagline sentence, because their subtitle already states it.
 - `@zimic/http` and `@zimic/ws`: the schemas guides and the schema API pages.
 - HTTP and WebSocket interceptors: the two halves of `zimic-interceptor/2-getting-started.mdx`, the guides in `guides/http` and `guides/ws`, and the pages in `api/http` and `api/ws`.
-  - The local, remote, declarative assertions, testing, declarative delays, and unhandled requests or messages guides correspond directly.
+  - The local, remote, declarative assertions, testing, declarative delays, and unhandled requests, messages, or connections guides correspond directly.
   - The headers, search params, path params, and bodies guides correspond to the messages and the connections guides.
   - The typegen guide is HTTP-only, and the Socket.IO guide is WebSocket-only.
   - The HTTP request handler page corresponds to both the message handler and the connection handler pages.
