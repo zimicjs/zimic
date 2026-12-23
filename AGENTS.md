@@ -22,6 +22,10 @@
 - When adding or changing a member with a native counterpart, add type tests proving the class is assignable to the native type and runtime tests asserting the native behavior.
 - `@zimic/interceptor` interceptor and handler APIs may favor test ergonomics. The requests, responses, headers, search params, form data, and sockets it exposes keep native parity.
 
+## Writing documentation
+
+Before writing or reviewing docs, READMEs, JSDoc, error messages, CLI output, `context7.json` rules, code comments, release notes, issues, or pull request descriptions, read [Writing documentation](./CONTRIBUTING.md#writing-documentation) in the contributing guide and follow it.
+
 ## Public JSDoc
 
 These rules apply to packages intended for direct external use.
