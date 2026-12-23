@@ -11,21 +11,28 @@ export interface WebSocketInterceptorProtocolConnection {
   /** The URL of the connection, including its search params. */
   url: string;
 
+  /** Sends a raw frame to the client. */
   send: (frame: WebSocketInterceptorProtocolFrame) => void;
 
+  /** Closes the connection. */
   close: (code?: number, reason?: string) => void;
 }
 
 /** Receives the events of a connection claimed by a protocol. */
 export interface WebSocketInterceptorProtocolConnectionClaim {
+  /** Called with each raw frame sent by the client. */
   onFrame: (frame: WebSocketInterceptorProtocolFrame) => void;
 
+  /** Called when the connection closes. */
   onClose: () => void;
 }
 
 /** The interceptor using a protocol. Each start of the interceptor gives its protocol a new object, which identifies it. */
 export interface WebSocketInterceptorProtocolInterceptor {
+  /** The type of the interceptor. */
   type: WebSocketInterceptorType;
+
+  /** The base URL of the interceptor. */
   baseURL: string;
 
   /**
@@ -47,10 +54,12 @@ export interface WebSocketInterceptorProtocolOpenedClient {
 /** The payload a client authenticates with. */
 export type WebSocketInterceptorProtocolClientAuth = Record<string, unknown>;
 
+/** The options to open a client on a transport served by a protocol. */
 export interface WebSocketInterceptorProtocolClientOptions<ServerMessage> {
   /** Matched by connection handlers and exposed as `client.url`. */
   url: string;
 
+  /** Matched by connection handlers and exposed as `client.auth`. */
   auth: WebSocketInterceptorProtocolClientAuth;
 
   /**
@@ -89,7 +98,9 @@ export interface WebSocketInterceptorProtocolClientOptions<ServerMessage> {
 export type WebSocketInterceptorProtocolOpenClientResult =
   { result: 'accepted' } | { result: 'rejected'; error?: unknown } | { result: 'aborted' };
 
+/** What a protocol receives from its interceptor when it starts. */
 export interface WebSocketInterceptorProtocolContext<ServerMessage> {
+  /** The interceptor that started the protocol. */
   interceptor: WebSocketInterceptorProtocolInterceptor;
 
   /**
