@@ -1,8 +1,8 @@
 import { PossiblePromise } from '@zimic/utils/types';
-import { WebSocketMessageSchema, WebSocketSchema, WebSocketSchemaMessage } from '@zimic/ws';
+import { WebSocketMessageSchema, WebSocketSchema } from '@zimic/ws';
 
 import type { WebSocketInterceptorMessageData } from './messages';
-import type { WebSocketInterceptorProtocol } from './protocol';
+import type { WebSocketInterceptorSchemaProtocol } from './protocol';
 import { WebSocketInterceptorConnectionSaving, WebSocketInterceptorMessageSaving } from './public';
 
 /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor#interceptortype `interceptor.type` API reference} */
@@ -47,7 +47,7 @@ export interface SharedWebSocketInterceptorOptions<Schema extends WebSocketSchem
    * @see {@link https://zimic.dev/docs/interceptor/api/create-websocket-interceptor `createWebSocketInterceptor()` API reference}
    * @see {@link https://zimic.dev/docs/interceptor/guides/ws/socket-io Mocking Socket.IO servers}
    */
-  protocol?: WebSocketInterceptorProtocol<WebSocketSchemaMessage.Server<Schema>, WebSocketSchemaMessage.Client<Schema>>;
+  protocol?: WebSocketInterceptorSchemaProtocol<Schema>;
 
   /** @see {@link https://zimic.dev/docs/interceptor/guides/ws/unhandled-messages Unhandled messages} */
   onUnhandledMessage?: UnhandledMessageStrategy;

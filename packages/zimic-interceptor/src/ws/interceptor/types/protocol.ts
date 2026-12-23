@@ -1,4 +1,5 @@
 import type { PossiblePromise } from '@zimic/utils/types';
+import type { WebSocketSchema, WebSocketSchemaMessage } from '@zimic/ws';
 
 import type { WebSocketInterceptorType } from './options';
 
@@ -104,3 +105,9 @@ export interface WebSocketInterceptorProtocol<ServerMessage, ClientMessage> {
     connection: WebSocketInterceptorProtocolConnection,
   ) => WebSocketInterceptorProtocolConnectionClaim | undefined;
 }
+
+/** A protocol that translates the messages of a schema. */
+export type WebSocketInterceptorSchemaProtocol<Schema extends WebSocketSchema> = WebSocketInterceptorProtocol<
+  WebSocketSchemaMessage.Server<Schema>,
+  WebSocketSchemaMessage.Client<Schema>
+>;

@@ -22,7 +22,7 @@ import NotRunningWebSocketInterceptorError from './errors/NotRunningWebSocketInt
 import RunningWebSocketInterceptorError from './errors/RunningWebSocketInterceptorError';
 import type { WebSocketInterceptorConnectionRequest, WebSocketInterceptorMessageData } from './types/messages';
 import type { UnhandledMessageStrategy, WebSocketInterceptorType } from './types/options';
-import type { WebSocketInterceptorProtocol, WebSocketInterceptorProtocolContext } from './types/protocol';
+import type { WebSocketInterceptorSchemaProtocol } from './types/protocol';
 import type { WebSocketInterceptorConnectionSaving, WebSocketInterceptorMessageSaving } from './types/public';
 import type { WebSocketInterceptorPathMessage } from './types/schema';
 import {
@@ -45,11 +45,6 @@ export type WebSocketMessageHandlerConstructor =
 
 export type WebSocketConnectionHandlerConstructor =
   typeof LocalWebSocketConnectionHandler | typeof RemoteWebSocketConnectionHandler;
-
-type WebSocketInterceptorImplementationProtocol<Schema extends WebSocketSchema> = WebSocketInterceptorProtocol<
-  WebSocketSchemaMessage.Server<Schema>,
-  WebSocketSchemaMessage.Client<Schema>
->;
 
 class WebSocketInterceptorImplementation<
   Schema extends WebSocketSchema,
@@ -78,7 +73,7 @@ class WebSocketInterceptorImplementation<
   #server: InternalWebSocketInterceptorServer<Schema>;
   #clients: InternalWebSocketInterceptorClient<Schema>[] = [];
 
-  readonly protocol: WebSocketInterceptorImplementationProtocol<Schema> | undefined;
+  readonly protocol: WebSocketInterceptorSchemaProtocol<Schema> | undefined;
 
   private createWorker: () => WebSocketInterceptorWorker;
   private deleteWorker: () => void;
@@ -96,7 +91,7 @@ class WebSocketInterceptorImplementation<
     messageSaving?: Partial<WebSocketInterceptorMessageSaving>;
     connectionSaving?: Partial<WebSocketInterceptorConnectionSaving>;
     onUnhandledMessage?: UnhandledMessageStrategy;
-    protocol: WebSocketInterceptorImplementationProtocol<Schema> | undefined;
+    protocol: WebSocketInterceptorSchemaProtocol<Schema> | undefined;
     MessageHandler: MessageHandlerConstructor;
     ConnectionHandler: WebSocketConnectionHandlerConstructor;
     createWorker: () => WebSocketInterceptorWorker;
@@ -144,10 +139,7 @@ class WebSocketInterceptorImplementation<
     );
   }
 
-  private createProtocolContext(): WebSocketInterceptorProtocolContext<
-    WebSocketSchemaMessage.Server<Schema>,
-    WebSocketSchemaMessage.Client<Schema>
-  > {
+  private createProtocolContext(): Parameters<WebSocketInterceptorSchemaProtocol<Schema>['start']>[0] {
     return {
       interceptor: { type: this.type, baseURL: this.baseURLAsString },
       openClient: (options) => this.workerOrThrow.openProtocolClient(this, options),
