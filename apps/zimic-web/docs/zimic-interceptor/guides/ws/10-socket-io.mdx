@@ -314,7 +314,7 @@ Create one protocol for each interceptor and pass the same polling interceptor t
 
 Use the same authentication token in all [remote interceptors](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md) of a base URL. Interceptors with different tokens do not share connections, even if they handle different namespaces. The interceptor server chooses the token of [each connection](/docs/zimic-interceptor/guides/ws/8-unhandled-messages.md#when-a-message-is-unhandled) separately for polling and WebSocket, so the two transports may reach different tokens.
 
-If you need several tokens, create one polling interceptor for each token, with the same `auth` as its WebSocket interceptors. Using one polling interceptor with several tokens makes `interceptor.start()` throw an `InvalidSocketIOPollingInterceptorError`.
+If you need several tokens, create one polling interceptor for each token, with the same `auth` as its WebSocket interceptors. Using one polling interceptor with several tokens makes `interceptor.start()` throw an `InvalidSocketIOPollingInterceptorError`. Start the interceptors of all tokens before clients connect. Starting an interceptor with a newer token disconnects the sockets still polling with an older one, and the older interceptors list their clients until they are cleared or stopped.
 
 ## Connections and clients
 
