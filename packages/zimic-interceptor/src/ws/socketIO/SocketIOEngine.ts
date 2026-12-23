@@ -454,11 +454,8 @@ class SocketIOEngine {
     session.transport.close();
     session.upgradingConnection?.close();
 
-    const connections = Array.from(session.connections.values());
-    session.connections.clear();
-
-    for (const connection of connections) {
-      connection.holders.forEach((releaseController) => releaseController.abort());
+    for (const connection of session.connections.values()) {
+      this.releaseNamespaceConnection(session, connection);
     }
   }
 
@@ -631,9 +628,9 @@ class SocketIOEngine {
         console.error(error);
       })
       .finally(() => {
-        const isCurrentConnection = session.connections.get(namespace) === connection;
+        const wasNeverAccepted = session.connections.get(namespace) === connection && !connection.client;
 
-        if (isCurrentConnection && !connection.client) {
+        if (wasNeverAccepted) {
           session.connections.delete(namespace);
         }
       });
