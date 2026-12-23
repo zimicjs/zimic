@@ -70,6 +70,7 @@ export type WebSocketMessageHandlerRestriction<
   WebSocketMessageHandlerStaticRestriction<Message> | WebSocketMessageHandlerComputedRestriction<Schema, Path, Message>;
 
 /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-message-handler#handlerwith `handler.with()` API reference} */
+// Not distributive, because generic handler code cannot resolve the distributive form as an arguments tuple.
 export type WebSocketMessageHandlerRestrictionOptionsArguments<
   Schema extends WebSocketSchema,
   Path extends string,
