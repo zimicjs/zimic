@@ -124,16 +124,17 @@ const UNHANDLED_CONNECTION_OUTCOMES = {
 // Formatting is asynchronous, so it is separate from printing. Callers can then check that the outcome still applies and
 // print it in one synchronous step.
 export async function prepareUnhandledConnectionLog(
-  connection: { url: string; protocols: readonly string[]; auth?: Record<string, unknown> },
+  connection: { url: string; protocols: readonly string[]; auth?: Record<string, unknown>; namespace?: string },
   action: keyof typeof UNHANDLED_CONNECTION_OUTCOMES,
 ) {
-  const { url, protocols, auth } = connection;
+  const { url, protocols, auth, namespace } = connection;
   const searchParams = new HttpSearchParams(new URL(url).searchParams);
 
-  const [formattedSearchParams, formattedProtocols, formattedAuth] = await Promise.all([
+  const [formattedSearchParams, formattedProtocols, formattedAuth, formattedNamespace] = await Promise.all([
     formatValueToLog(searchParams.toObject()),
     formatValueToLog(protocols),
     formatValueToLog(auth),
+    formatValueToLog(namespace),
   ]);
 
   return function logUnhandledConnection() {
@@ -146,6 +147,7 @@ export async function prepareUnhandledConnectionLog(
       '\n    Protocols:',
       formattedProtocols,
       ...(auth ? ['\n    Auth:', formattedAuth] : []),
+      ...(namespace ? ['\n    Namespace:', formattedNamespace] : []),
       '\n\nLearn more: https://zimic.dev/docs/interceptor/guides/ws/unhandled-connections',
     );
   };

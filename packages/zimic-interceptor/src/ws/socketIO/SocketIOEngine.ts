@@ -655,6 +655,7 @@ class SocketIOEngine {
     const openClientResult = await protocol.openClient({
       url: session.url,
       auth,
+      namespace: connection.namespace,
       interceptors: holderProtocols.map((holderProtocol) => holderProtocol.interceptor),
       signal: connection.leaveController.signal,
       send: (message: SocketIOMessage) => {

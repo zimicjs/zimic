@@ -113,7 +113,10 @@ interface WebSocketConnectionHandlingOptions extends WebSocketHandlerMatchingOpt
   wasClosedWhileDeciding?: () => boolean;
 }
 
-type UnparsedWebSocketConnectionHandshake = Omit<WebSocketConnectionHandshake, 'searchParams'> & { url: string };
+type UnparsedWebSocketConnectionHandshake = Omit<WebSocketConnectionHandshake, 'searchParams'> & {
+  url: string;
+  namespace?: string;
+};
 
 abstract class WebSocketInterceptorWorker {
   platform: WebSocketInterceptorPlatform | null = null;
@@ -512,7 +515,7 @@ abstract class WebSocketInterceptorWorker {
     options.signal.addEventListener('abort', () => this.removeProtocolClient(protocolClient), { once: true });
 
     const handling = await this.handleConnection(
-      { url: options.url, protocols: [], auth: options.auth },
+      { url: options.url, protocols: [], auth: options.auth, namespace: options.namespace },
       (interceptor) => protocolClient.holders.some((holder) => holder.interceptor === interceptor),
       { wasCleared },
     );

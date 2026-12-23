@@ -621,6 +621,32 @@ export function declareNamespacesSocketIOProtocolTests(options: SharedSocketIOPr
       });
     });
 
+    it('should log the namespace of each unhandled connection sharing an Engine.IO connection', async () => {
+      await usingNamespaceInterceptors({}, async (rootInterceptor, adminInterceptor) => {
+        rootInterceptor.onUnhandledConnection = { action: 'reject' };
+        adminInterceptor.onUnhandledConnection = { action: 'reject' };
+
+        await usingIgnoredConsole(['error'], async (console) => {
+          await usingSocketManager(baseURL, { transports }, async (manager) => {
+            await Promise.all([
+              expect(waitForSocketConnection(manager.socket('/'))).rejects.toThrow('Connection rejected'),
+              expect(waitForSocketConnection(manager.socket('/admin'))).rejects.toThrow('Connection rejected'),
+            ]);
+          });
+
+          expect(console.error).toHaveBeenCalledTimes(2);
+
+          const loggedNamespaces = console.error.mock.calls.map((logArguments) => {
+            return logArguments[logArguments.indexOf('\n    Namespace:') + 1] as unknown;
+          });
+
+          expect(loggedNamespaces).toEqual(
+            expect.arrayContaining([await formatValueToLog('/'), await formatValueToLog('/admin')]),
+          );
+        });
+      });
+    });
+
     describe('Shared namespaces', () => {
       it('should share namespace connections between running interceptors', async () => {
         await usingSharedNamespaceInterceptors({}, async (olderInterceptor, newerInterceptor) => {

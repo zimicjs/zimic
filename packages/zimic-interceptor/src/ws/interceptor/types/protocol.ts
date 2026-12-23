@@ -62,6 +62,9 @@ export interface WebSocketInterceptorProtocolClientOptions<ServerMessage> {
   /** Matched by connection handlers and exposed as `client.auth`. */
   auth: WebSocketInterceptorProtocolClientAuth;
 
+  /** The namespace the client joins, if the protocol has them. Shown in the log of an unhandled connection. */
+  namespace?: string;
+
   /**
    * The interceptors that would hold the client, as their protocols received them in `start`, in the order they
    * started. All of them must have the worker of the interceptor opening the client.

@@ -71,10 +71,11 @@ export async function verifyUnhandledConnectionMessage(
     searchParams: Record<string, string | string[]>;
     protocols: string[];
     auth?: Record<string, unknown>;
+    namespace?: string;
     type: 'accept' | 'reject' | 'close';
   },
 ) {
-  const { url, searchParams, protocols, auth, type } = options;
+  const { url, searchParams, protocols, auth, namespace, type } = options;
 
   expect(messageArguments).toEqual([
     color.cyan('[@zimic/interceptor]'),
@@ -85,6 +86,7 @@ export async function verifyUnhandledConnectionMessage(
     '\n    Protocols:',
     await formatValueToLog(protocols),
     ...(auth ? ['\n    Auth:', await formatValueToLog(auth)] : []),
+    ...(namespace ? ['\n    Namespace:', await formatValueToLog(namespace)] : []),
     '\n\nLearn more: https://zimic.dev/docs/interceptor/guides/ws/unhandled-connections',
   ]);
 }

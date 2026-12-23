@@ -36,7 +36,7 @@ const interceptor = createWebSocketInterceptor<Schema>({
 });
 ```
 
-The client receives the same events as when a [connection handler rejects it](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlerrespond), which do not include the reason. The interceptor logs an error with the connection that it received. Use `log: false` to reject unhandled connections without logging them.
+The client receives the same events as when a [connection handler rejects it](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlerrespond), which do not include the reason. The interceptor logs an error with the connection that it received. In [Socket.IO](/docs/zimic-interceptor/guides/ws/10-socket-io.mdx), the log also shows the `auth` and namespace of the socket. Use `log: false` to reject unhandled connections without logging them.
 
 ```
 [@zimic/interceptor] Error: Connection was not handled and was rejected.

@@ -140,6 +140,7 @@ export function declareConnectionsSocketIOProtocolTests(options: SharedSocketIOP
                 searchParams: Object.fromEntries(loggedURL.searchParams),
                 protocols: [],
                 auth: exposedAuth,
+                namespace: '/',
                 type: 'reject',
               });
             });
