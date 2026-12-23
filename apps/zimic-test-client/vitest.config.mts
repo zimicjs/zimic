@@ -1,10 +1,15 @@
 /// <reference types="vitest" />
 import { playwright } from '@vitest/browser-playwright';
+import { countTestFilesInCoverage } from '@zimic/vitest-config';
 
+import fs from 'fs';
 import path from 'path';
 import { defineConfig } from 'vitest/config';
 
-import packageJSON from './package.json';
+// Vite warns about JSON imports without attributes, which TypeScript supports only since version 5.3.
+const packageJSONFilePath = path.resolve(import.meta.dirname, './package.json');
+const packageJSONAsString = fs.readFileSync(packageJSONFilePath, 'utf-8');
+const packageJSON = JSON.parse(packageJSONAsString) as { devDependencies: Record<string, string> };
 
 // Configuration packages are not runtime dependencies, and `@zimic/utils` is bundled into the published packages
 // instead of installed by consumers.
@@ -29,6 +34,8 @@ export default defineConfig({
           environment: 'node',
           include: ['./{src,tests}/**/*.test.ts', './{src,tests}/**/*.node.test.ts'],
           exclude: ['**/*.browser.test.ts'],
+          // MSW reads `localStorage` when it loads, and Node.js warns about it unless web storage is off.
+          execArgv: ['--no-experimental-webstorage'],
         },
       },
       {
@@ -73,8 +80,8 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
-      '@tests': path.resolve(__dirname, './tests'),
+      '@': path.resolve(import.meta.dirname, './src'),
+      '@tests': path.resolve(import.meta.dirname, './tests'),
     },
   },
   optimizeDeps: {
@@ -84,5 +91,5 @@ export default defineConfig({
     // Including every entry point of the Zimic packages makes browser tests load them as consumers do.
     include: ['@vitest/coverage-istanbul', ...zimicRuntimePackageNames.map((packageName) => `${packageName}/**`)],
   },
-  plugins: [],
+  plugins: [countTestFilesInCoverage],
 });

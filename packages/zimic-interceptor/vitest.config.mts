@@ -1,6 +1,7 @@
 import path from 'path';
 import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
+import { countTestFilesInCoverage } from '@zimic/vitest-config';
 
 export default defineConfig({
   publicDir: './public',
@@ -19,6 +20,8 @@ export default defineConfig({
           environment: 'node',
           include: ['./{src,tests,scripts}/**/*.test.ts', './{src,tests,scripts}/**/*.node.test.ts'],
           exclude: ['**/*.browser.test.ts'],
+          // MSW reads `localStorage` when it loads, and Node.js warns about it unless web storage is off.
+          execArgv: ['--no-experimental-webstorage'],
           globalSetup: './tests/setup/global/node.ts',
         },
       },
@@ -73,14 +76,14 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
-      '@tests': path.resolve(__dirname, './tests'),
-      '@scripts': path.resolve(__dirname, './scripts'),
-      '@@': path.resolve(__dirname, '.'),
+      '@': path.resolve(import.meta.dirname, './src'),
+      '@tests': path.resolve(import.meta.dirname, './tests'),
+      '@scripts': path.resolve(import.meta.dirname, './scripts'),
+      '@@': path.resolve(import.meta.dirname, '.'),
     },
   },
   optimizeDeps: {
     include: ['@vitest/coverage-istanbul'],
   },
-  plugins: [],
+  plugins: [countTestFilesInCoverage],
 });

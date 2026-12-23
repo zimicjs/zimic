@@ -13,7 +13,7 @@
     "server",
     "api"
   ],
-  "version": "0.2.0-canary.37",
+  "version": "0.2.0-canary.38",
   "homepage": "https://zimic.dev/docs/ws",
   "repository": {
     "type": "git",
@@ -76,7 +76,7 @@
     "style": "prettier --log-level warn --ignore-unknown --no-error-on-unmatched-pattern --cache",
     "style:check": "pnpm style --check",
     "style:format": "pnpm style --write",
-    "mock": "zimic-interceptor server start --port 4010 --ephemeral",
+    "mock": "zimic-interceptor server start --port 4010 --ephemeral --log-unhandled-connections false",
     "test": "dotenv -v NODE_ENV=test -v FORCE_COLOR=1 -- pnpm mock -- vitest",
     "test:turbo": "dotenv -v CI=true -- pnpm run test --coverage --reporter verbose",
     "types:check": "tsc --noEmit",
@@ -98,6 +98,7 @@
     "@zimic/lint-staged-config": "workspace:*",
     "@zimic/tsconfig": "workspace:*",
     "@zimic/utils": "workspace:*",
+    "@zimic/vitest-config": "workspace:*",
     "dotenv-cli": "^11.1.0",
     "eslint": "^10.16.0",
     "playwright": "^1.65.1",

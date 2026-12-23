@@ -152,6 +152,9 @@ importers:
       '@zimic/utils':
         specifier: workspace:*
         version: link:../../packages/zimic-utils
+      '@zimic/vitest-config':
+        specifier: workspace:*
+        version: link:../../packages/vitest-config
       '@zimic/ws':
         specifier: workspace:*
         version: link:../../packages/zimic-ws
@@ -765,6 +768,16 @@ importers:
         specifier: ^5.0.0 || ^6.0.0 || ^7.0.0
         version: 7.0.2
 
+  packages/vitest-config:
+    dependencies:
+      vitest:
+        specifier: ^5.0.0
+        version: 5.1.2(@types/node@26.6.11)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-istanbul@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.0.1(@noble/hashes@1.8.0))(msw@2.15.0(@types/node@26.6.11)(@typescript/typescript6@6.0.2))(vite@8.4.0(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
+    devDependencies:
+      typescript:
+        specifier: npm:@typescript/typescript6@^6.0.2
+        version: '@typescript/typescript6@6.0.2'
+
   packages/zimic-fetch:
     dependencies:
       '@zimic/http':
@@ -801,6 +814,9 @@ importers:
       '@zimic/utils':
         specifier: workspace:*
         version: link:../zimic-utils
+      '@zimic/vitest-config':
+        specifier: workspace:*
+        version: link:../vitest-config
       dotenv-cli:
         specifier: ^11.1.0
         version: 11.1.0
@@ -874,6 +890,9 @@ importers:
       '@zimic/utils':
         specifier: workspace:*
         version: link:../zimic-utils
+      '@zimic/vitest-config':
+        specifier: workspace:*
+        version: link:../vitest-config
       dotenv-cli:
         specifier: ^11.1.0
         version: 11.1.0
@@ -968,6 +987,9 @@ importers:
       '@zimic/utils':
         specifier: workspace:*
         version: link:../zimic-utils
+      '@zimic/vitest-config':
+        specifier: workspace:*
+        version: link:../vitest-config
       concurrently:
         specifier: ^10.0.7
         version: 10.0.7
@@ -1031,6 +1053,9 @@ importers:
       '@zimic/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
+      '@zimic/vitest-config':
+        specifier: workspace:*
+        version: link:../vitest-config
       dotenv-cli:
         specifier: ^11.1.0
         version: 11.1.0
@@ -1089,6 +1114,9 @@ importers:
       '@zimic/utils':
         specifier: workspace:*
         version: link:../zimic-utils
+      '@zimic/vitest-config':
+        specifier: workspace:*
+        version: link:../vitest-config
       dotenv-cli:
         specifier: ^11.1.0
         version: 11.1.0

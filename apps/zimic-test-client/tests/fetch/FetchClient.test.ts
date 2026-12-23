@@ -316,9 +316,7 @@ describe('Fetch client', () => {
 
         const response = await userFetch(request);
 
-        if (!response.ok) {
-          throw response.error;
-        }
+        expectResponseStatus(response, 200);
 
         return response;
       }
@@ -807,9 +805,7 @@ describe('Fetch client', () => {
 
         const response = await notificationFetch(request);
 
-        if (!response.ok) {
-          throw response.error;
-        }
+        expectResponseStatus(response, 200);
 
         return response;
       }

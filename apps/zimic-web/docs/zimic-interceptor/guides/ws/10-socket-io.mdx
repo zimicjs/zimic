@@ -188,7 +188,7 @@ The protocol starts and stops the polling interceptor and declares its handlers,
 
 Local interceptors serve Socket.IO over polling only. They require the `polling` option, and clients with the default transports of `socket.io-client` need no changes. Local interceptors offer no WebSocket upgrades to polling sessions, so their clients stay on polling.
 
-Clients restricted to `transports: ['websocket']` need [remote interceptors](#remote-interceptors). If a local interceptor receives a Socket.IO WebSocket connection, it closes it with code `4000` and reason `'Local Socket.IO interceptors support polling. Use a remote interceptor for WebSocket transports'`.
+Clients restricted to `transports: ['websocket']` need [remote interceptors](#remote-interceptors). If a local interceptor receives a Socket.IO WebSocket connection, it closes it with code `4000` and reason `'Local interceptors with the Socket.IO protocol support polling only. Use a remote interceptor for WebSocket transports'`.
 
 ### Remote interceptors
 
@@ -313,7 +313,7 @@ As with the `connection` event of a Socket.IO server, an interceptor lists a [cl
 
 - `socket.disconnect()` in the client removes its client from the interceptor of its namespace.
 - [`client.close()`](/docs/zimic-interceptor/api/ws/5-websocket-interceptor-client.mdx#clientclose) disconnects the socket from the namespace, as `socket.disconnect()` in a Socket.IO server. Socket.IO has no close codes, so the code and reason are ignored. The socket receives the disconnect reason `'io server disconnect'` and does not reconnect automatically.
-- [`interceptor.clear()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorclear) and [`interceptor.stop()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorstop) disconnect the sockets of the namespace and close the connections that no other namespace uses.
+- [`interceptor.clear()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorclear) and [`interceptor.stop()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorstop) disconnect the sockets of the namespace with the same reason and close the connections that no other namespace uses. If a socket uses [polling](#polling), stopping may take up to half a second longer, so that the socket learns that it was disconnected before the interceptor stops.
 
 As `socket.handshake.auth` in a Socket.IO server, the `auth` option of the socket is available as `request.auth` in connection handlers, as [`client.auth`](/docs/zimic-interceptor/api/ws/5-websocket-interceptor-client.mdx#clientauth), and in saved [`handler.connections`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlerconnections). It is `{}` if the socket sends none. Each namespace a socket joins has its own `auth`. Declare its type as the third parameter of `SocketIOSchema`, which defaults to `Record<string, unknown>`.
 

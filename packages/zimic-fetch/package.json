@@ -11,7 +11,7 @@
     "http",
     "api"
   ],
-  "version": "1.6.4-canary.2",
+  "version": "1.6.4-canary.3",
   "homepage": "https://zimic.dev/docs/fetch",
   "repository": {
     "type": "git",
@@ -83,6 +83,7 @@
     "@zimic/lint-staged-config": "workspace:*",
     "@zimic/tsconfig": "workspace:*",
     "@zimic/utils": "workspace:*",
+    "@zimic/vitest-config": "workspace:*",
     "dotenv-cli": "^11.1.0",
     "eslint": "^10.16.0",
     "picocolors": "^1.1.1",

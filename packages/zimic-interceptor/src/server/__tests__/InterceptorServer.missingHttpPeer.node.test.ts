@@ -117,7 +117,6 @@ describe('Interceptor server > Missing HTTP peer', () => {
       logUnhandledRequests: false,
     });
     const workers: WebSocketClient<InterceptorServerWebSocketSchema>[] = [];
-    let userSocket: ClientSocket | undefined;
 
     await usingIgnoredConsole(['error'], async () => {
       try {
@@ -166,17 +165,19 @@ describe('Interceptor server > Missing HTTP peer', () => {
 
         expect(webSocketWorker.isRunning).toBe(true);
 
-        userSocket = new ClientSocket(baseURL);
-        await waitForOpenClientSocket(userSocket);
-        userSocket.send('after-http-worker');
+        const userSocket = new ClientSocket(baseURL);
 
-        await waitFor(() => {
-          expect(handledMessages).toHaveLength(1);
-        });
-      } finally {
-        if (userSocket) {
+        try {
+          await waitForOpenClientSocket(userSocket);
+          userSocket.send('after-http-worker');
+
+          await waitFor(() => {
+            expect(handledMessages).toHaveLength(1);
+          });
+        } finally {
           await closeWebSocketClient(userSocket);
         }
+      } finally {
         await Promise.all(workers.map((worker) => worker.stop()));
         await server.stop();
         await removeInterceptorToken(token.id);

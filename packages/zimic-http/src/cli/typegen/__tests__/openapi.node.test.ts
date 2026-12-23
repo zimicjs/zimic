@@ -36,15 +36,11 @@ async function generateJSONSchemas(yamlSchemaFileNames: string[]) {
 }
 
 async function validateAndGenerateSchemas() {
+  await fs.promises.rm(typegenFixtures.openapi.generatedDirectory, { force: true, recursive: true });
   await fs.promises.mkdir(typegenFixtures.openapi.generatedDirectory, { recursive: true });
 
-  const [schemaFileNames, generatedFileNames] = await Promise.all([
-    fs.promises.readdir(typegenFixtures.openapi.directory),
-    fs.promises.readdir(typegenFixtures.openapi.generatedDirectory),
-  ]);
-
+  const schemaFileNames = await fs.promises.readdir(typegenFixtures.openapi.directory);
   const yamlSchemaFileNames = schemaFileNames.filter((fileName) => fileName.endsWith('.yaml'));
-  const jsonSchemaFileNames = schemaFileNames.filter((fileName) => fileName.endsWith('.json'));
 
   /* istanbul ignore if -- @preserve
    * This is a safety check to ensure that all fixture schemas are being tested. It is not expected to run normally. */
@@ -55,24 +51,6 @@ async function validateAndGenerateSchemas() {
         `expected [${fixtureCaseNames.join(', ')}]`,
     );
   }
-
-  const filePathsToRemove: string[] = [];
-
-  for (const fileName of jsonSchemaFileNames) {
-    const filePath = path.join(typegenFixtures.openapi.directory, fileName);
-    filePathsToRemove.push(filePath);
-  }
-
-  for (const fileName of generatedFileNames) {
-    const filePath = path.join(typegenFixtures.openapi.generatedDirectory, fileName);
-    filePathsToRemove.push(filePath);
-  }
-
-  await Promise.all(
-    filePathsToRemove.map(async (filePath) => {
-      await fs.promises.rm(filePath, { force: true, recursive: true });
-    }),
-  );
 
   await generateJSONSchemas(yamlSchemaFileNames);
 }

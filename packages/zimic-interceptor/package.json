@@ -15,7 +15,7 @@
     "testing",
     "api"
   ],
-  "version": "1.6.0-canary.21",
+  "version": "1.6.0-canary.23",
   "homepage": "https://zimic.dev/docs/interceptor",
   "repository": {
     "type": "git",
@@ -133,6 +133,7 @@
     "@zimic/lint-staged-config": "workspace:*",
     "@zimic/tsconfig": "workspace:*",
     "@zimic/utils": "workspace:*",
+    "@zimic/vitest-config": "workspace:*",
     "concurrently": "^10.0.7",
     "dotenv-cli": "^11.1.0",
     "engine.io-parser": "^5.2.3",

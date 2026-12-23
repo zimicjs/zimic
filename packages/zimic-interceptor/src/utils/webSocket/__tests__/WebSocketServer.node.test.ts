@@ -19,7 +19,7 @@ import {
   WebSocketReplyMessageListener,
   WebSocketSchema,
 } from '../types';
-import WebSocketServer from '../WebSocketServer';
+import WebSocketServer, { WebSocketServerConnectionHandler } from '../WebSocketServer';
 import {
   collectClientSocketJSONMessages,
   delayClientSocketClose,
@@ -749,7 +749,7 @@ describe('Web socket server', () => {
     });
 
     it('should refuse handshakes that are not verified', async () => {
-      const handleConnection = vi.fn(() => ({ handled: false }));
+      const handleConnection = vi.fn<WebSocketServerConnectionHandler>();
 
       server = new WebSocketServer({
         httpServer,
