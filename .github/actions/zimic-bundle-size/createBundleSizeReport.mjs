@@ -162,7 +162,7 @@ const entryPoints = Array.from(new Set([...headSizes.keys(), ...baseSizes.keys()
 const entryPointsByPackage = Object.groupBy(entryPoints, ({ name }) => name.split('/').slice(0, 2).join('/'));
 
 const report = [
-  '## 📦 Bundle size',
+  '## 📦 Bundle size summary',
   '',
   formatStatusCounts(entryPoints),
   '',
