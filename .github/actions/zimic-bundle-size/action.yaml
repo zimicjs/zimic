@@ -26,8 +26,8 @@ runs:
     - name: Create bundle size report
       shell: bash
       run: |
-        node .github/actions/zimic-bundle-size/createBundleSizeReport.mjs "$BASE_DIRECTORY" . > "$REPORT_FILE"
-        echo "Compared $(git rev-parse HEAD^1) with $HEAD_SHA." >> "$REPORT_FILE"
+        node .github/actions/zimic-bundle-size/createBundleSizeReport.mjs \
+          "$BASE_DIRECTORY" . "$(git rev-parse HEAD^1)" "$HEAD_SHA" > "$REPORT_FILE"
 
         cat "$REPORT_FILE" >> "$GITHUB_STEP_SUMMARY"
       env:

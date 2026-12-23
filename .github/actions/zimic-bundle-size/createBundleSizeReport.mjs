@@ -1,7 +1,7 @@
 /**
- * Prints a Markdown table comparing the minified and gzipped size of each public entry point in two built checkouts.
+ * Prints a Markdown report comparing the minified and gzipped size of each public entry point in two built checkouts.
  *
- * Usage: node createBundleSizeReport.mjs <base-directory> <head-directory>
+ * Usage: node createBundleSizeReport.mjs <base-directory> <head-directory> <base-commit> <head-commit>
  */
 
 import { execFile } from 'child_process';
@@ -16,6 +16,14 @@ const PUBLIC_PACKAGE_DIRECTORIES = ['zimic-http', 'zimic-fetch', 'zimic-ws', 'zi
 
 // Both checkouts are measured with the same tsup, so that differences come from the built files, not the measurement.
 const TSUP_FILE = path.resolve(import.meta.dirname, '../../../packages/zimic-http/node_modules/.bin/tsup');
+
+const STATUS_ICONS = {
+  larger: '▲',
+  smaller: '▼',
+  added: '✚',
+  removed: '✖',
+  unchanged: '●',
+};
 
 const execFileAsync = promisify(execFile);
 
@@ -79,47 +87,115 @@ function formatSize(bytes) {
   return bytes < 1000 ? `${bytes} B` : `${(bytes / 1000).toFixed(2)} kB`;
 }
 
-function formatChange(baseSize, headSize) {
-  const difference = headSize - baseSize;
-
-  if (difference === 0) {
-    return 'No change';
+function getStatus(baseSize, headSize) {
+  if (baseSize === undefined) {
+    return 'added';
   }
-
-  const [icon, sign] = difference > 0 ? ['▲', '+'] : ['▼', '-'];
-  const absoluteDifference = Math.abs(difference);
-  const percentage = ((absoluteDifference / baseSize) * 100).toFixed(1);
-
-  return `${icon} ${sign}${formatSize(absoluteDifference)} (${sign}${percentage}%)`;
+  if (headSize === undefined) {
+    return 'removed';
+  }
+  if (headSize === baseSize) {
+    return 'unchanged';
+  }
+  return headSize > baseSize ? 'larger' : 'smaller';
 }
 
-function formatRow(entryPointName, baseSize, headSize) {
-  const existsInBoth = baseSize !== undefined && headSize !== undefined;
+function formatChange({ baseSize, headSize, status }) {
+  if (status === 'added' || status === 'removed') {
+    return '-';
+  }
+  if (status === 'unchanged') {
+    return `${STATUS_ICONS.unchanged} No change`;
+  }
 
+  const sign = status === 'larger' ? '+' : '-';
+  const difference = Math.abs(headSize - baseSize);
+  const percentage = ((difference / baseSize) * 100).toFixed(1);
+
+  return `${STATUS_ICONS[status]} **${sign}${formatSize(difference)}** (${sign}${percentage}%)`;
+}
+
+function formatRow(entryPoint) {
   const columns = [
-    `\`${entryPointName}\``,
-    baseSize === undefined ? '-' : formatSize(baseSize),
-    headSize === undefined ? '-' : formatSize(headSize),
-    existsInBoth ? formatChange(baseSize, headSize) : '-',
+    `\`${entryPoint.name}\``,
+    entryPoint.baseSize === undefined ? '-' : formatSize(entryPoint.baseSize),
+    entryPoint.headSize === undefined ? '-' : formatSize(entryPoint.headSize),
+    formatChange(entryPoint),
   ];
 
   return `| ${columns.join(' | ')} |`;
 }
 
-const [baseDirectory, headDirectory] = process.argv.slice(2);
+function formatPackageTable([packageName, entryPoints]) {
+  return [
+    `#### \`${packageName}\``,
+    '',
+    '| Entry point | Before | After | Change |',
+    '| :-- | --: | --: | :-- |',
+    ...entryPoints.map(formatRow),
+    '',
+  ];
+}
+
+function getHighlight(entryPoints) {
+  const statuses = new Set(entryPoints.map(({ status }) => status));
+
+  if (statuses.has('larger')) {
+    return { alertType: 'WARNING', title: 'Bundle size increased' };
+  }
+  if (statuses.has('smaller')) {
+    return { alertType: 'TIP', title: 'Bundle size decreased' };
+  }
+  if (statuses.has('added') || statuses.has('removed')) {
+    return { alertType: 'NOTE', title: 'Entry points added or removed' };
+  }
+  return { alertType: 'NOTE', title: 'No change in bundle size' };
+}
+
+function formatStatusCounts(entryPoints) {
+  return Object.entries(STATUS_ICONS)
+    .map(([status, icon]) => ({ status, icon, count: entryPoints.filter((entry) => entry.status === status).length }))
+    .filter(({ count }) => count > 0)
+    .map(({ status, icon, count }) => `${icon} **${count}** ${status}`)
+    .join(' &nbsp;·&nbsp; ');
+}
+
+const [baseDirectory, headDirectory, baseCommit, headCommit] = process.argv.slice(2);
 
 const baseSizes = await measureEntryPoints(baseDirectory);
 const headSizes = await measureEntryPoints(headDirectory);
-const entryPointNames = new Set([...headSizes.keys(), ...baseSizes.keys()]);
+
+const entryPoints = Array.from(new Set([...headSizes.keys(), ...baseSizes.keys()]), (name) => {
+  const baseSize = baseSizes.get(name);
+  const headSize = headSizes.get(name);
+  return { name, baseSize, headSize, status: getStatus(baseSize, headSize) };
+});
+
+const entryPointsByPackage = Object.groupBy(entryPoints, ({ name }) => name.split('/').slice(0, 2).join('/'));
+
+const highlight = getHighlight(entryPoints);
 
 const report = [
-  '### Bundle size',
+  '## 📦 Bundle size',
   '',
-  '| Entry point | Before | After | Change |',
-  '| --- | ---: | ---: | ---: |',
-  ...Array.from(entryPointNames, (name) => formatRow(name, baseSizes.get(name), headSizes.get(name))),
+  `> [!${highlight.alertType}]`,
+  `> **${highlight.title}**`,
+  '>',
+  `> ${formatStatusCounts(entryPoints)}`,
   '',
-  'ESM bundles, minified and gzipped, without dependencies.',
+  ...Object.entries(entryPointsByPackage).flatMap(formatPackageTable),
+  '<details>',
+  '<summary>How sizes are compared</summary>',
+  '',
+  `- **Before** is the base branch at ${baseCommit}.`,
+  `- **After** is this pull request at ${headCommit}, merged into the base branch.`,
+  '- Both versions are built with turbo. Each public entry point is then bundled with the internal code it imports, minified with tsup, and gzipped.',
+  '- Only the ESM output is measured.',
+  '- Dependencies and peer dependencies are not included, so their size and upgrades do not appear here.',
+  '- Entry points that export only types are hidden, because they have no runtime code.',
+  '- A `-` means that the entry point does not exist in that version.',
+  '',
+  '</details>',
 ];
 
 console.log(report.join('\n'));
