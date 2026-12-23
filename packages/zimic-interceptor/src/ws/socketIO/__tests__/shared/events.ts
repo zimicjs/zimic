@@ -228,6 +228,38 @@ export function declareEventsSocketIOProtocolTests(options: EventsSocketIOProtoc
       },
     );
 
+    it('should not run effects after stopped while events are being delayed', async () => {
+      const delayStartedPromise = createPromiseWithResolvers<void>();
+      const delayReleasedPromise = createPromiseWithResolvers<void>();
+
+      const effect = vi.fn();
+
+      await usingWebSocketInterceptor<ChatSchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
+        await interceptor
+          .message()
+          .delay(async () => {
+            delayStartedPromise.resolve();
+            await delayReleasedPromise;
+            return 0;
+          })
+          .effect(effect);
+
+        await usingSocket(baseURL, { transports }, async (socket) => {
+          await waitForSocketConnection(socket);
+
+          socket.emit('user:join', { name: 'Name' });
+          await delayStartedPromise;
+
+          // The delay ends before the protocol finishes stopping.
+          const stopPromise = interceptor.stop();
+          delayReleasedPromise.resolve();
+          await stopPromise;
+
+          expect(effect).not.toHaveBeenCalled();
+        });
+      });
+    });
+
     it('should report unhandled events as messages from their session', async () => {
       const onUnhandledMessage = vi.fn<UnhandledMessageStrategy.DeclarationFactory>(() => ({ log: true }));
 
