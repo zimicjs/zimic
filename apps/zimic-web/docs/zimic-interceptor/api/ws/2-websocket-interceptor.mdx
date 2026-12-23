@@ -96,6 +96,24 @@ Configures if intercepted connections are saved and how they are handled.
 
 - [Testing](/docs/zimic-interceptor/guides/ws/6-testing.mdx)
 
+## `interceptor.onUnhandledConnection`
+
+The strategy to use for [unhandled connections](/docs/zimic-interceptor/guides/ws/9-unhandled-connections.md). If a connection reaches the interceptor, but no matching handler exists, this strategy will be used. If a function is provided, it will be called with the unhandled connection. If not set, unhandled connections are accepted without logging.
+
+**Type**: `UnhandledConnectionStrategy | undefined`
+
+- **action**: `'accept' | 'reject'`
+
+  The action to take when a connection is unhandled. When set to `'accept'`, the connection opens. When set to `'reject'`, the connection is refused before it opens. Both actions are supported by local and remote interceptors.
+
+- **log**: `boolean | undefined` (default: `true` if `action` is `'reject'`, `false` otherwise)
+
+  Whether to log unhandled connections to the console.
+
+**Related**:
+
+- [Unhandled connections](/docs/zimic-interceptor/guides/ws/9-unhandled-connections.md)
+
 ## `interceptor.onUnhandledMessage`
 
 The strategy to use for [unhandled messages](/docs/zimic-interceptor/guides/ws/8-unhandled-messages.md). If a client message reaches the interceptor, but no matching handler exists, this strategy will be used. If a function is provided, it will be called with the unhandled message.
@@ -231,7 +249,7 @@ After a connection attempt is intercepted, Zimic tries to find a handler that ma
 
 The handlers are checked in the same [order as message handlers](#declaring-message-handlers).
 
-A handler matches no connections until it is declared with [`handler.with()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlerwith), [`handler.respond()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlerrespond), [`handler.effect()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlereffect), [`handler.delay()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlerdelay), or [`handler.times()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlertimes). Handlers without declarations, whose restrictions are not met, or whose [`handler.times()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlertimes) limit is exhausted are skipped in favor of older handlers. A handler without declarations saves no connections. If no handler matches, the connection is accepted. To match every connection without restricting or rejecting it, declare `handler.times(0, Infinity)`.
+A handler matches no connections until it is declared with [`handler.with()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlerwith), [`handler.respond()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlerrespond), [`handler.effect()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlereffect), [`handler.delay()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlerdelay), or [`handler.times()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlertimes). Handlers without declarations, whose restrictions are not met, or whose [`handler.times()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlertimes) limit is exhausted are skipped in favor of older handlers. A handler without declarations saves no connections. If no handler matches, the connection is [unhandled](/docs/zimic-interceptor/guides/ws/9-unhandled-connections.md), and it is accepted by default. To match every connection without restricting or rejecting it, declare `handler.times(0, Infinity)`.
 
 **Related**:
 
@@ -365,7 +383,7 @@ await interceptor.checkTimes();
 
 Clears the interceptor and all of its [`WebSocketMessageHandler`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx) and [`WebSocketConnectionHandler`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx) instances, including their declared responses, effects, restrictions, saved messages, and saved connections. The interceptor also releases its [clients](#interceptorclients), closing each connection no other interceptor holds.
 
-After calling this method, the interceptor accepts new connections and leaves messages unhandled until new handlers are declared. This is useful in an `afterEach` hook (or equivalent) to reset the interceptor mocks between tests.
+After calling this method, the interceptor leaves connections and messages unhandled until new handlers are declared. It keeps the strategies set in [`interceptor.onUnhandledConnection`](#interceptoronunhandledconnection) and [`interceptor.onUnhandledMessage`](#interceptoronunhandledmessage). This is useful in an `afterEach` hook (or equivalent) to reset the interceptor mocks between tests.
 
 Messages that the interceptor is still handling are not saved and become [unhandled](/docs/zimic-interceptor/guides/ws/8-unhandled-messages.md#when-a-message-is-unhandled).
 

@@ -72,6 +72,17 @@ createWebSocketInterceptor<Schema>(options);
 
        The safe number of connections to save in memory before logging warnings in the console. If `connectionSaving.enabled` is `true` and the interceptor is not regularly cleared with [`interceptor.clear()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorclear), the connections may accumulate in memory and cause performance issues. This option does not limit the number of connections saved in memory, only when to log warnings.
 
+   - **onUnhandledConnection**: `UnhandledConnectionStrategy | undefined`
+
+     The strategy to use for [unhandled connections](/docs/zimic-interceptor/guides/ws/9-unhandled-connections.md). If a connection reaches the interceptor, but no matching handler exists, this strategy will be used. If a function is provided, it will be called with the unhandled connection. If not set, unhandled connections are accepted without logging.
+     - **action**: `'accept' | 'reject'`
+
+       The action to take when a connection is unhandled. When set to `'accept'`, the connection opens. When set to `'reject'`, the connection is refused before it opens. Both actions are supported by local and remote interceptors.
+
+     - **log**: `boolean | undefined` (default: `true` if `action` is `'reject'`, `false` otherwise)
+
+       Whether to log unhandled connections to the console.
+
    - **onUnhandledMessage**: `UnhandledMessageStrategy | undefined`
 
      The strategy to use for [unhandled messages](/docs/zimic-interceptor/guides/ws/8-unhandled-messages.md). If a client message reaches the interceptor, but no matching handler exists, this strategy will be used. If a function is provided, it will be called with the unhandled message.
@@ -139,4 +150,5 @@ WebSocket interceptors do not proxy unmatched connections or messages to a real 
 - [Using local WebSocket interceptors](/docs/zimic-interceptor/guides/ws/1-local-websocket-interceptors.md)
 - [Using remote WebSocket interceptors](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md)
 - [Unhandled messages](/docs/zimic-interceptor/guides/ws/8-unhandled-messages.md)
+- [Unhandled connections](/docs/zimic-interceptor/guides/ws/9-unhandled-connections.md)
 - [WebSocket schemas](/docs/zimic-ws/guides/1-schemas.md)

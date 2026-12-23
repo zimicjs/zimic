@@ -18,7 +18,7 @@ Unlike [unhandled HTTP requests](/docs/zimic-interceptor/guides/http/10-unhandle
 
 You can override the logging behavior per interceptor with `onUnhandledMessage` in [`createWebSocketInterceptor()`](/docs/zimic-interceptor/api/ws/1-create-websocket-interceptor.mdx), or by setting [`interceptor.onUnhandledMessage`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptoronunhandledmessage). `onUnhandledMessage` also accepts a function to dynamically determine which strategy to use for each unhandled message.
 
-`onUnhandledMessage` applies only to messages. If a connection does not reach any interceptor, see [unhandled connections](/docs/zimic-interceptor/guides/ws/9-unhandled-connections.md).
+`onUnhandledMessage` applies only to messages. To configure connections that match no handler, see [unhandled connections](/docs/zimic-interceptor/guides/ws/9-unhandled-connections.md).
 
 ## Ignoring unhandled messages
 

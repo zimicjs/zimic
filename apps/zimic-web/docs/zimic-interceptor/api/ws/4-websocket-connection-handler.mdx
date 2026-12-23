@@ -15,7 +15,7 @@ WebSocket interceptors are available from `@zimic/interceptor/experimental/ws`. 
 
 :::
 
-A WebSocket connection handler to decide whether intercepted connection attempts are accepted or rejected, and to run effects when they open. When multiple handlers match the same connection, the _last_ handler created with [`interceptor.connection(path)`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#declaring-connection-handlers) decides it, even if the handlers belong to different interceptors holding the connection or were declared with different paths. Connections that match no handler are accepted. A handler matches no connections until it has at least one declaration, as described in [declaring connection handlers](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#declaring-connection-handlers).
+A WebSocket connection handler to decide whether intercepted connection attempts are accepted or rejected, and to run effects when they open. When multiple handlers match the same connection, the _last_ handler created with [`interceptor.connection(path)`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#declaring-connection-handlers) decides it, even if the handlers belong to different interceptors holding the connection or were declared with different paths. Connections that match no handler are [unhandled](/docs/zimic-interceptor/guides/ws/9-unhandled-connections.md), and they are accepted by default. A handler matches no connections until it has at least one declaration, as described in [declaring connection handlers](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#declaring-connection-handlers).
 
 The examples on this page use the following [schema](/docs/zimic-ws/guides/1-schemas.md):
 
@@ -332,7 +332,7 @@ Remote interceptors refuse the handshake with an HTTP `403` response, so the cli
 
 Local interceptors dispatch `error`, then `close` with code `1006` and `wasClean: true`, unlike a real server.
 
-If a [computed restriction](#handlerwith), a [delay factory](#handlerdelay), or a computed response throws, the interceptor logs the error with `console.error` and accepts the connection. Older handlers are not tried after an error.
+If a [computed restriction](#handlerwith), a [delay factory](#handlerdelay), or a computed response throws, the interceptor logs the error with `console.error` and the connection is [unhandled](/docs/zimic-interceptor/guides/ws/9-unhandled-connections.md). Older handlers are not tried after an error.
 
 **Related**:
 
@@ -399,7 +399,7 @@ Declares a number of intercepted connections that the handler will be able to ma
 
 If only one argument is provided, the handler will match exactly that number of connections. With two arguments, the handler will consider an inclusive range, matching at least the minimum and at most the maximum number of connections.
 
-Once the handler receives more connections than the maximum declared, it will stop matching connections. In this case, Zimic will try other handlers until one eligible is found. If none is found, the connection will be accepted. Handlers whose restrictions are not met are also skipped in favor of older handlers.
+Once the handler receives more connections than the maximum declared, it will stop matching connections. In this case, Zimic will try other handlers until one eligible is found. If none is found, the connection will be [unhandled](/docs/zimic-interceptor/guides/ws/9-unhandled-connections.md). Handlers whose restrictions are not met are also skipped in favor of older handlers.
 
 <Tabs groupId="zimic-websocket-interceptor-type">
   <TabItem value="local" label="Local interceptor">
@@ -479,7 +479,7 @@ await handler.checkTimes();
 
 ## `handler.clear()`
 
-Clears any response declared with [`handler.respond()`](#handlerrespond), effect declared with [`handler.effect()`](#handlereffect), restrictions declared with [`handler.with()`](#handlerwith), delay declared with [`handler.delay()`](#handlerdelay), connection limits declared with [`handler.times()`](#handlertimes), and saved connections, making the handler stop matching connections. The next handler, created before this one, that matches the connection will be used if present. If not, the connection will be accepted.
+Clears any response declared with [`handler.respond()`](#handlerrespond), effect declared with [`handler.effect()`](#handlereffect), restrictions declared with [`handler.with()`](#handlerwith), delay declared with [`handler.delay()`](#handlerdelay), connection limits declared with [`handler.times()`](#handlertimes), and saved connections, making the handler stop matching connections. The next handler, created before this one, that matches the connection will be used if present. If not, the connection will be [unhandled](/docs/zimic-interceptor/guides/ws/9-unhandled-connections.md).
 
 To make the handler match connections again, declare it again with [`handler.with()`](#handlerwith), [`handler.respond()`](#handlerrespond), [`handler.effect()`](#handlereffect), [`handler.delay()`](#handlerdelay), or [`handler.times()`](#handlertimes).
 
