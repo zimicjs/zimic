@@ -204,6 +204,15 @@ function findSocketIOEngine(interceptor: SocketIOEngineInterceptor) {
   return Array.from(engines).find((engine) => engine.serves(interceptor));
 }
 
+function findStoppingSocketIOEngine(
+  interceptor: SocketIOEngineInterceptor,
+  polling: SocketIOPollingInterceptor | undefined,
+) {
+  return Array.from(engines).find(
+    (engine) => engine.pendingStop && (engine.serves(interceptor) || engine.ownsPolling(polling)),
+  );
+}
+
 class SocketIOEngine {
   // Kept in the order the interceptors started.
   private protocols: AnySocketIOProtocol[] = [];
@@ -231,8 +240,8 @@ class SocketIOEngine {
     );
   }
 
-  ownsPolling(polling: SocketIOPollingInterceptor) {
-    return this.options.polling === polling;
+  ownsPolling(polling: SocketIOPollingInterceptor | undefined) {
+    return polling !== undefined && this.options.polling === polling;
   }
 
   private async startPolling(polling: SocketIOPollingInterceptor) {
@@ -705,7 +714,7 @@ class SocketIOEngine {
 
     // Interceptors that do not list the client must not keep its connection open after the others let it go.
     for (const protocol of connection.holders.keys()) {
-      if (!client.protocols.includes(protocol)) {
+      if (!client.holderProtocols.includes(protocol)) {
         connection.holders.delete(protocol);
       }
     }
@@ -881,11 +890,11 @@ function getOrCreateSocketIOEngine(interceptor: SocketIOEngineInterceptor, optio
 
 export async function startSocketIOEngine(interceptor: SocketIOEngineInterceptor, protocol: AnySocketIOProtocol) {
   // A stopping engine still owns its polling interceptor, so a new engine is created only after it stops.
-  let existingEngine = findSocketIOEngine(interceptor);
+  let stoppingEngine = findStoppingSocketIOEngine(interceptor, protocol.polling);
 
-  while (existingEngine?.pendingStop) {
-    await Promise.allSettled([existingEngine.pendingStop]);
-    existingEngine = findSocketIOEngine(interceptor);
+  while (stoppingEngine) {
+    await Promise.allSettled([stoppingEngine.pendingStop]);
+    stoppingEngine = findStoppingSocketIOEngine(interceptor, protocol.polling);
   }
 
   // The engine registers the protocol in the same step it is found, so no other protocol can stop it in between.

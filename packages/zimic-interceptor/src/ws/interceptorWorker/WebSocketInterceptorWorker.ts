@@ -462,7 +462,7 @@ abstract class WebSocketInterceptorWorker {
     });
 
     options.onOpen({
-      protocols: remainingHolders.map(({ protocol }) => protocol),
+      holderProtocols: remainingHolders.map(({ protocol }) => protocol),
       receive: (message) => {
         void this.handleDecodedMessage(connectionHolders, message);
       },

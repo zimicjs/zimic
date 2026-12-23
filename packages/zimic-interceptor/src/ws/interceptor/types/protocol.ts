@@ -38,7 +38,7 @@ export interface WebSocketInterceptorProtocolOpenedClient {
    * The protocols of the interceptors that list the client. Interceptors cleared after the client asked to connect do
    * not list it, even if their signals were not aborted.
    */
-  protocols: WebSocketInterceptorProtocol<never>[];
+  holderProtocols: WebSocketInterceptorProtocol<never>[];
 
   /**
    * Delivers a message decoded by the protocol to the message handlers of the interceptors holding the client, as sent

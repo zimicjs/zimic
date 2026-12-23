@@ -628,6 +628,20 @@ export function declareNamespacesSocketIOProtocolTests(options: SharedSocketIOPr
         );
       });
 
+      it('should apply connection effects with the client of the interceptor whose handler accepts the connection', async () => {
+        await usingSharedNamespaceInterceptors({}, async (_olderInterceptor, newerInterceptor) => {
+          const effect = vi.fn();
+          await newerInterceptor.connection().effect(effect);
+
+          await usingSocket(baseURL, { transports }, async (socket) => {
+            await waitForSocketConnection(socket);
+
+            await waitFor(() => expect(effect).toHaveBeenCalledTimes(1));
+            expect(effect.mock.calls[0][0]).toBe(newerInterceptor.clients[0]);
+          });
+        });
+      });
+
       it('should intercept messages with the newest handler even if its interceptor started first', async () => {
         await usingSharedNamespaceInterceptors(
           { messageSaving: { enabled: true } },

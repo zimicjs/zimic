@@ -941,6 +941,64 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
         );
       });
 
+      it('should not start interceptors with different authentication tokens and the same polling interceptor together', async () => {
+        await usingWebSocketInterceptor<AnySchema>(
+          { ...getSocketIOInterceptorOptions(), type, auth: { token: 'token' } },
+          { start: false },
+          async (interceptor) => {
+            await usingWebSocketInterceptor<AnySchema>(
+              { ...getSocketIOInterceptorOptions(), type, auth: { token: 'other' } },
+              { start: false },
+              async (otherInterceptor) => {
+                await usingIgnoredConsole(['error'], async () => {
+                  const startResults = await Promise.allSettled([interceptor.start(), otherInterceptor.start()]);
+
+                  // Either interceptor may connect to the server first.
+                  const startErrors = startResults.flatMap((result) =>
+                    result.status === 'rejected' ? [result.reason as unknown] : [],
+                  );
+
+                  expect(startErrors).toEqual([
+                    new InvalidSocketIOPollingInterceptorError(
+                      'it is in use with another authentication token. Create one polling interceptor for each token.',
+                    ),
+                  ]);
+                });
+              },
+            );
+          },
+        );
+      });
+
+      it('should start after the interceptors using its polling interceptor with another authentication token stop', async () => {
+        const { stopStartedPromise, releaseStop } = pausePollingInterceptorStop(polling);
+        const nextAuth = { token: 'next' };
+
+        await usingWebSocketInterceptor<AnySchema>(
+          { ...getSocketIOInterceptorOptions(), type, auth: { token: 'token' } },
+          async (stoppingInterceptor) => {
+            const stopPromise = stoppingInterceptor.stop();
+            await stopStartedPromise;
+
+            const nextInterceptorPromise = usingWebSocketInterceptor<AnySchema>(
+              { ...getSocketIOInterceptorOptions(), type, auth: nextAuth },
+              (nextInterceptor) => {
+                expect(nextInterceptor.isRunning).toBe(true);
+                expect(polling.isRunning).toBe(true);
+              },
+            );
+
+            // Both share the connection to the server, so once this interceptor runs, the next one, which started
+            // before it, is connected and waiting for the polling interceptor.
+            await usingWebSocketInterceptor({ type, baseURL: `${baseURL}/other`, auth: nextAuth }, () => {
+              releaseStop();
+            });
+
+            await Promise.all([stopPromise, nextInterceptorPromise]);
+          },
+        );
+      });
+
       it('should be able to start after adding required authentication to the polling interceptor', async () => {
         const authenticatedBaseURL = `${getAuthenticatedBaseURL()}/socket.io`;
 

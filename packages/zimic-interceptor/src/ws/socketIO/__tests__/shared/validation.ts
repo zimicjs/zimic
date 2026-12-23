@@ -466,35 +466,40 @@ export function declareValidationSocketIOProtocolTests(options: SharedSocketIOPr
       });
     });
 
-    it('should not allow the namespaces of a base URL to use different parsers', async () => {
-      const otherParser: SocketIOParser = { Encoder: defaultParser.Encoder, Decoder: defaultParser.Decoder };
+    describe.each([
+      { namespaceDescription: 'the same namespace', namespace: '/' },
+      { namespaceDescription: 'another namespace', namespace: '/admin' },
+    ])('Other interceptor on $namespaceDescription', ({ namespace }) => {
+      it('should not allow the interceptors of a base URL to use different parsers', async () => {
+        const otherParser: SocketIOParser = { Encoder: defaultParser.Encoder, Decoder: defaultParser.Decoder };
 
-      await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
-        await usingIgnoredConsole(['error'], async () => {
-          await expect(
-            usingWebSocketInterceptor<AnySchema>(
-              getSocketIOInterceptorOptions({ namespace: '/admin', parser: otherParser }),
-              vi.fn(),
-            ),
-          ).rejects.toThrow(new MismatchedSocketIOProtocolOptionsError('parser', interceptor.baseURL));
+        await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
+          await usingIgnoredConsole(['error'], async () => {
+            await expect(
+              usingWebSocketInterceptor<AnySchema>(
+                getSocketIOInterceptorOptions({ namespace, parser: otherParser }),
+                vi.fn(),
+              ),
+            ).rejects.toThrow(new MismatchedSocketIOProtocolOptionsError('parser', interceptor.baseURL));
+          });
         });
       });
-    });
 
-    it('should not allow the namespaces of a base URL to use different polling interceptors', async () => {
-      const otherPolling = createSocketIOPollingInterceptor(type, baseURL);
+      it('should not allow the interceptors of a base URL to use different polling interceptors', async () => {
+        const otherPolling = createSocketIOPollingInterceptor(type, baseURL);
 
-      await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
-        await usingIgnoredConsole(['error'], async () => {
-          await expect(
-            usingWebSocketInterceptor<AnySchema>(
-              getSocketIOInterceptorOptions({ namespace: '/admin', polling: otherPolling }),
-              vi.fn(),
-            ),
-          ).rejects.toThrow(new MismatchedSocketIOProtocolOptionsError('polling', interceptor.baseURL));
+        await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
+          await usingIgnoredConsole(['error'], async () => {
+            await expect(
+              usingWebSocketInterceptor<AnySchema>(
+                getSocketIOInterceptorOptions({ namespace, polling: otherPolling }),
+                vi.fn(),
+              ),
+            ).rejects.toThrow(new MismatchedSocketIOProtocolOptionsError('polling', interceptor.baseURL));
+          });
+
+          expect(otherPolling.isRunning).toBe(false);
         });
-
-        expect(otherPolling.isRunning).toBe(false);
       });
     });
 
