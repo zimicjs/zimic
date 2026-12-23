@@ -65,23 +65,13 @@ export type DeclaredWebSocketInterceptorPath<Schema extends WebSocketSchema, Pat
  * all of them.
  */
 export namespace WebSocketInterceptorPathMessage {
-  /**
-   * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with
-   * caution.
-   *
-   * The messages clients send to the schema paths described by a handler path.
-   */
+  /** The messages clients send to the schema paths described by a handler path. */
   export type Client<Schema extends WebSocketSchema, Path extends string> = WebSocketSchemaMessage.Client<
     Schema,
     DeclaredWebSocketInterceptorPath<Schema, Path>
   >;
 
-  /**
-   * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with
-   * caution.
-   *
-   * The messages the interceptor sends to clients of the schema paths described by a handler path.
-   */
+  /** The messages the interceptor sends to clients of the schema paths described by a handler path. */
   export type Server<Schema extends WebSocketSchema, Path extends string> = WebSocketSchemaMessage.Server<
     Schema,
     DeclaredWebSocketInterceptorPath<Schema, Path>
@@ -89,8 +79,6 @@ export namespace WebSocketInterceptorPathMessage {
 }
 
 /**
- * WebSocket interceptors are experimental. The API is subject to change without a major version bump. Use with caution.
- *
  * The messages of the schema paths described by a handler path. A handler without a path, typed as `string`, describes
  * all of them.
  */

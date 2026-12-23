@@ -59,8 +59,6 @@ function getBinaryBaseURL(type: WebSocketInterceptorType) {
 async function waitForResponseMessage<
   Schema extends UserWebSocketSchema | NotificationWebSocketSchema,
   ResponseMessageType extends Extract<WebSocketSchemaMessage.Server<Schema>, { type: string }>['type'],
-  // A type parameter keeps the message type opaque. TypeScript 5.0 cannot assign the expanded `Extract` to the
-  // `T | PromiseLike<T>` parameter of `resolve`.
   ResponseMessage extends { type: string } = Extract<
     WebSocketSchemaMessage.Server<Schema>,
     { type: ResponseMessageType }

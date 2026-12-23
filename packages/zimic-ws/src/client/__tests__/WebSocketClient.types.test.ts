@@ -1,6 +1,5 @@
 import { describe, expectTypeOf, it } from 'vitest';
 
-import { JSONStringified } from '@/types/json';
 import { WebSocketMessageData, WebSocketSchema, WebSocketSchemaMessage } from '@/types/schema';
 
 import { WebSocketClient } from '../WebSocketClient';
@@ -16,8 +15,6 @@ describe('WebSocketClient > Types', () => {
     };
   }>;
 
-  type UserMessage = WebSocketSchemaMessage<MultiPathSchema, '/users/:userId'>;
-
   it('should not require a path type argument if the schema has a single path', () => {
     function declareClient(url: string, socket: WebSocket) {
       const client = new WebSocketClient<Schema>(url);
@@ -26,7 +23,7 @@ describe('WebSocketClient > Types', () => {
       client.send(JSON.stringify({ type: 'count', data: 1 }));
 
       // @ts-expect-error The message is not declared in the schema.
-      client.send(JSON.stringify({ type: 'unknown' }) as JSONStringified<{ type: 'unknown' }>);
+      client.send(JSON.stringify({ type: 'unknown' }));
     }
 
     expectTypeOf(declareClient).toBeFunction();
@@ -51,7 +48,7 @@ describe('WebSocketClient > Types', () => {
       client.send(JSON.stringify({ type: 'chat', text: 'hello' }));
 
       // @ts-expect-error The message belongs to another path.
-      client.send(JSON.stringify({ type: 'presence', online: true }) as JSONStringified<UserMessage>);
+      client.send(JSON.stringify({ type: 'presence', online: true }));
     }
 
     expectTypeOf(declareClient).toBeFunction();
@@ -78,13 +75,8 @@ describe('WebSocketClient > Types', () => {
       client.send(JSON.stringify({ type: 'ping' }));
       client.send(JSON.stringify({ type: 'chat:send', text: 'hello' }));
 
-      const serverOnlyMessage = JSON.stringify({ type: 'chat:received', text: 'hello' }) as JSONStringified<{
-        type: 'chat:received';
-        text: string;
-      }>;
-
       // @ts-expect-error Only the server sends this message.
-      client.send(serverOnlyMessage);
+      client.send(JSON.stringify({ type: 'chat:received' as const, text: 'hello' }));
     }
 
     expectTypeOf(declareClient).toBeFunction();
@@ -113,13 +105,8 @@ describe('WebSocketClient > Types', () => {
       client.send(JSON.stringify({ type: 'ping' }));
       client.send(JSON.stringify({ type: 'chat:received', text: 'hello' }));
 
-      const clientOnlyMessage = JSON.stringify({ type: 'chat:send', text: 'hello' }) as JSONStringified<{
-        type: 'chat:send';
-        text: string;
-      }>;
-
       // @ts-expect-error Only the client sends this message.
-      client.send(clientOnlyMessage);
+      client.send(JSON.stringify({ type: 'chat:send', text: 'hello' }));
     }
 
     expectTypeOf(declareClient).toBeFunction();
