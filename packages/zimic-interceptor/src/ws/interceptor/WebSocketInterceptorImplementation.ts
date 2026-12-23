@@ -445,7 +445,7 @@ class WebSocketInterceptorImplementation<
   // Unlike HTTP, unhandled messages have no bypass or reject action. WebSocket is not request-response, so a message
   // needs no reply and the connection stays open.
   async logUnhandledMessageIfNecessary(
-    message: WebSocketInterceptorMessageData<WebSocketSchemaMessage<Schema>>,
+    message: WebSocketInterceptorMessageData<WebSocketSchemaMessage.Client<Schema>>,
     url: string,
   ) {
     const strategy = await this.getUnhandledMessageStrategy(message);
@@ -456,7 +456,7 @@ class WebSocketInterceptorImplementation<
   }
 
   private async getUnhandledMessageStrategy(
-    message: WebSocketInterceptorMessageData<WebSocketSchemaMessage<Schema>>,
+    message: WebSocketInterceptorMessageData<WebSocketSchemaMessage.Client<Schema>>,
   ): Promise<UnhandledMessageStrategy.Declaration> {
     try {
       if (typeof this.onUnhandledMessage === 'function') {
