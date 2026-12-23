@@ -559,6 +559,44 @@ export function declareValidationSocketIOProtocolTests(options: SharedSocketIOPr
           expect(otherPolling.isRunning).toBe(false);
         });
       });
+
+      it('should connect sockets to the running interceptor after another one fails to start with a different parser', async () => {
+        const otherParser: SocketIOParser = { Encoder: defaultParser.Encoder, Decoder: defaultParser.Decoder };
+
+        await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
+          await usingIgnoredConsole(['error'], async () => {
+            await expect(
+              usingWebSocketInterceptor<AnySchema>(
+                getSocketIOInterceptorOptions({ namespace, parser: otherParser }),
+                vi.fn(),
+              ),
+            ).rejects.toThrow(MismatchedSocketIOProtocolOptionsError);
+          });
+
+          await usingSocket(baseURL, { transports: [PollingTransport] }, async (socket) => {
+            await waitForSocketConnection(socket);
+            expect(interceptor.clients).toHaveLength(1);
+          });
+        });
+      });
+
+      it('should stop the polling interceptor with the running interceptor after another one fails to start with a different parser', async () => {
+        const otherParser: SocketIOParser = { Encoder: defaultParser.Encoder, Decoder: defaultParser.Decoder };
+
+        await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
+          await usingIgnoredConsole(['error'], async () => {
+            await expect(
+              usingWebSocketInterceptor<AnySchema>(
+                getSocketIOInterceptorOptions({ namespace, parser: otherParser }),
+                vi.fn(),
+              ),
+            ).rejects.toThrow(MismatchedSocketIOProtocolOptionsError);
+          });
+
+          await interceptor.stop();
+          expect(polling.isRunning).toBe(false);
+        });
+      });
     });
 
     it.each(createInvalidTypeOfCases('string', { optional: true }))(

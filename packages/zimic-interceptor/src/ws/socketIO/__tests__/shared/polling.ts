@@ -883,6 +883,20 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
       expect(otherBaseURLPolling.isRunning).toBe(false);
     });
 
+    it('should connect polling sockets if only the base URL of the polling interceptor has a trailing slash', async () => {
+      const slashedPolling = createSocketIOPollingInterceptor(type, `${baseURL}/`);
+
+      await usingWebSocketInterceptor<AnySchema>(
+        getSocketIOInterceptorOptions({ polling: slashedPolling }),
+        async (interceptor) => {
+          await usingSocket(baseURL, { transports: [PollingTransport] }, async (socket) => {
+            await waitForSocketConnection(socket);
+            expect(interceptor.clients).toHaveLength(1);
+          });
+        },
+      );
+    });
+
     it('should not start with a running polling interceptor', async () => {
       await usingHttpInterceptor<SocketIOPollingSchema>(
         { type, baseURL: baseURL.replace(/^ws/, 'http') },
@@ -991,6 +1005,36 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
                   // The message completes the pending poll, so the socket sends its next one, which the newer token
                   // receives.
                   olderInterceptor.server.send({ type: 'event' });
+
+                  expect(await disconnectionPromise).toBe('transport close');
+                },
+              );
+            });
+          },
+        );
+      });
+
+      it('should list clients of sockets lost to a newer authentication token until the interceptor is cleared', async () => {
+        const olderAuth = { token: 'older' };
+        const newerAuth = { token: 'newer' };
+
+        const olderPolling = createSocketIOPollingInterceptor(type, baseURL, olderAuth);
+        const newerPolling = createSocketIOPollingInterceptor(type, baseURL, newerAuth);
+
+        await usingWebSocketInterceptor<AnySchema>(
+          { ...getSocketIOInterceptorOptions({ polling: olderPolling }), type, auth: olderAuth },
+          async (olderInterceptor) => {
+            await usingSocket(baseURL, { transports: [PollingTransport] }, async (socket) => {
+              await waitForSocketConnection(socket);
+
+              await usingWebSocketInterceptor<AnySchema>(
+                { ...getSocketIOInterceptorOptions({ polling: newerPolling }), type, auth: newerAuth },
+                async () => {
+                  const disconnectionPromise = waitForSocketDisconnection(socket);
+
+                  // The message completes the pending poll, so the socket sends its next one, which the newer token
+                  // receives.
+                  olderInterceptor.server.send({ type: 'event' });
                   await disconnectionPromise;
 
                   // The older token does not learn that the socket is gone.
@@ -1025,9 +1069,11 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
 
             // Both share the connection to the server, so once this interceptor runs, the next one, which started
             // before it, is connected and waiting for the polling interceptor.
-            await usingWebSocketInterceptor({ type, baseURL: `${baseURL}/other`, auth: nextAuth }, () => {
+            try {
+              await usingWebSocketInterceptor({ type, baseURL: `${baseURL}/other`, auth: nextAuth }, vi.fn());
+            } finally {
               releaseStop();
-            });
+            }
 
             await Promise.all([stopPromise, nextInterceptorPromise]);
           },
@@ -1146,6 +1192,33 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
           getSocketIOInterceptorOptions(),
           async (nextInterceptor) => {
             expect(polling.isRunning).toBe(true);
+
+            await usingSocket(baseURL, { transports: [PollingTransport] }, async (socket) => {
+              await waitForSocketConnection(socket);
+              expect(nextInterceptor.clients).toHaveLength(1);
+            });
+          },
+        );
+
+        releaseStop();
+
+        await Promise.all([stopPromise, nextInterceptorPromise]);
+      });
+    });
+
+    it('should start with another polling interceptor after the one of the last namespace of a base URL stops', async () => {
+      const { stopStartedPromise, releaseStop } = pausePollingInterceptorStop(polling);
+      const nextPolling = createSocketIOPollingInterceptor(type, baseURL);
+
+      await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (stoppingInterceptor) => {
+        const stopPromise = stoppingInterceptor.stop();
+        await stopStartedPromise;
+
+        const nextInterceptorPromise = usingWebSocketInterceptor<AnySchema>(
+          getSocketIOInterceptorOptions({ polling: nextPolling }),
+          async (nextInterceptor) => {
+            expect(polling.isRunning).toBe(false);
+            expect(nextPolling.isRunning).toBe(true);
 
             await usingSocket(baseURL, { transports: [PollingTransport] }, async (socket) => {
               await waitForSocketConnection(socket);
