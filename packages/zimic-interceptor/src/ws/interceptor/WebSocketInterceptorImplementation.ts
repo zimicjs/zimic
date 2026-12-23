@@ -141,8 +141,8 @@ class WebSocketInterceptorImplementation<
 
   private createProtocolContext(): Parameters<WebSocketInterceptorSchemaProtocol<Schema>['start']>[0] {
     return {
-      interceptor: { type: this.type, baseURL: this.baseURLAsString },
-      openClient: (options) => this.workerOrThrow.openProtocolClient(this, options),
+      interceptor: { type: this.type, baseURL: this.baseURLAsString, connectionScope: this.workerOrThrow },
+      openClient: (options) => this.workerOrThrow.openProtocolClient(options),
     };
   }
 

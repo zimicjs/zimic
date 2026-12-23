@@ -97,8 +97,6 @@ export function declareClientsSocketIOProtocolTests(options: SharedSocketIOProto
       });
     });
 
-    // Unlike other WebSocket interceptors, no older interceptor can handle the connection, because each namespace of a
-    // base URL has only one interceptor.
     it('should not intercept connections sent before a clear with handlers declared after it', async () => {
       // The namespace connection of the root socket arrives in the same channel.
       function isAdminConnectionMessage(message: InterceptorServerEventMessage) {
@@ -128,6 +126,52 @@ export function declareClientsSocketIOProtocolTests(options: SharedSocketIOProto
               expect(adminHandler.connections).toHaveLength(0);
               expect(rootSocket.connected).toBe(true);
             });
+          },
+        );
+      });
+    });
+
+    it('should intercept connections sent before another interceptor is cleared', async () => {
+      // The namespace connection of the root socket arrives in the same channel.
+      function isAdminConnectionMessage(message: InterceptorServerEventMessage) {
+        return message.channel === 'interceptors/ws/messages/handle' && message.data.data.data.includes('/admin');
+      }
+
+      await usingHeldInterceptorWorkerMessages(isAdminConnectionMessage, async (messages) => {
+        await usingSocketIONamespaceInterceptors(
+          { type, baseURL, polling },
+          { connectionSaving: { enabled: true } },
+          async (_rootInterceptor, remainingInterceptor) => {
+            const remainingHandler = await remainingInterceptor.connection().respond({ action: 'accept' });
+
+            await usingWebSocketInterceptor<AnySchema>(
+              getSocketIOInterceptorOptions({ namespace: '/admin' }),
+              async (clearedInterceptor) => {
+                await usingSocketManager(baseURL, { transports: [WebSocketTransport] }, async (manager) => {
+                  // The connected root socket makes the clear apply to the connection still on its way, instead of to
+                  // the first time a socket joins the namespace.
+                  await waitForSocketConnection(manager.socket('/'));
+
+                  const adminSocket = manager.socket('/admin');
+                  const adminConnectionPromise = waitForSocketConnection(adminSocket);
+                  await messages.heldPromise;
+
+                  await clearedInterceptor.clear();
+
+                  messages.release();
+                  await adminConnectionPromise;
+
+                  expect(remainingHandler.connections).toHaveLength(1);
+                  expect(remainingInterceptor.clients).toHaveLength(1);
+                  expect(clearedInterceptor.clients).toHaveLength(0);
+
+                  // The cleared interceptor does not hold the connection, so the socket disconnects.
+                  const adminDisconnectionPromise = waitForSocketDisconnection(adminSocket);
+                  await remainingInterceptor.clear();
+                  expect(await adminDisconnectionPromise).toBe('io server disconnect');
+                });
+              },
+            );
           },
         );
       });
@@ -310,6 +354,32 @@ export function declareClientsSocketIOProtocolTests(options: SharedSocketIOProto
         });
       });
     });
+
+    it.each([
+      { lifecycleAction: 'cleared', letGo: (interceptor: SocketIOTestInterceptor) => interceptor.clear() },
+      { lifecycleAction: 'stopped', letGo: (interceptor: SocketIOTestInterceptor) => interceptor.stop() },
+    ])(
+      'should disconnect sockets shared with other interceptors after all of them are $lifecycleAction',
+      async ({ letGo }) => {
+        await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (olderInterceptor) => {
+          await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (newerInterceptor) => {
+            await usingSocket(baseURL, { transports }, async (socket) => {
+              await waitForSocketConnection(socket);
+              await waitForSocketTransportUpgrade(socket.io, transports);
+
+              const disconnectionPromise = waitForSocketDisconnection(socket);
+
+              await letGo(olderInterceptor);
+              await letGo(newerInterceptor);
+
+              expect(await disconnectionPromise).toBe('io server disconnect');
+              expect(olderInterceptor.clients).toHaveLength(0);
+              expect(newerInterceptor.clients).toHaveLength(0);
+            });
+          });
+        });
+      },
+    );
   });
 
   const pollingTransports: ManagerOptions['transports'] = [PollingTransport];

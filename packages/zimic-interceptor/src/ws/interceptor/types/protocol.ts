@@ -23,9 +23,27 @@ export interface WebSocketInterceptorProtocolConnectionClaim {
   onClose: () => void;
 }
 
-/** A client opened by a protocol and accepted by the interceptor. */
+/** An interceptor that would hold a client opened by its protocol. */
+export interface WebSocketInterceptorProtocolClientHolder {
+  /** The protocol of the interceptor, which identifies it. */
+  protocol: WebSocketInterceptorProtocol<never>;
+
+  /** Aborting it makes the interceptor let the client go, at any time, removing it from `interceptor.clients`. */
+  signal: AbortSignal;
+}
+
+/** A client opened by a protocol and accepted by the interceptors holding it. */
 export interface WebSocketInterceptorProtocolOpenedClient {
-  /** Delivers a message decoded by the protocol to the message handlers of the interceptor, as sent by this client. */
+  /**
+   * The protocols of the interceptors that list the client. Interceptors cleared after the client asked to connect do
+   * not list it, even if their signals were not aborted.
+   */
+  protocols: WebSocketInterceptorProtocol<never>[];
+
+  /**
+   * Delivers a message decoded by the protocol to the message handlers of the interceptors holding the client, as sent
+   * by this client.
+   */
   receive: (message: unknown) => void;
 }
 
@@ -38,8 +56,11 @@ export interface WebSocketInterceptorProtocolClientOptions<ServerMessage> {
 
   auth: WebSocketInterceptorProtocolClientAuth;
 
-  /** Aborting it releases the client, at any time, removing it from `interceptor.clients`. */
-  signal: AbortSignal;
+  /**
+   * The interceptors that would hold the client, in the order they started. All of them must have the connection scope
+   * of the interceptor opening the client.
+   */
+  holders: WebSocketInterceptorProtocolClientHolder[];
 
   /**
    * Called with each message sent to the client by a handler, `client.send`, or `server.send`, as given. These senders
@@ -48,11 +69,14 @@ export interface WebSocketInterceptorProtocolClientOptions<ServerMessage> {
    */
   send: (message: ServerMessage) => void;
 
-  /** Called by `client.close()`. Unlike aborting the signal, it keeps the client in `interceptor.clients`. */
+  /**
+   * Called by `client.close()`. Unlike aborting the signals of the holders, it keeps the client in
+   * `interceptor.clients`.
+   */
   close: (code?: number, reason?: string) => void;
 
   /**
-   * Called once the interceptor accepts and lists the client, before connection effects run. The protocol sends
+   * Called once the interceptors accept and list the client, before connection effects run. The protocol sends
    * handshake replies here, because the promise returned by `openClient` settles only after the effects.
    */
   onOpen: (client: WebSocketInterceptorProtocolOpenedClient) => void;
@@ -65,11 +89,18 @@ export interface WebSocketInterceptorProtocolContext<ServerMessage> {
   interceptor: {
     type: WebSocketInterceptorType;
     baseURL: string;
+
+    /**
+     * Interceptors can share connections only if they have the same connection scope, compared by identity.
+     * Interceptors with different authentication tokens have different ones.
+     */
+    connectionScope: object;
   };
 
   /**
-   * Opens a client on a transport served by the protocol, running the connection handlers to decide it. The promise
-   * settles after the connection effects of an accepted client run.
+   * Opens a client on a transport served by the protocol, running the connection handlers of its holders together to
+   * decide it. Each holder lists its own client. The promise settles after the connection effects of an accepted client
+   * run.
    */
   openClient: (
     options: WebSocketInterceptorProtocolClientOptions<ServerMessage>,
@@ -86,14 +117,15 @@ export interface WebSocketInterceptorProtocol<ServerMessage> {
 
   /**
    * Called when the interceptor stops, or when a later step of `interceptor.start()` fails after `start` resolved. The
-   * protocol closes the connections it claimed and aborts the signals of the clients it opened. Errors reject the
-   * `interceptor.stop()` or `interceptor.start()` call that stopped the protocol.
+   * protocol aborts the signals of the interceptor and closes the connections that no other interceptor uses. Errors
+   * reject the `interceptor.stop()` or `interceptor.start()` call that stopped the protocol.
    */
   stop: () => PossiblePromise<void>;
 
   /**
-   * Called when the interceptor is cleared or stopped. The protocol aborts the signals of the clients it opened and
-   * logs its own errors, because clearing and stopping do not fail on them.
+   * Called when the interceptor is cleared or stopped. The protocol aborts the signals of the interceptor, disconnects
+   * the clients that no other interceptor holds, and logs its own errors, because clearing and stopping do not fail on
+   * them.
    */
   clear: () => void;
 

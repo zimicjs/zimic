@@ -12,7 +12,6 @@ import { usingSocket, waitForSocketConnection } from '@tests/utils/socketIO';
 import { waitForWebSocketClientClose } from '@tests/utils/webSocket';
 
 import { SOCKET_IO_REJECTION_CLOSE_CODE } from '../../constants';
-import DuplicateSocketIONamespaceError from '../../errors/DuplicateSocketIONamespaceError';
 import MismatchedSocketIOProtocolOptionsError from '../../errors/MismatchedSocketIOProtocolOptionsError';
 import SharedSocketIOProtocolError from '../../errors/SharedSocketIOProtocolError';
 import { createSocketIOProtocol } from '../../factory';
@@ -458,31 +457,6 @@ export function declareValidationSocketIOProtocolTests(options: SharedSocketIOPr
           await expect(
             usingWebSocketInterceptor<AnySchema>({ type, baseURL: otherBaseURL, protocol }, vi.fn()),
           ).rejects.toThrow(SharedSocketIOProtocolError);
-        });
-
-        await usingSocket(baseURL, { transports: [PollingTransport] }, async (socket) => {
-          await waitForSocketConnection(socket);
-          expect(interceptor.clients).toHaveLength(1);
-        });
-      });
-    });
-
-    it('should not allow two running interceptors on the same namespace of a base URL', async () => {
-      await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
-        await usingIgnoredConsole(['error'], async () => {
-          await expect(usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), vi.fn())).rejects.toThrow(
-            new DuplicateSocketIONamespaceError('/', interceptor.baseURL),
-          );
-        });
-      });
-    });
-
-    it('should keep the running interceptor serving after rejecting a duplicate namespace', async () => {
-      await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
-        await usingIgnoredConsole(['error'], async () => {
-          await expect(usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), vi.fn())).rejects.toThrow(
-            DuplicateSocketIONamespaceError,
-          );
         });
 
         await usingSocket(baseURL, { transports: [PollingTransport] }, async (socket) => {
