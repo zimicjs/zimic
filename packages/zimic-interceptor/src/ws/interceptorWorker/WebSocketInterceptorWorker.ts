@@ -50,6 +50,9 @@ interface WebSocketMessageHandler {
 interface WebSocketConnectionHolder {
   interceptor: WebSocketInterceptorImplementation<WebSocketSchema>;
   client: InternalWebSocketInterceptorClient;
+  // The clear generation of the interceptor when the message arrived or, for clients of protocols, when the client
+  // started being decided.
+  clearGeneration: object;
 }
 
 // A client opened by a protocol, from the moment its connection starts being decided.
@@ -120,11 +123,6 @@ abstract class WebSocketInterceptorWorker {
   private messageHandlers: WebSocketMessageHandler[] = [];
   private connectionHandlers: WebSocketConnectionHandler[] = [];
   private protocolClients = new Set<ProtocolWebSocketClient>();
-
-  // Clients whose holders let the connection go. A client that closes leaves its interceptors without being released,
-  // because a real server still receives the messages sent before the close.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  private releasedClients = new WeakSet<InternalWebSocketInterceptorClient<any>>();
 
   // Protocols decode messages and open clients while they handle a frame, so remote workers set this for that time.
   protected wasClearedAfterClaimedFrame?: ClearCheck<WebSocketClearTarget>;
@@ -449,6 +447,7 @@ abstract class WebSocketInterceptorWorker {
       holders: holdingInterceptors.map((interceptor) => ({
         interceptor,
         client: this.createHolderClient(interceptor, options),
+        clearGeneration: interceptor.clearGeneration,
       })),
       onRelease: options.onRelease,
     };
@@ -517,7 +516,7 @@ abstract class WebSocketInterceptorWorker {
       }
 
       protocolClient.holders = protocolClient.holders.filter((holder) => holder !== releasedHolder);
-      this.releaseClient(releasedHolder.interceptor, releasedHolder.client);
+      releasedHolder.interceptor.removeClient(releasedHolder.client);
 
       if (protocolClient.holders.length === 0) {
         this.protocolClients.delete(protocolClient);
@@ -566,9 +565,9 @@ abstract class WebSocketInterceptorWorker {
     });
 
     for (const handler of candidateHandlers) {
-      // A holder that let the connection go while a newer handler was handling the message no longer handles it.
+      // A holder cleared while a newer handler was handling the message no longer handles it.
       const holder = holders.find((holder) => {
-        return holder.interceptor === handler.interceptor && this.isHoldingConnection(holder);
+        return holder.interceptor === handler.interceptor && !this.wasHolderCleared(holder);
       });
 
       if (!holder || !this.matchesHandlerPath(createPathMatchingURL(holder.client.url), handler)) {
@@ -583,9 +582,9 @@ abstract class WebSocketInterceptorWorker {
       try {
         const messageMatch = await handler.implementation.matchesMessage(message, context);
 
-        // A holder that let the connection go while its handler was matching the message does not handle it. As with
-        // an HTTP handler cleared while matching a request, older handlers are not tried, whatever the match result.
-        if (!this.isHoldingConnection(holder)) {
+        // A holder cleared while its handler was matching the message does not handle it. As with an HTTP handler
+        // cleared while matching a request, older handlers are not tried, whatever the match result.
+        if (this.wasHolderCleared(holder)) {
           await this.logUnhandledMessageIfNecessary(message, holders);
           return;
         }
@@ -623,41 +622,36 @@ abstract class WebSocketInterceptorWorker {
     await this.logUnhandledMessageIfNecessary(message, holders);
   }
 
-  // Holders that let the connection go while the message was handled no longer decide its strategy. If none is left,
-  // the connection is closed and the message is dropped, as a cleared interceptor does not save the messages it was
-  // handling.
+  // As in HTTP, the last started interceptor decides the strategy, even if it was cleared while the message was handled.
+  // Interceptors that are stopping or stopped do not. If none is left, the message is dropped.
   private async logUnhandledMessageIfNecessary(
     message: WebSocketInterceptorMessageData<WebSocketMessageSchema>,
     holders: WebSocketConnectionHolder[],
   ) {
-    const newestHolder = holders.findLast((holder) => this.isHoldingConnection(holder));
-    await newestHolder?.interceptor.logUnhandledMessageIfNecessary(message, newestHolder.client.url);
+    const newestRunningHolder = holders.findLast(({ interceptor }) => {
+      return this.runningInterceptors.includes(interceptor) && !interceptor.isStopping;
+    });
+
+    await newestRunningHolder?.interceptor.logUnhandledMessageIfNecessary(message, newestRunningHolder.client.url);
   }
 
-  // A released holder ignores the messages it is still handling.
-  protected releaseClient<Schema extends WebSocketSchema>(
-    interceptor: AnyWebSocketInterceptorImplementation<Schema>,
-    client: InternalWebSocketInterceptorClient<Schema>,
-  ) {
-    interceptor.removeClient(client);
-    this.releasedClients.add(client);
-  }
-
-  private isHoldingConnection(holder: WebSocketConnectionHolder) {
-    return !this.releasedClients.has(holder.client);
+  // Stopping an interceptor also clears it. A client closing does not count, because a real server still receives the
+  // messages sent before the close.
+  private wasHolderCleared(holder: WebSocketConnectionHolder) {
+    return holder.clearGeneration !== holder.interceptor.clearGeneration;
   }
 
   // Handlers that failed only on restrictions record their diffs. The newest handler that failed for any other cause
   // keeps older handlers from being counted. If it exceeded its `times` limit, it is still marked as matched to trigger
   // a times check error, as in HTTP. A handler without declarations is not counted: unlike HTTP, where only `respond`
   // enables it and resets the count, `from`, `with`, `delay`, and `times` enable it without resetting, so the count
-  // would satisfy its later limits. Handlers whose holder let the connection go after their match record nothing.
+  // would satisfy its later limits. Handlers whose holder was cleared after their match record nothing.
   private markMessageAsUnhandled(
     message: WebSocketInterceptorMessageData<WebSocketMessageSchema>,
     failedMessageMatches: FailedWebSocketMessageMatch[],
   ) {
     for (const { handler, holder, messageMatch } of failedMessageMatches) {
-      if (!this.isHoldingConnection(holder)) {
+      if (this.wasHolderCleared(holder)) {
         continue;
       }
 

@@ -162,7 +162,7 @@ If you are using a [remote interceptor](/docs/zimic-interceptor/guides/ws/2-remo
 
 ## `interceptor.stop()`
 
-Stops the interceptor, preventing it from intercepting WebSocket connections and messages. Stopped interceptors are automatically cleared, exactly as if [`interceptor.clear()`](#interceptorclear) had been called.
+Stops the interceptor, preventing it from intercepting WebSocket connections and messages. Stopped interceptors are automatically cleared, exactly as if [`interceptor.clear()`](#interceptorclear) had been called. While an interceptor is stopped, its [`onUnhandledMessage`](#interceptoronunhandledmessage) strategy does not apply, even to the messages it was handling.
 
 ```ts
 await interceptor.stop();
@@ -366,6 +366,8 @@ await interceptor.checkTimes();
 Clears the interceptor and all of its [`WebSocketMessageHandler`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx) and [`WebSocketConnectionHandler`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx) instances, including their declared responses, effects, restrictions, saved messages, and saved connections. The interceptor also releases its [clients](#interceptorclients), closing each connection no other interceptor holds.
 
 After calling this method, the interceptor accepts new connections and leaves messages unhandled until new handlers are declared. This is useful in an `afterEach` hook (or equivalent) to reset the interceptor mocks between tests.
+
+Messages that the interceptor is still handling are not saved and become [unhandled](/docs/zimic-interceptor/guides/ws/8-unhandled-messages.md#when-a-message-is-unhandled).
 
 Clearing the interceptor also empties `handler.messages`, `client.messages`, and `interceptor.server.messages`.
 

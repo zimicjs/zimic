@@ -115,7 +115,7 @@ If you are using a [remote interceptor](/docs/zimic-interceptor/guides/http/2-re
 
 ## `interceptor.stop()`
 
-Stops the interceptor, preventing it from intercepting HTTP requests. Stopped interceptors are automatically cleared, exactly as if [`interceptor.clear()`](#interceptorclear) had been called.
+Stops the interceptor, preventing it from intercepting HTTP requests. Stopped interceptors are automatically cleared, exactly as if [`interceptor.clear()`](#interceptorclear) had been called. While an interceptor is stopped, its [`onUnhandledRequest`](#interceptoronunhandledrequest) strategy does not apply, even to the requests it was handling.
 
 ```ts
 await interceptor.stop();
@@ -441,6 +441,8 @@ await interceptor.checkTimes();
 Clears the interceptor and all of its [`HttpRequestHandler`](/docs/zimic-interceptor/api/http/3-http-request-handler.mdx) instances, including their registered responses and intercepted requests.
 
 After calling this method, the interceptor will no longer intercept any requests until new mock responses are registered. This is useful to reset the interceptor mocks between tests.
+
+Requests that the interceptor is still handling are not saved and become [unhandled](/docs/zimic-interceptor/guides/http/10-unhandled-requests.md#when-a-request-is-unhandled).
 
 <Tabs groupId="zimic-http-interceptor-type">
   <TabItem value="local" label="Local interceptor">

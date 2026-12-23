@@ -52,8 +52,6 @@ class HttpInterceptorImplementation<
   requestSaving: HttpInterceptorRequestSaving;
   private numberOfSavedRequests = 0;
 
-  private requestSavingGeneration = {};
-
   onUnhandledRequest?: HandlerConstructor extends typeof LocalHttpRequestHandler
     ? UnhandledRequestStrategy.Local
     : UnhandledRequestStrategy.Remote;
@@ -322,7 +320,6 @@ class HttpInterceptorImplementation<
     request: HttpRequest,
     parsedRequest: HttpInterceptorRequest<string, HttpMethodSchema>,
   ): Promise<HttpResponse | null> {
-    const requestSavingGeneration = this.requestSavingGeneration;
     const clearGeneration = handler.clearGeneration;
 
     const responseDeclaration = await handler.applyResponseDeclaration(parsedRequest);
@@ -334,11 +331,7 @@ class HttpInterceptorImplementation<
     const response = await this.workerOrThrow.createResponseFromDeclaration(request, responseDeclaration);
 
     const shouldSaveInterceptedRequest =
-      this.requestSaving.enabled &&
-      // Ensure the request saving generation has not changed since the request was initiated.
-      requestSavingGeneration === this.requestSavingGeneration &&
-      response &&
-      !HttpInterceptorWorker.isRejectedResponse(response);
+      this.requestSaving.enabled && response && !HttpInterceptorWorker.isRejectedResponse(response);
 
     const parsedResponse = shouldSaveInterceptedRequest
       ? await HttpInterceptorWorker.parseRawResponse<HttpMethodSchema>(response.clone())
@@ -384,8 +377,6 @@ class HttpInterceptorImplementation<
   }
 
   clear() {
-    this.requestSavingGeneration = {};
-
     this.workerOrThrow.clearHandlers({ interceptor: this });
 
     for (const method of HTTP_METHODS) {

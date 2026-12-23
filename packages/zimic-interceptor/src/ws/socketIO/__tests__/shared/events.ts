@@ -1,3 +1,4 @@
+import { createPromiseWithResolvers } from '@zimic/utils/data';
 import { waitFor } from '@zimic/utils/time';
 import type { WebSocketSchemaMessage } from '@zimic/ws';
 import type { Socket } from 'socket.io-client';
@@ -149,6 +150,141 @@ export function declareEventsSocketIOProtocolTests(options: EventsSocketIOProtoc
           });
         },
       );
+    });
+
+    it.each([
+      { action: 'socket disconnects', leave: (socket: Socket) => socket.disconnect() },
+      { action: 'connection closes', leave: (socket: Socket) => socket.io.engine.close() },
+    ])('should intercept events sent right before their $action', async ({ leave }) => {
+      await usingWebSocketInterceptor<ChatSchema>(
+        getSocketIOInterceptorOptions({}, { messageSaving: { enabled: true } }),
+        async (interceptor) => {
+          const handler = await interceptor.message().with({ type: 'user:join' }).times(1);
+
+          await usingSocket(baseURL, { transports }, async (socket) => {
+            await waitForSocketConnection(socket);
+
+            socket.emit('user:join', { name: 'Name' });
+            leave(socket);
+
+            await waitFor(() => expect(handler.messages).toHaveLength(1));
+            expect(handler.messages[0].data).toStrictEqual({ type: 'user:join', data: { name: 'Name' } });
+
+            await handler.checkTimes();
+          });
+        },
+      );
+    });
+
+    it('should apply the unhandled message strategy after cleared while an event from a disconnected socket is being handled', async () => {
+      const restrictionStartedPromise = createPromiseWithResolvers<void>();
+      const restrictionReleasedPromise = createPromiseWithResolvers<void>();
+
+      const onUnhandledMessage = vi.fn<UnhandledMessageStrategy.DeclarationFactory>(() => ({ log: false }));
+
+      await usingWebSocketInterceptor<ChatSchema>(
+        { ...getSocketIOInterceptorOptions(), onUnhandledMessage },
+        async (interceptor) => {
+          await interceptor.message().with(async () => {
+            restrictionStartedPromise.resolve();
+            await restrictionReleasedPromise;
+            return true;
+          });
+
+          await usingSocket(baseURL, { transports }, async (socket) => {
+            await waitForSocketConnection(socket);
+
+            socket.emit('user:join', { name: 'Name' });
+            await restrictionStartedPromise;
+
+            socket.disconnect();
+            await waitFor(() => expect(interceptor.clients).toHaveLength(0));
+          });
+
+          await interceptor.clear();
+          restrictionReleasedPromise.resolve();
+
+          await waitFor(() => expect(onUnhandledMessage).toHaveBeenCalledTimes(1));
+          expect(onUnhandledMessage).toHaveBeenCalledWith({ type: 'user:join', data: { name: 'Name' } });
+        },
+      );
+    });
+
+    it('should not apply the unhandled message strategy after stopped while an event from a disconnected socket is being handled', async () => {
+      const restrictionStartedPromise = createPromiseWithResolvers<void>();
+      const restrictionReleasedPromise = createPromiseWithResolvers<void>();
+
+      const onUnhandledMessage = vi.fn<UnhandledMessageStrategy.DeclarationFactory>(() => ({ log: false }));
+
+      await usingWebSocketInterceptor<ChatSchema>(
+        { ...getSocketIOInterceptorOptions(), onUnhandledMessage },
+        async (interceptor) => {
+          await interceptor.message().with(async () => {
+            restrictionStartedPromise.resolve();
+            await restrictionReleasedPromise;
+            return false;
+          });
+
+          await usingSocket(baseURL, { transports }, async (socket) => {
+            await waitForSocketConnection(socket);
+
+            socket.emit('user:join', { name: 'First' });
+            await restrictionStartedPromise;
+
+            socket.disconnect();
+            await waitFor(() => expect(interceptor.clients).toHaveLength(0));
+          });
+
+          const stopPromise = interceptor.stop();
+          restrictionReleasedPromise.resolve();
+          await stopPromise;
+
+          await interceptor.start();
+
+          // The first event finishes being handled once its restriction is released, so the strategy being applied
+          // only to an event from a new socket means that it was not applied to the first one.
+          await usingSocket(baseURL, { transports }, async (socket) => {
+            await waitForSocketConnection(socket);
+
+            socket.emit('user:join', { name: 'Second' });
+
+            await waitFor(() => expect(onUnhandledMessage).toHaveBeenCalled());
+            expect(onUnhandledMessage.mock.calls).toEqual([[{ type: 'user:join', data: { name: 'Second' } }]]);
+          });
+        },
+      );
+    });
+
+    it('should not run effects after stopped while events are being delayed', async () => {
+      const delayStartedPromise = createPromiseWithResolvers<void>();
+      const delayReleasedPromise = createPromiseWithResolvers<void>();
+
+      const effect = vi.fn();
+
+      await usingWebSocketInterceptor<ChatSchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
+        await interceptor
+          .message()
+          .delay(async () => {
+            delayStartedPromise.resolve();
+            await delayReleasedPromise;
+            return 0;
+          })
+          .effect(effect);
+
+        await usingSocket(baseURL, { transports }, async (socket) => {
+          await waitForSocketConnection(socket);
+
+          socket.emit('user:join', { name: 'Name' });
+          await delayStartedPromise;
+
+          // The delay ends before the protocol finishes stopping.
+          const stopPromise = interceptor.stop();
+          delayReleasedPromise.resolve();
+          await stopPromise;
+
+          expect(effect).not.toHaveBeenCalled();
+        });
+      });
     });
 
     it('should report unhandled events as messages from their session', async () => {
