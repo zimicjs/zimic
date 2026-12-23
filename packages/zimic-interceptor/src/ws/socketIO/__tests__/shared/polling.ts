@@ -970,6 +970,41 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
         );
       });
 
+      it('should disconnect sockets polling with an older authentication token when an interceptor with a newer one starts', async () => {
+        const olderAuth = { token: 'older' };
+        const newerAuth = { token: 'newer' };
+
+        const olderPolling = createSocketIOPollingInterceptor(type, baseURL, olderAuth);
+        const newerPolling = createSocketIOPollingInterceptor(type, baseURL, newerAuth);
+
+        await usingWebSocketInterceptor<AnySchema>(
+          { ...getSocketIOInterceptorOptions({ polling: olderPolling }), type, auth: olderAuth },
+          async (olderInterceptor) => {
+            await usingSocket(baseURL, { transports: [PollingTransport] }, async (socket) => {
+              await waitForSocketConnection(socket);
+
+              await usingWebSocketInterceptor<AnySchema>(
+                { ...getSocketIOInterceptorOptions({ polling: newerPolling }), type, auth: newerAuth },
+                async () => {
+                  const disconnectionPromise = waitForSocketDisconnection(socket);
+
+                  // The message completes the pending poll, so the socket sends its next one, which the newer token
+                  // receives.
+                  olderInterceptor.server.send({ type: 'event' });
+                  await disconnectionPromise;
+
+                  // The older token does not learn that the socket is gone.
+                  expect(olderInterceptor.clients).toHaveLength(1);
+
+                  await olderInterceptor.clear();
+                  expect(olderInterceptor.clients).toHaveLength(0);
+                },
+              );
+            });
+          },
+        );
+      });
+
       it('should start after the interceptors using its polling interceptor with another authentication token stop', async () => {
         const { stopStartedPromise, releaseStop } = pausePollingInterceptorStop(polling);
         const nextAuth = { token: 'next' };
