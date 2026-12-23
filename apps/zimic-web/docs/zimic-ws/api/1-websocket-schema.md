@@ -347,7 +347,7 @@ type ClientMessage = WebSocketSchemaMessage.Client<Schema, '/rooms/:roomId'>;
 
 ## `WebSocketPathSchema`
 
-The base type of the path schemas in a `WebSocketSchema`. Each path declares an optional `connection`, with a [`WebSocketConnectionSchema`](#websocketconnectionschema), and optional messages, with a [`WebSocketMessageSchema`](#websocketmessageschema). The server and the clients send `message`, only the server sends `serverMessage`, and only the clients send `clientMessage`, as described in [Declaring message directions](/docs/zimic-ws/guides/1-schemas.md#declaring-message-directions). `WebSocketSchema` declares the message fields a path omits as `never`.
+The base type of the path schemas in a `WebSocketSchema`. Each path declares an optional `connection`, with a [`WebSocketConnectionSchema`](#websocketconnectionschema), and optional messages, with a [`WebSocketMessageSchema`](#websocketmessageschema). See [Declaring message directions](/docs/zimic-ws/guides/1-schemas.md#declaring-message-directions). `WebSocketSchema` declares the message fields a path omits as `never`.
 
 ```ts
 interface WebSocketPathSchema {

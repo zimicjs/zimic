@@ -181,7 +181,7 @@ Server messages are declared in your [schema](/docs/zimic-ws/guides/1-schemas.md
 
 ### Sending server messages
 
-Each of the following methods sends server messages typed with the messages of the schema:
+Each of the following methods sends messages typed with the [server messages](/docs/zimic-ws/api/1-websocket-schema.md#websocketschemamessageserver) of the schema:
 
 - [`handler.respond()`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlerrespond) replies to the client that sent the matched message.
 - [`client.send()`](/docs/zimic-interceptor/api/ws/5-websocket-interceptor-client.mdx#clientsend) sends to one client, such as the client of a [connection effect](/docs/zimic-interceptor/guides/ws/4-connections.mdx#running-effects-on-connection) or the [`sender`](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlereffect) of a message.

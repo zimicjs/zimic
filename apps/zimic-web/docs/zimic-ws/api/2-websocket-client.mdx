@@ -164,7 +164,7 @@ await client.close(1000, 'Done');
 
 ## `client.send()`
 
-Sends a message through the socket. The data is typed with [`WebSocketMessageData`](/docs/zimic-ws/api/1-websocket-schema.md#websocketmessagedata) for the messages that the [side](#constructor) of the client sends to its path.
+Sends a message through the socket. The data is typed with [`WebSocketMessageData`](/docs/zimic-ws/api/1-websocket-schema.md#websocketmessagedata) for the messages sent by the [side](#constructor) of the client.
 
 The method calls the native `WebSocket.send()` of the current socket. Like a native `WebSocket`, it throws an `InvalidStateError` `DOMException` while the client is connecting, including before [`client.open()`](#clientopen) is called. After the client is closed, the message is discarded without an error.
 
@@ -203,7 +203,7 @@ client.addEventListener(type, listener, options);
 
 2. **listener**: `WebSocketClient.EventListener<Schema, Type, Path, Side>`
 
-   The function to call with the event. Message events have `data` typed with the messages that the client receives from its path, which are the server messages on the `'client'` side and the client messages on the `'server'` side.
+   The function to call with the event. Message events have `data` typed with the server messages of the path, or with its client messages on the `'server'` side.
 
 3. **options**: `boolean | AddEventListenerOptions | undefined`
 
@@ -281,7 +281,7 @@ The listener called when the socket opens, or `null`. Like listeners added with 
 
 ## `client.onmessage`
 
-The listener called when the socket receives a message, or `null`. Message events have `data` typed as in [`client.addEventListener()`](#clientaddeventlistener). Like listeners added with [`client.addEventListener()`](#clientaddeventlistener), it is kept across calls to [`client.open()`](#clientopen) and receives the client as `this`.
+The listener called when the socket receives a message, or `null`. Message events have `data` typed as in [`client.addEventListener()`](#clientaddeventlistener). Like listeners added with that method, it is kept across calls to [`client.open()`](#clientopen) and receives the client as `this`.
 
 **Type**: `WebSocketClient.EventListener<Schema, 'message', Path, Side> | null`
 
