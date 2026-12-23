@@ -196,7 +196,7 @@ Remote interceptors serve polling and WebSocket transports. Polling sessions upg
 
 With polling, an event or a connection sent just before you clear its [message handler](/docs/zimic-interceptor/api/ws/3-websocket-message-handler.mdx#handlerclear) or [connection handler](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlerclear) can still reach that handler if you declare it again right away.
 
-With any transport, a client that starts connecting just before [`interceptor.clear()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorclear) can still reach the handlers declared after it. If the client had connected but joined no namespace yet, it is disconnected the first time it joins the cleared one. Call `socket.connect()` to join again.
+With any transport, a client that starts connecting just before [`interceptor.clear()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorclear) can still reach the handlers declared after it. If the client had connected but joined no namespace yet, the cleared interceptor does not receive it the first time it joins the namespace. If no other interceptor [shares the namespace](#sharing-namespaces), the client is disconnected. Call `socket.connect()` to join again.
 
 If your clients use `transports: ['websocket']` only, you can omit the `polling` option, which disables polling.
 
@@ -302,18 +302,25 @@ const adminInterceptor = createWebSocketInterceptor<AdminSchema>({
 The interceptors of a base URL share each Engine.IO connection. [`interceptor.start()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorstart) throws:
 
 - A `MismatchedSocketIOProtocolOptionsError` if the protocols of the base URL use different `polling` or `parser` options.
-- A `DuplicateSocketIONamespaceError` if another interceptor of the base URL handles the same namespace.
 - A `SharedSocketIOProtocolError` if another interceptor uses the same protocol.
 
 A socket connecting to a namespace without an interceptor fails with a `connect_error` of message `'Invalid namespace'`, and the interceptor logs an [unhandled connection](/docs/zimic-interceptor/guides/ws/9-unhandled-connections.md) error with the namespace.
+
+### Sharing namespaces
+
+Several interceptors can handle the same namespace of a base URL. They share its sockets as other WebSocket interceptors [share connections](/docs/zimic-interceptor/guides/ws/4-connections.mdx#sharing-connections). Their connection and message handlers are tried together, from the last one created to the first one. Each interceptor lists its own client for a socket that joins the namespace.
+
+Create one protocol for each interceptor and pass the same polling interceptor to all of them, even if they handle the same namespace. A client uses one connection for all of its namespaces, so the interceptors of a base URL need the same `polling` and `parser` options.
+
+[Remote interceptors](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md) with different authentication tokens do not share connections, even if they handle different namespaces. Use the same token in all interceptors of a base URL. If you need several tokens, create one polling interceptor for each token.
 
 ## Connections and clients
 
 As with the `connection` event of a Socket.IO server, an interceptor lists a [client](/docs/zimic-interceptor/api/ws/5-websocket-interceptor-client.mdx) in [`interceptor.clients`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorclients) and runs its [connection handlers](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx) when a socket joins its namespace.
 
-- `socket.disconnect()` in the client removes its client from the interceptor of its namespace.
-- [`client.close()`](/docs/zimic-interceptor/api/ws/5-websocket-interceptor-client.mdx#clientclose) disconnects the socket from the namespace, as `socket.disconnect()` in a Socket.IO server. Socket.IO has no close codes, so the code and reason are ignored. The socket receives the disconnect reason `'io server disconnect'` and does not reconnect automatically.
-- [`interceptor.clear()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorclear) and [`interceptor.stop()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorstop) disconnect the sockets of the namespace with the same reason and close the connections that no other namespace uses. If a socket uses [polling](#polling), stopping may take up to half a second longer, so that the socket learns that it was disconnected before the interceptor stops.
+- `socket.disconnect()` in the client removes its client from every interceptor of its namespace.
+- [`client.close()`](/docs/zimic-interceptor/api/ws/5-websocket-interceptor-client.mdx#clientclose) disconnects the socket from the namespace in every interceptor sharing it, as `socket.disconnect()` in a Socket.IO server. Socket.IO has no close codes, so the code and reason are ignored. The socket receives the disconnect reason `'io server disconnect'` and does not reconnect automatically.
+- [`interceptor.clear()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorclear) and [`interceptor.stop()`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorstop) disconnect the sockets that no other interceptor [shares](#sharing-namespaces), with the same reason, and close the connections that no other namespace uses. If a socket uses [polling](#polling), stopping may take up to half a second longer, so that the socket learns that it was disconnected before the interceptor stops.
 
 As `socket.handshake.auth` in a Socket.IO server, the `auth` option of the socket is available as `request.auth` in connection handlers, as [`client.auth`](/docs/zimic-interceptor/api/ws/5-websocket-interceptor-client.mdx#clientauth), and in saved [`handler.connections`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlerconnections). It is `{}` if the socket sends none. Each namespace a socket joins has its own `auth`. Declare its type as the third parameter of `SocketIOSchema`, which defaults to `Record<string, unknown>`.
 
