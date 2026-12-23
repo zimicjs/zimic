@@ -1,4 +1,5 @@
 import { HttpSearchParams } from '@zimic/utils/http';
+import { PossiblePromise } from '@zimic/utils/types';
 import { JSONStringified, WebSocketMessageData, WebSocketMessageSchema, WebSocketSchema } from '@zimic/ws';
 import { describe, expectTypeOf, it } from 'vitest';
 
@@ -220,20 +221,16 @@ describe('WebSocketMessageHandler > Types', () => {
     function declareHandler(
       interceptor: LocalWebSocketInterceptor<DirectionalSchema> | RemoteWebSocketInterceptor<DirectionalSchema>,
     ) {
+      type ServerMessage = PingMessage | ReceivedChatMessage;
+      type ComputedDeclaration = (...parameters: never[]) => unknown;
+
       const handler = interceptor.message('/rooms/:roomId');
 
-      handler.respond({ type: 'chat:received', text: 'hello' });
-      handler.respond(() => ({ type: 'ping' }));
-
-      // @ts-expect-error Only clients send this message.
-      handler.respond({ type: 'chat:send', text: 'hello' });
-
-      handler.effect((_message, context) => {
-        context.sender.send({ type: 'chat:received', text: 'hello' });
-
-        // @ts-expect-error Only clients send this message.
-        context.sender.send({ type: 'chat:send', text: 'hello' });
-      });
+      expectTypeOf(handler.respond).parameter(0).exclude<ComputedDeclaration>().toEqualTypeOf<ServerMessage>();
+      expectTypeOf(handler.respond)
+        .parameter(0)
+        .extract<ComputedDeclaration>()
+        .returns.toEqualTypeOf<PossiblePromise<ServerMessage>>();
     }
 
     expectTypeOf(declareHandler).toBeFunction();

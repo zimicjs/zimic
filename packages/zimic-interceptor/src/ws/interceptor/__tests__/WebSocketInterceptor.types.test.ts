@@ -1,4 +1,4 @@
-import { WebSocketSchema } from '@zimic/ws';
+import { WebSocketMessageData, WebSocketSchema } from '@zimic/ws';
 import { describe, expectTypeOf, it } from 'vitest';
 
 import type {
@@ -71,11 +71,11 @@ describe('WebSocketInterceptor > Types', () => {
 
   it('should send the messages sent by the server through the interceptor server', () => {
     declareWebSocketInterceptorTypes<DirectionalSchema>((interceptor) => {
-      interceptor.server.send({ type: 'chat:received', text: 'hello' });
-      interceptor.server.send({ type: 'ping' });
+      type ServerMessage = { type: 'ping' } | { type: 'chat:received'; text: string };
 
-      // @ts-expect-error Only clients send this message.
-      interceptor.server.send({ type: 'chat:send', text: 'hello' });
+      expectTypeOf(interceptor.server.send)
+        .parameter(0)
+        .toEqualTypeOf<ServerMessage | WebSocketMessageData<ServerMessage>>();
     });
   });
 

@@ -234,11 +234,10 @@ describe('WebSocketConnectionHandler > Types', () => {
     function declareHandlers(
       interceptor: LocalWebSocketInterceptor<DirectionalSchema> | RemoteWebSocketInterceptor<DirectionalSchema>,
     ) {
-      interceptor.connection('/rooms/:roomId').effect((client) => {
-        client.send({ type: 'chat:received', text: 'hello' });
+      type ServerMessage = { type: 'ping' } | { type: 'chat:received'; text: string };
 
-        // @ts-expect-error Only clients send this message.
-        client.send({ type: 'chat:send', text: 'hello' });
+      interceptor.connection('/rooms/:roomId').effect((client) => {
+        expectTypeOf(client.send).parameter(0).toEqualTypeOf<ServerMessage | WebSocketMessageData<ServerMessage>>();
       });
     }
 
