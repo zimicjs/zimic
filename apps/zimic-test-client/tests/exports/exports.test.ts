@@ -581,7 +581,6 @@ describe('Exports', () => {
 
       expectTypeOf<WebSocketInterceptorConnectionRequest>().not.toBeAny();
       expectTypeOf<WebSocketInterceptorMessageData<never>>().not.toBeAny();
-      expectTypeOf<WebSocketInterceptorPathMessage<never, never>>().not.toBeAny();
       expectTypeOf<WebSocketInterceptorPathMessage.Client<never, never>>().not.toBeAny();
       expectTypeOf<WebSocketInterceptorPathMessage.Server<never, never>>().not.toBeAny();
       expectTypeOf<WebSocketConnectionHandler<never>>().not.toBeAny();

@@ -77,12 +77,3 @@ export namespace WebSocketInterceptorPathMessage {
     DeclaredWebSocketInterceptorPath<Schema, Path>
   >;
 }
-
-/**
- * The messages of the schema paths described by a handler path. A handler without a path, typed as `string`, describes
- * all of them.
- */
-export type WebSocketInterceptorPathMessage<
-  Schema extends WebSocketSchema,
-  Path extends string,
-> = WebSocketSchemaMessage<Schema, DeclaredWebSocketInterceptorPath<Schema, Path>>;
