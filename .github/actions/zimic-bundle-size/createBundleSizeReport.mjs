@@ -175,8 +175,8 @@ const report = [
   '- Both versions are built with turbo. Each public entry point is then bundled with the internal code it imports, minified with tsup, and gzipped.',
   '- Only the ESM output is measured.',
   '- Dependencies and peer dependencies are not included, so their size and upgrades do not appear here.',
-  '- Entry points that export only types are hidden, because they have no runtime code.',
-  '- A `-` means that the entry point does not exist in that version.',
+  '- Entry points that export only types in both versions are hidden, because they have no runtime code.',
+  '- A `-` under Before or After means that the entry point does not exist or exports only types in that version.',
   '',
   '</details>',
 ];
