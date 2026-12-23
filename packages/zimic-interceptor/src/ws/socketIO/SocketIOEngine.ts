@@ -583,7 +583,9 @@ class SocketIOEngine {
     namespace: string,
     auth: WebSocketInterceptorProtocolClientAuth,
   ) {
+    // As a Socket.IO server, which closes clients that connect again to a namespace they did not leave.
     if (session.connections.has(namespace)) {
+      this.closeSession(session);
       return;
     }
 

@@ -270,6 +270,48 @@ export function declareClientsSocketIOProtocolTests(options: SharedSocketIOProto
       );
     });
 
+    it('should connect sockets that disconnect and connect again while their connection is decided', async () => {
+      const decisionStartedPromise = createPromiseWithResolvers<void>();
+      const decisionReleasedPromise = createPromiseWithResolvers<void>();
+
+      await usingSocketIONamespaceInterceptors(
+        { type, baseURL, polling },
+        {},
+        async (rootInterceptor, adminInterceptor) => {
+          await adminInterceptor.connection().with(async () => {
+            decisionStartedPromise.resolve();
+            await decisionReleasedPromise;
+            return true;
+          });
+
+          const reconnectionOptions = { reconnection: true, reconnectionDelay: 1 };
+
+          await usingSocketManager(baseURL, { transports, ...reconnectionOptions }, async (manager) => {
+            // The root namespace keeps the connection open after the admin socket disconnects.
+            const rootSocket = manager.socket('/');
+            await waitForSocketConnection(rootSocket);
+            await waitForSocketTransportUpgrade(manager, transports);
+
+            const adminSocket = manager.socket('/admin');
+            await decisionStartedPromise;
+
+            const closePromise = waitForSocketManagerClose(manager);
+
+            adminSocket.disconnect();
+            adminSocket.connect();
+            await closePromise;
+
+            const reconnectionPromises = [waitForSocketConnection(rootSocket), waitForSocketConnection(adminSocket)];
+            decisionReleasedPromise.resolve();
+            await Promise.all(reconnectionPromises);
+
+            expect(rootInterceptor.clients).toHaveLength(1);
+            expect(adminInterceptor.clients).toHaveLength(1);
+          });
+        },
+      );
+    });
+
     it('should ping clients every ping interval', async () => {
       vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
 

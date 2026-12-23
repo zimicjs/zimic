@@ -49,34 +49,11 @@ export function declareIncomingPacketsSocketIOProtocolTests(options: SharedSocke
 
   const pollingTransports: ManagerOptions['transports'] = [PollingTransport];
 
-  it('should keep one client when a socket sends a second connect packet for its namespace', async () => {
-    await usingWebSocketInterceptor<AnySchema>(
-      getSocketIOInterceptorOptions({}, { messageSaving: { enabled: true } }),
-      async (interceptor) => {
-        const handler = await interceptor.message().with({ type: 'event' }).times(1);
-
-        await usingSocket(baseURL, { transports: pollingTransports }, async (socket) => {
-          await waitForSocketConnection(socket);
-
-          await fetch(getPollingSessionURL(baseURL, socket.io.engine.id), {
-            method: 'POST',
-            body: NAMESPACE_CONNECT_PACKET,
-          });
-
-          socket.emit('event', 'after second connect');
-          await waitFor(() => expect(handler.messages).toHaveLength(1));
-
-          expect(interceptor.clients).toHaveLength(1);
-          expect(socket.connected).toBe(true);
-        });
-      },
-    );
-  });
-
   it.each([
-    { protocolName: 'Socket.IO', malformedPacket: '42[malformed' },
-    { protocolName: 'Engine.IO', malformedPacket: 'x' },
-  ])('should disconnect sockets that send a malformed $protocolName packet', async ({ malformedPacket }) => {
+    { packetDescription: 'malformed Socket.IO', packet: '42[malformed' },
+    { packetDescription: 'malformed Engine.IO', packet: 'x' },
+    { packetDescription: 'second namespace connect', packet: NAMESPACE_CONNECT_PACKET },
+  ])('should disconnect sockets that send a $packetDescription packet', async ({ packet }) => {
     await usingIgnoredConsole(['error'], async () => {
       await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
         await usingSocket(baseURL, { transports: pollingTransports }, async (socket) => {
@@ -87,7 +64,7 @@ export function declareIncomingPacketsSocketIOProtocolTests(options: SharedSocke
 
           await fetch(getPollingSessionURL(baseURL, socket.io.engine.id), {
             method: 'POST',
-            body: malformedPacket,
+            body: packet,
           });
 
           await disconnectionPromise;
