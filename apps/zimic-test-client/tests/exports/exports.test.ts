@@ -147,7 +147,6 @@ import {
   type SocketIOPollingSchema,
   type SocketIOProtocolOptions,
   SharedSocketIOProtocolError,
-  DuplicateSocketIONamespaceError,
   MismatchedSocketIOProtocolOptionsError,
   InvalidSocketIOPollingInterceptorError,
 } from '@zimic/interceptor/experimental/ws/socket.io';
@@ -528,9 +527,6 @@ describe('Exports', () => {
 
       expectTypeOf<SharedSocketIOProtocolError>().not.toBeAny();
       expect(typeof SharedSocketIOProtocolError).toBe('function');
-
-      expectTypeOf<DuplicateSocketIONamespaceError>().not.toBeAny();
-      expect(typeof DuplicateSocketIONamespaceError).toBe('function');
 
       expectTypeOf<MismatchedSocketIOProtocolOptionsError>().not.toBeAny();
       expect(typeof MismatchedSocketIOProtocolOptionsError).toBe('function');

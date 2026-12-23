@@ -2,7 +2,7 @@ import { createPromiseWithResolvers } from '@zimic/utils/data';
 import { waitFor } from '@zimic/utils/time';
 import color from 'picocolors';
 import { PacketType } from 'socket.io-parser';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { formatValueToLog } from '@/utils/logging';
 import { usingIgnoredConsole } from '@tests/utils/console';
@@ -17,6 +17,7 @@ import {
 } from '@tests/utils/socketIO';
 
 import type { WebSocketInterceptorClient } from '../../../interceptor/types/messages';
+import type { UnhandledMessageStrategy } from '../../../interceptor/types/options';
 import type { SocketIOProtocolOptions } from '../../types/options';
 import {
   AnySchema,
@@ -29,6 +30,7 @@ import {
   SocketIOPollingInterceptor,
   SocketIOTestInterceptor,
   SocketIOTestSavingOptions,
+  usingSharedSocketIONamespaceInterceptors,
   usingSocketIONamespaceInterceptors,
 } from './utils';
 
@@ -55,6 +57,13 @@ export function declareNamespacesSocketIOProtocolTests(options: SharedSocketIOPr
     callback: (rootInterceptor: AnySocketIOInterceptor, adminInterceptor: AnySocketIOInterceptor) => Promise<void>,
   ) {
     await usingSocketIONamespaceInterceptors({ type, baseURL, polling }, savingOptions, callback);
+  }
+
+  async function usingSharedNamespaceInterceptors(
+    savingOptions: SocketIOTestSavingOptions,
+    callback: (olderInterceptor: AnySocketIOInterceptor, newerInterceptor: AnySocketIOInterceptor) => Promise<void>,
+  ) {
+    await usingSharedSocketIONamespaceInterceptors({ type, baseURL, polling }, savingOptions, callback);
   }
 
   describe.each(getSocketIOTransportCases(options))('Transport: $transportName', ({ transportName, transports }) => {
@@ -477,6 +486,41 @@ export function declareNamespacesSocketIOProtocolTests(options: SharedSocketIOPr
       });
     });
 
+    it('should keep a socket connected to another interceptor when the one that rejected it before is cleared', async () => {
+      await usingNamespaceInterceptors({}, async (_rootInterceptor, rejectingInterceptor) => {
+        await rejectingInterceptor.connection().respond({ action: 'reject' }).times(1);
+
+        await usingSocketManager(baseURL, { transports }, async (manager) => {
+          // The connected root socket keeps the Engine.IO session open, so the admin socket reconnects in it.
+          await waitForSocketConnection(manager.socket('/'));
+
+          const adminSocket = manager.socket('/admin');
+          await expect(waitForSocketConnection(adminSocket)).rejects.toThrow('Connection rejected');
+
+          await usingWebSocketInterceptor<AnySchema>(
+            getSocketIOInterceptorOptions({ namespace: '/admin' }),
+            async (otherInterceptor) => {
+              adminSocket.disconnect();
+              adminSocket.connect();
+              await waitForSocketConnection(adminSocket);
+
+              await rejectingInterceptor.clear();
+              expect(otherInterceptor.clients).toHaveLength(1);
+
+              const markerPromise = new Promise<void>((resolve) => {
+                adminSocket.once('marker', () => resolve());
+              });
+              otherInterceptor.server.send({ type: 'marker' });
+
+              // Packets arrive in order, so receiving the marker proves that the socket was not disconnected before it.
+              await markerPromise;
+              expect(adminSocket.connected).toBe(true);
+            },
+          );
+        });
+      });
+    });
+
     it('should fail with connect_error the connections to a namespace without an interceptor', async () => {
       await usingIgnoredConsole(['error'], async () => {
         await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
@@ -526,6 +570,430 @@ export function declareNamespacesSocketIOProtocolTests(options: SharedSocketIOPr
           '\n\nLearn more: https://zimic.dev/docs/interceptor/guides/ws/unhandled-connections',
         ]);
       });
+    });
+
+    describe('Shared namespaces', () => {
+      it('should share namespace connections between running interceptors', async () => {
+        await usingSharedNamespaceInterceptors({}, async (olderInterceptor, newerInterceptor) => {
+          await usingSocket(baseURL, { transports }, async (socket) => {
+            await waitForSocketConnection(socket);
+
+            expect(olderInterceptor.clients).toHaveLength(1);
+            expect(newerInterceptor.clients).toHaveLength(1);
+
+            const receivedData: string[] = [];
+            socket.on('event', (data: string) => receivedData.push(data));
+
+            olderInterceptor.server.send({ type: 'event', data: 'older' });
+            newerInterceptor.server.send({ type: 'event', data: 'newer' });
+
+            await waitFor(() => expect(receivedData).toEqual(['older', 'newer']));
+          });
+        });
+      });
+
+      it.each([
+        { slashedInterceptor: 'newer', olderSuffix: '', newerSuffix: '/' },
+        { slashedInterceptor: 'older', olderSuffix: '/', newerSuffix: '' },
+      ])(
+        'should share namespace connections between interceptors whose base URLs differ by a trailing slash ($slashedInterceptor with slash)',
+        async ({ olderSuffix, newerSuffix }) => {
+          await usingWebSocketInterceptor<AnySchema>(
+            { ...getSocketIOInterceptorOptions(), baseURL: `${baseURL}${olderSuffix}` },
+            async (olderInterceptor) => {
+              await usingWebSocketInterceptor<AnySchema>(
+                { ...getSocketIOInterceptorOptions(), baseURL: `${baseURL}${newerSuffix}` },
+                async (newerInterceptor) => {
+                  await usingSocket(baseURL, { transports }, async (socket) => {
+                    await waitForSocketConnection(socket);
+
+                    expect(olderInterceptor.clients).toHaveLength(1);
+                    expect(newerInterceptor.clients).toHaveLength(1);
+                  });
+                },
+              );
+            },
+          );
+        },
+      );
+
+      it('should intercept messages with an older interceptor if the handlers of the newer one do not match them', async () => {
+        await usingSharedNamespaceInterceptors(
+          { messageSaving: { enabled: true } },
+          async (olderInterceptor, newerInterceptor) => {
+            const olderHandler = await olderInterceptor.message().with({ type: 'join' });
+            const newerHandler = await newerInterceptor.message().with({ type: 'leave' });
+
+            await usingSocket(baseURL, { transports }, async (socket) => {
+              await waitForSocketConnection(socket);
+
+              socket.emit('join', 'data');
+
+              await waitFor(() => expect(olderHandler.messages).toHaveLength(1));
+              expect(newerHandler.messages).toHaveLength(0);
+            });
+          },
+        );
+      });
+
+      it('should intercept connections with an older interceptor if the handlers of the newer one do not match them', async () => {
+        await usingSharedNamespaceInterceptors(
+          { connectionSaving: { enabled: true } },
+          async (olderInterceptor, newerInterceptor) => {
+            const auth = { token: 'older' };
+
+            const olderHandler = await olderInterceptor.connection().with({ auth });
+            const newerHandler = await newerInterceptor.connection().with({ auth: { token: 'newer' } });
+
+            await usingSocket(baseURL, { transports, auth }, async (socket) => {
+              await waitForSocketConnection(socket);
+
+              expect(olderHandler.connections).toHaveLength(1);
+              expect(newerHandler.connections).toHaveLength(0);
+            });
+          },
+        );
+      });
+
+      it('should apply connection effects with the client of the interceptor whose handler accepts the connection', async () => {
+        await usingSharedNamespaceInterceptors({}, async (_olderInterceptor, newerInterceptor) => {
+          const effect = vi.fn();
+          await newerInterceptor.connection().effect(effect);
+
+          await usingSocket(baseURL, { transports }, async (socket) => {
+            await waitForSocketConnection(socket);
+
+            await waitFor(() => expect(effect).toHaveBeenCalledTimes(1));
+            expect(effect.mock.calls[0][0]).toBe(newerInterceptor.clients[0]);
+          });
+        });
+      });
+
+      it('should intercept messages with the newest handler even if its interceptor started first', async () => {
+        await usingSharedNamespaceInterceptors(
+          { messageSaving: { enabled: true } },
+          async (olderInterceptor, newerInterceptor) => {
+            const olderHandler = await newerInterceptor.message().with({ type: 'event' });
+            const newestHandler = await olderInterceptor.message().with({ type: 'event' });
+
+            await usingSocket(baseURL, { transports }, async (socket) => {
+              await waitForSocketConnection(socket);
+
+              socket.emit('event', 'data');
+
+              await waitFor(() => expect(newestHandler.messages).toHaveLength(1));
+              expect(olderHandler.messages).toHaveLength(0);
+            });
+          },
+        );
+      });
+
+      it('should apply the unhandled message strategy of the last started interceptor', async () => {
+        const olderStrategy = vi.fn<UnhandledMessageStrategy.DeclarationFactory>();
+        const newerStrategy = vi.fn(() => ({ log: false }));
+
+        await usingSharedNamespaceInterceptors({}, async (olderInterceptor, newerInterceptor) => {
+          olderInterceptor.onUnhandledMessage = olderStrategy;
+          newerInterceptor.onUnhandledMessage = newerStrategy;
+
+          await usingSocket(baseURL, { transports }, async (socket) => {
+            await waitForSocketConnection(socket);
+
+            socket.emit('event', 'data');
+
+            await waitFor(() => expect(newerStrategy).toHaveBeenCalledTimes(1));
+            expect(newerStrategy).toHaveBeenCalledWith({ type: 'event', data: 'data' });
+            expect(olderStrategy).not.toHaveBeenCalled();
+          });
+        });
+      });
+
+      it('should apply the unhandled message strategy of the last started interceptor that was not cleared', async () => {
+        const remainingStrategy = vi.fn(() => ({ log: false }));
+        const clearedStrategy = vi.fn<UnhandledMessageStrategy.DeclarationFactory>();
+
+        await usingSharedNamespaceInterceptors({}, async (remainingInterceptor, clearedInterceptor) => {
+          remainingInterceptor.onUnhandledMessage = remainingStrategy;
+          clearedInterceptor.onUnhandledMessage = clearedStrategy;
+
+          await usingSocket(baseURL, { transports }, async (socket) => {
+            await waitForSocketConnection(socket);
+
+            await clearedInterceptor.clear();
+
+            socket.emit('event', 'data');
+
+            await waitFor(() => expect(remainingStrategy).toHaveBeenCalledTimes(1));
+            expect(remainingStrategy).toHaveBeenCalledWith({ type: 'event', data: 'data' });
+            expect(clearedStrategy).not.toHaveBeenCalled();
+          });
+        });
+      });
+
+      describe.each([
+        { releasedName: 'older', releasedIndex: 0, remainingIndex: 1 },
+        { releasedName: 'newer', releasedIndex: 1, remainingIndex: 0 },
+      ])('Released interceptor: $releasedName', ({ releasedIndex, remainingIndex }) => {
+        it.each([
+          { lifecycleAction: 'cleared', letGo: (interceptor: SocketIOTestInterceptor) => interceptor.clear() },
+          { lifecycleAction: 'stopped', letGo: (interceptor: SocketIOTestInterceptor) => interceptor.stop() },
+        ])(
+          'should keep namespace connections shared with another interceptor open after $lifecycleAction',
+          async ({ letGo }) => {
+            await usingSharedNamespaceInterceptors({ messageSaving: { enabled: true } }, async (...interceptors) => {
+              const releasedInterceptor = interceptors[releasedIndex];
+              const remainingInterceptor = interceptors[remainingIndex];
+
+              const remainingHandler = await remainingInterceptor
+                .message()
+                .with({ type: 'event' })
+                .respond({ type: 'reply', data: 'reply' });
+
+              await usingSocket(baseURL, { transports }, async (socket) => {
+                await waitForSocketConnection(socket);
+
+                await letGo(releasedInterceptor);
+
+                expect(releasedInterceptor.clients).toHaveLength(0);
+                expect(remainingInterceptor.clients).toHaveLength(1);
+
+                const replyPromise = new Promise<unknown>((resolve) => {
+                  socket.once('reply', resolve);
+                });
+                socket.emit('event', 'data');
+
+                expect(await replyPromise).toBe('reply');
+                expect(remainingHandler.messages).toHaveLength(1);
+                expect(socket.connected).toBe(true);
+              });
+            });
+          },
+        );
+
+        it.each([
+          { lifecycleAction: 'cleared', letGo: (interceptor: SocketIOTestInterceptor) => interceptor.clear() },
+          { lifecycleAction: 'stopped', letGo: (interceptor: SocketIOTestInterceptor) => interceptor.stop() },
+        ])(
+          'should keep namespace connections open for the remaining interceptor if the other one is $lifecycleAction while a connection handler decides them',
+          async ({ letGo }) => {
+            const decisionStartedPromise = createPromiseWithResolvers<void>();
+            const decisionReleasedPromise = createPromiseWithResolvers<void>();
+
+            await usingSharedNamespaceInterceptors({}, async (...interceptors) => {
+              const releasedInterceptor = interceptors[releasedIndex];
+              const remainingInterceptor = interceptors[remainingIndex];
+
+              // Declared first, so it would reject the connection if handlers were still tried after the release.
+              await remainingInterceptor.connection().respond({ action: 'reject' });
+
+              await releasedInterceptor.connection().with(async () => {
+                decisionStartedPromise.resolve();
+                await decisionReleasedPromise;
+                return true;
+              });
+
+              await usingSocket(baseURL, { transports }, async (socket) => {
+                const connectionPromise = waitForSocketConnection(socket);
+                await decisionStartedPromise;
+
+                await letGo(releasedInterceptor);
+                decisionReleasedPromise.resolve();
+
+                await connectionPromise;
+
+                expect(remainingInterceptor.clients).toHaveLength(1);
+                expect(releasedInterceptor.clients).toHaveLength(0);
+              });
+            });
+          },
+        );
+      });
+
+      it('should not share namespace connections with interceptors started after they open', async () => {
+        await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (olderInterceptor) => {
+          await usingSocket(baseURL, { transports }, async (socket) => {
+            await waitForSocketConnection(socket);
+
+            await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (newerInterceptor) => {
+              expect(olderInterceptor.clients).toHaveLength(1);
+              expect(newerInterceptor.clients).toHaveLength(0);
+
+              await usingSocket(baseURL, { transports }, async (nextSocket) => {
+                await waitForSocketConnection(nextSocket);
+
+                expect(olderInterceptor.clients).toHaveLength(2);
+                expect(newerInterceptor.clients).toHaveLength(1);
+              });
+            });
+          });
+        });
+      });
+
+      it('should keep sockets connected when an interceptor started after they connected is cleared', async () => {
+        await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (olderInterceptor) => {
+          await usingSocket(baseURL, { transports }, async (socket) => {
+            await waitForSocketConnection(socket);
+
+            await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (newerInterceptor) => {
+              await newerInterceptor.clear();
+
+              const markerPromise = new Promise<void>((resolve) => {
+                socket.once('marker', () => resolve());
+              });
+              olderInterceptor.server.send({ type: 'marker' });
+
+              // Packets arrive in order, so receiving the marker proves that the socket was not disconnected before it.
+              await markerPromise;
+
+              expect(socket.connected).toBe(true);
+              expect(olderInterceptor.clients).toHaveLength(1);
+            });
+          });
+        });
+      });
+
+      it('should remove the clients of a socket from every interceptor when one of them is closed', async () => {
+        await usingSharedNamespaceInterceptors({}, async (olderInterceptor, newerInterceptor) => {
+          await usingSocket(baseURL, { transports }, async (socket) => {
+            await waitForSocketConnection(socket);
+
+            const disconnectionPromise = waitForSocketDisconnection(socket);
+
+            olderInterceptor.clients[0].close();
+
+            expect(await disconnectionPromise).toBe('io server disconnect');
+            expect(olderInterceptor.clients).toHaveLength(0);
+            expect(newerInterceptor.clients).toHaveLength(0);
+          });
+        });
+      });
+
+      it('should not list a client in any interceptor if a connection handler rejects it', async () => {
+        await usingSharedNamespaceInterceptors({}, async (olderInterceptor, newerInterceptor) => {
+          await olderInterceptor.connection().respond({ action: 'reject' });
+
+          await usingSocket(baseURL, { transports }, async (socket) => {
+            await expect(waitForSocketConnection(socket)).rejects.toThrow('Connection rejected');
+
+            expect(olderInterceptor.clients).toHaveLength(0);
+            expect(newerInterceptor.clients).toHaveLength(0);
+          });
+        });
+      });
+
+      it('should not share namespace connections with an interceptor cleared before a socket joins', async () => {
+        await usingSharedNamespaceInterceptors({}, async (remainingInterceptor, clearedInterceptor) => {
+          // A manager without sockets opens its Engine.IO connection without joining any namespace.
+          await usingSocketManager(baseURL, { transports }, async (manager) => {
+            await waitForSocketManagerOpen(manager);
+
+            await clearedInterceptor.clear();
+
+            await waitForSocketConnection(manager.socket('/'));
+
+            expect(remainingInterceptor.clients).toHaveLength(1);
+            expect(clearedInterceptor.clients).toHaveLength(0);
+          });
+        });
+      });
+
+      it('should share a socket that joins again with an interceptor cleared before it first joined', async () => {
+        await usingSharedNamespaceInterceptors({}, async (remainingInterceptor, clearedInterceptor) => {
+          await usingWebSocketInterceptor<AnySchema>(
+            getSocketIOInterceptorOptions({ namespace: '/admin' }),
+            async () => {
+              // A manager without sockets opens its Engine.IO connection without joining any namespace.
+              await usingSocketManager(baseURL, { transports }, async (manager) => {
+                await waitForSocketManagerOpen(manager);
+
+                await clearedInterceptor.clear();
+
+                const socket = manager.socket('/');
+                await waitForSocketConnection(socket);
+                expect(clearedInterceptor.clients).toHaveLength(0);
+
+                // The admin namespace keeps the Engine.IO connection open after the socket disconnects.
+                await waitForSocketConnection(manager.socket('/admin'));
+
+                socket.disconnect();
+                await waitFor(() => expect(remainingInterceptor.clients).toHaveLength(0));
+
+                socket.connect();
+                await waitForSocketConnection(socket);
+
+                expect(remainingInterceptor.clients).toHaveLength(1);
+                expect(clearedInterceptor.clients).toHaveLength(1);
+              });
+            },
+          );
+        });
+      });
+
+      // Local interceptors do not connect to an interceptor server, so they do not authenticate.
+      if (type === 'remote') {
+        it('should connect sockets to an interceptor using a newer authentication token after an interceptor using an older one starts later', async () => {
+          const olderAuth = { token: 'older' };
+          const newerAuth = { token: 'newer' };
+
+          const olderPolling = createSocketIOPollingInterceptor(type, baseURL, olderAuth);
+          const newerPolling = createSocketIOPollingInterceptor(type, baseURL, newerAuth);
+
+          await usingWebSocketInterceptor<AnySchema>(
+            { ...getSocketIOInterceptorOptions({ polling: olderPolling }), type, auth: olderAuth },
+            async (firstOlderInterceptor) => {
+              await usingWebSocketInterceptor<AnySchema>(
+                { ...getSocketIOInterceptorOptions({ polling: newerPolling }), type, auth: newerAuth },
+                async (newerInterceptor) => {
+                  // Starting last does not move connections to a token that connected earlier.
+                  await usingWebSocketInterceptor<AnySchema>(
+                    { ...getSocketIOInterceptorOptions({ polling: olderPolling }), type, auth: olderAuth },
+                    async (lastOlderInterceptor) => {
+                      await usingSocket(baseURL, { transports }, async (socket) => {
+                        await waitForSocketConnection(socket);
+
+                        expect(newerInterceptor.clients).toHaveLength(1);
+                        expect(firstOlderInterceptor.clients).toHaveLength(0);
+                        expect(lastOlderInterceptor.clients).toHaveLength(0);
+                      });
+                    },
+                  );
+                },
+              );
+            },
+          );
+        });
+
+        it('should fail with connect_error the connections to a namespace handled only by interceptors with an older authentication token', async () => {
+          const olderAuth = { token: 'older' };
+          const newerAuth = { token: 'newer' };
+
+          const olderPolling = createSocketIOPollingInterceptor(type, baseURL, olderAuth);
+          const newerPolling = createSocketIOPollingInterceptor(type, baseURL, newerAuth);
+
+          await usingIgnoredConsole(['error'], async () => {
+            await usingWebSocketInterceptor<AnySchema>(
+              {
+                ...getSocketIOInterceptorOptions({ namespace: '/admin', polling: olderPolling }),
+                type,
+                auth: olderAuth,
+              },
+              async (adminInterceptor) => {
+                await usingWebSocketInterceptor<AnySchema>(
+                  { ...getSocketIOInterceptorOptions({ polling: newerPolling }), type, auth: newerAuth },
+                  async (rootInterceptor) => {
+                    await usingSocket(baseURL, { transports, nsp: '/admin' }, async (socket) => {
+                      await expect(waitForSocketConnection(socket)).rejects.toThrow('Invalid namespace');
+
+                      expect(adminInterceptor.clients).toHaveLength(0);
+                      expect(rootInterceptor.clients).toHaveLength(0);
+                    });
+                  },
+                );
+              },
+            );
+          });
+        });
+      }
     });
   });
 }

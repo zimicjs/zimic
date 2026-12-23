@@ -24,6 +24,7 @@ import type {
   WebSocketInterceptorProtocolClientOptions,
   WebSocketInterceptorProtocolConnection,
   WebSocketInterceptorProtocolConnectionClaim,
+  WebSocketInterceptorProtocolInterceptor,
   WebSocketInterceptorProtocolOpenClientResult,
 } from '../interceptor/types/protocol';
 import {
@@ -49,6 +50,13 @@ interface WebSocketMessageHandler {
 interface WebSocketConnectionHolder {
   interceptor: WebSocketInterceptorImplementation<WebSocketSchema>;
   client: InternalWebSocketInterceptorClient;
+}
+
+// A client opened by a protocol, from the moment its connection starts being decided.
+interface ProtocolWebSocketClient {
+  // Kept in the order the interceptors started. Interceptors that let the client go are removed.
+  holders: WebSocketConnectionHolder[];
+  onRelease: () => void;
 }
 
 interface RegisteredWebSocketConnectionHolder {
@@ -111,6 +119,7 @@ abstract class WebSocketInterceptorWorker {
   private runningInterceptors: AnyWebSocketInterceptorImplementation[] = [];
   private messageHandlers: WebSocketMessageHandler[] = [];
   private connectionHandlers: WebSocketConnectionHandler[] = [];
+  private protocolClients = new Set<ProtocolWebSocketClient>();
 
   // Clients whose holders let the connection go. A client that closes leaves its interceptors without being released,
   // because a real server still receives the messages sent before the close.
@@ -383,11 +392,12 @@ abstract class WebSocketInterceptorWorker {
     }
   }
 
-  // A protocol owns the framing of the connections it claims, so it takes them alone, before interceptors without
-  // protocols, which could not serve its frames. Among protocols, the newest claiming holder takes the connection, as
-  // the newest handler takes precedence. Interceptors without protocols share the connections no protocol claims, and a
-  // protocol serves only the connections it claims. The protocol closes a claimed connection, so it stays open after its
-  // holders let it go. No caller awaits claims, so their errors are logged.
+  // A protocol owns the framing of the connections it claims, so it takes them before interceptors without protocols,
+  // which could not serve its frames. Among protocols, the newest claiming holder takes the connection, as the newest
+  // handler takes precedence, and decides which interceptors hold the clients it opens. Interceptors without protocols
+  // share the connections no protocol claims, and a protocol serves only the connections it claims. The protocol closes
+  // a claimed connection, so it stays open after its holders let it go. No caller awaits claims, so their errors are
+  // logged.
   protected routeConnectionToHolders<Holder extends { interceptor: AnyWebSocketInterceptorImplementation }>(
     connection: WebSocketInterceptorProtocolConnection,
     holders: Holder[],
@@ -417,45 +427,111 @@ abstract class WebSocketInterceptorWorker {
   }
 
   // Protocols decode messages, so they skip frame normalization.
-  private async handleDecodedMessage(
-    interceptor: AnyWebSocketInterceptorImplementation,
-    client: InternalWebSocketInterceptorClient,
-    message: unknown,
-  ) {
-    const holders = [{ interceptor, client }];
-
+  private async handleDecodedMessage(holders: WebSocketConnectionHolder[], message: unknown) {
     await this.handleMessageWithHandlers(message as WebSocketInterceptorMessageData<WebSocketMessageSchema>, holders, {
       wasCleared: this.wasClearedAfterClaimedFrame,
     });
   }
 
-  // As with a pending WebSocket connection, an interceptor that lets the client go while it is decided does not list it.
+  // As with a pending WebSocket connection, an interceptor that lets the client go while it is decided, or before its
+  // frame arrives, does not list it.
   async openProtocolClient<ServerMessage>(
-    interceptor: AnyWebSocketInterceptorImplementation,
     options: WebSocketInterceptorProtocolClientOptions<ServerMessage>,
   ): Promise<WebSocketInterceptorProtocolOpenClientResult> {
     const wasCleared = this.wasClearedAfterClaimedFrame;
 
-    function isHolding(candidate: AnyWebSocketInterceptorImplementation) {
-      return candidate === interceptor && !options.signal.aborted && !wasCleared?.(interceptor);
-    }
+    const holdingInterceptors = options.interceptors
+      .map((protocolInterceptor) => this.findProtocolInterceptor(protocolInterceptor))
+      .filter((interceptor) => interceptor !== undefined)
+      .filter((interceptor) => !wasCleared?.(interceptor));
+
+    const protocolClient: ProtocolWebSocketClient = {
+      holders: holdingInterceptors.map((interceptor) => ({
+        interceptor,
+        client: this.createHolderClient(interceptor, options),
+      })),
+      onRelease: options.onRelease,
+    };
+
+    this.protocolClients.add(protocolClient);
+
+    options.signal.addEventListener('abort', () => this.removeProtocolClient(protocolClient), { once: true });
 
     const handling = await this.handleConnectionWithHandlers(
       { url: options.url, protocols: [], auth: options.auth },
-      isHolding,
+      (interceptor) => protocolClient.holders.some((holder) => holder.interceptor === interceptor),
       { wasCleared },
     );
 
-    if (!isHolding(interceptor)) {
+    if (protocolClient.holders.length === 0) {
+      this.protocolClients.delete(protocolClient);
       return { result: 'aborted' };
     }
 
     if (handling.action === 'reject') {
+      this.protocolClients.delete(protocolClient);
       return { result: 'rejected', error: handling.error };
     }
 
-    // A client retained after its interceptor lets it go does nothing, as with WebSocket connection clients.
-    const client = createWebSocketInterceptorClient({
+    for (const { interceptor, client } of protocolClient.holders) {
+      interceptor.addClient(client);
+    }
+
+    options.onOpen({
+      receive: (message) => this.handleDecodedMessage(protocolClient.holders, message),
+    });
+
+    // Every holder lists the client before the effects run, so an effect that clears another holder makes it let the
+    // client go, as with WebSocket connections.
+    await this.applyConnectionEffect(
+      handling,
+      protocolClient.holders.map(({ interceptor, client }) => ({ registeredInterceptor: { interceptor }, client })),
+    );
+
+    return { result: 'accepted' };
+  }
+
+  private findProtocolInterceptor(protocolInterceptor: WebSocketInterceptorProtocolInterceptor) {
+    return this.runningInterceptors.find((interceptor) => interceptor.protocolInterceptor === protocolInterceptor);
+  }
+
+  // The client left, so its holders are not released and still handle the messages it sent before.
+  private removeProtocolClient(protocolClient: ProtocolWebSocketClient) {
+    this.protocolClients.delete(protocolClient);
+
+    for (const { interceptor, client } of protocolClient.holders) {
+      interceptor.removeClient(client);
+    }
+
+    protocolClient.holders = [];
+  }
+
+  // As with WebSocket connections, clearing or stopping one interceptor must not affect the others, so a shared client
+  // stays connected until its last holder lets it go.
+  releaseProtocolClients(interceptor: AnyWebSocketInterceptorImplementation) {
+    for (const protocolClient of this.protocolClients) {
+      const releasedHolder = protocolClient.holders.find((holder) => holder.interceptor === interceptor);
+
+      if (!releasedHolder) {
+        continue;
+      }
+
+      protocolClient.holders = protocolClient.holders.filter((holder) => holder !== releasedHolder);
+      this.releaseClient(releasedHolder.interceptor, releasedHolder.client);
+
+      if (protocolClient.holders.length === 0) {
+        this.protocolClients.delete(protocolClient);
+        protocolClient.onRelease();
+      }
+    }
+  }
+
+  // A client retained after its interceptor lets it go does nothing, as with WebSocket connection clients.
+  private createHolderClient<ServerMessage>(
+    interceptor: AnyWebSocketInterceptorImplementation,
+    options: Pick<WebSocketInterceptorProtocolClientOptions<ServerMessage>, 'url' | 'auth' | 'send' | 'close'>,
+  ) {
+    const client: InternalWebSocketInterceptorClient = createWebSocketInterceptorClient({
       url: options.url,
       protocols: [],
       auth: options.auth,
@@ -472,25 +548,7 @@ abstract class WebSocketInterceptorWorker {
       },
     });
 
-    interceptor.addClient(client);
-
-    options.signal.addEventListener(
-      'abort',
-      () => {
-        this.releaseClient(interceptor, client);
-      },
-      { once: true },
-    );
-
-    options.onOpen({
-      receive: (message) => {
-        void this.handleDecodedMessage(interceptor, client, message);
-      },
-    });
-
-    await this.applyConnectionEffect(handling, [{ registeredInterceptor: { interceptor }, client }]);
-
-    return { result: 'accepted' };
+    return client;
   }
 
   // The handlers of all interceptors holding the connection are tried together, from the last created to the first, so

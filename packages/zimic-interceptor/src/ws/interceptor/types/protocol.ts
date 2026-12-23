@@ -11,34 +11,64 @@ export interface WebSocketInterceptorProtocolConnection {
   /** The URL of the connection, including its search params. */
   url: string;
 
+  /** Sends a raw frame to the client. */
   send: (frame: WebSocketInterceptorProtocolFrame) => void;
 
+  /** Closes the connection. */
   close: (code?: number, reason?: string) => void;
 }
 
 /** Receives the events of a connection claimed by a protocol. */
 export interface WebSocketInterceptorProtocolConnectionClaim {
+  /** Called with each raw frame sent by the client. */
   onFrame: (frame: WebSocketInterceptorProtocolFrame) => void;
 
+  /** Called when the connection closes. */
   onClose: () => void;
 }
 
-/** A client opened by a protocol and accepted by the interceptor. */
+/** The interceptor using a protocol. Each start of the interceptor gives its protocol a new object, which identifies it. */
+export interface WebSocketInterceptorProtocolInterceptor {
+  /** The type of the interceptor. */
+  type: WebSocketInterceptorType;
+
+  /** The base URL of the interceptor. */
+  baseURL: string;
+
+  /**
+   * Interceptors can share connections only if they have the same worker, compared by identity. Interceptors with
+   * different authentication tokens have different ones.
+   */
+  worker: object;
+}
+
+/** A client opened by a protocol and accepted by the interceptors holding it. */
 export interface WebSocketInterceptorProtocolOpenedClient {
-  /** Delivers a message decoded by the protocol to the message handlers of the interceptor, as sent by this client. */
+  /**
+   * Delivers a message decoded by the protocol to the message handlers of the interceptors holding the client, as sent
+   * by this client.
+   */
   receive: (message: unknown) => void;
 }
 
 /** The payload a client authenticates with. */
 export type WebSocketInterceptorProtocolClientAuth = Record<string, unknown>;
 
+/** The options to open a client on a transport served by a protocol. */
 export interface WebSocketInterceptorProtocolClientOptions<ServerMessage> {
   /** Matched by connection handlers and exposed as `client.url`. */
   url: string;
 
+  /** Matched by connection handlers and exposed as `client.auth`. */
   auth: WebSocketInterceptorProtocolClientAuth;
 
-  /** Aborting it releases the client, at any time, removing it from `interceptor.clients`. */
+  /**
+   * The interceptors that would hold the client, as their protocols received them in `start`, in the order they
+   * started. All of them must have the worker of the interceptor opening the client.
+   */
+  interceptors: WebSocketInterceptorProtocolInterceptor[];
+
+  /** Aborted by the protocol when the client leaves, which removes it from the `interceptor.clients` of its holders. */
   signal: AbortSignal;
 
   /**
@@ -48,28 +78,35 @@ export interface WebSocketInterceptorProtocolClientOptions<ServerMessage> {
    */
   send: (message: ServerMessage) => void;
 
-  /** Called by `client.close()`. Unlike aborting the signal, it keeps the client in `interceptor.clients`. */
+  /** Called by `client.close()`. The client stays in `interceptor.clients` until the protocol aborts the signal. */
   close: (code?: number, reason?: string) => void;
 
   /**
-   * Called once the interceptor accepts and lists the client, before connection effects run. The protocol sends
+   * Called once the interceptors accept and list the client, before connection effects run. The protocol sends
    * handshake replies here, because the promise returned by `openClient` settles only after the effects.
    */
   onOpen: (client: WebSocketInterceptorProtocolOpenedClient) => void;
+
+  /**
+   * Called when the last interceptor holding the client is cleared or stopped, even while the client is being decided.
+   * The protocol disconnects the client and logs its own errors, because clearing and stopping do not fail on them.
+   */
+  onRelease: () => void;
 }
 
+/** The result is `aborted` if the client left, or if no interceptor holds it, before it was decided. */
 export type WebSocketInterceptorProtocolOpenClientResult =
   { result: 'accepted' } | { result: 'rejected'; error?: unknown } | { result: 'aborted' };
 
+/** What a protocol receives from its interceptor when it starts. */
 export interface WebSocketInterceptorProtocolContext<ServerMessage> {
-  interceptor: {
-    type: WebSocketInterceptorType;
-    baseURL: string;
-  };
+  /** The interceptor that started the protocol. */
+  interceptor: WebSocketInterceptorProtocolInterceptor;
 
   /**
-   * Opens a client on a transport served by the protocol, running the connection handlers to decide it. The promise
-   * settles after the connection effects of an accepted client run.
+   * Opens a client on a transport served by the protocol, running the connection handlers of its holders together to
+   * decide it. Each holder lists its own client. The promise settles after the connection effects of an accepted client
+   * run.
    */
   openClient: (
     options: WebSocketInterceptorProtocolClientOptions<ServerMessage>,
@@ -86,14 +123,15 @@ export interface WebSocketInterceptorProtocol<ServerMessage> {
 
   /**
    * Called when the interceptor stops, or when a later step of `interceptor.start()` fails after `start` resolved. The
-   * protocol closes the connections it claimed and aborts the signals of the clients it opened. Errors reject the
-   * `interceptor.stop()` or `interceptor.start()` call that stopped the protocol.
+   * interceptor has already let its clients go. The protocol closes the connections that no other interceptor uses.
+   * Errors reject the `interceptor.stop()` or `interceptor.start()` call that stopped the protocol.
    */
   stop: () => PossiblePromise<void>;
 
   /**
-   * Called when the interceptor is cleared or stopped. The protocol aborts the signals of the clients it opened and
-   * logs its own errors, because clearing and stopping do not fail on them.
+   * Called when the interceptor is cleared or stopped, after it let its clients go. The protocol handles the
+   * connections that have not opened a client, and logs its own errors, because clearing and stopping do not fail on
+   * them.
    */
   clear: () => void;
 

@@ -40,7 +40,7 @@ These rules apply to packages intended for direct external use.
 - Many packages are expected to work in both Node and browser environments. Keep changes runtime-safe unless the target code is clearly environment-specific.
 - Match the test dimensions already used by the target package.
 - Do not weaken coverage expectations for core packages.
-- Coverage thresholds also count test files, except type tests: `*.types.test.ts` files and tests in `types` folders. A line in a test that a passing run never reaches fails the 100% threshold.
+- Coverage thresholds also count test files, except type tests: `*.types.test.ts` files and tests in `types` folders. A line, branch, or function body in a test that a passing run never reaches fails the 100% threshold, including a callback on a line that does run. Do not write callbacks that the test expects never to run. Use a static value, or a mock without an implementation, such as `vi.fn<Callback>()` with `not.toHaveBeenCalled()`.
 
 ## Implementation conventions
 

@@ -1,3 +1,4 @@
+import { createPromiseWithResolvers } from '@zimic/utils/data';
 import { waitFor } from '@zimic/utils/time';
 import { createInvalidTypeOfCases, ValidationError } from '@zimic/utils/validation';
 import { WebSocketClient, type WebSocketSchema } from '@zimic/ws';
@@ -6,13 +7,14 @@ import * as defaultParser from 'socket.io-parser';
 import type { Packet } from 'socket.io-parser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { InterceptorServerWebSocketSchema } from '@/server/types/schema';
+import InterceptorWebSocketClient from '@/utils/webSocket/WebSocketClient';
 import { usingIgnoredConsole } from '@tests/utils/console';
 import { usingWebSocketInterceptor } from '@tests/utils/interceptors';
 import { usingSocket, waitForSocketConnection } from '@tests/utils/socketIO';
 import { waitForWebSocketClientClose } from '@tests/utils/webSocket';
 
 import { SOCKET_IO_REJECTION_CLOSE_CODE } from '../../constants';
-import DuplicateSocketIONamespaceError from '../../errors/DuplicateSocketIONamespaceError';
 import MismatchedSocketIOProtocolOptionsError from '../../errors/MismatchedSocketIOProtocolOptionsError';
 import SharedSocketIOProtocolError from '../../errors/SharedSocketIOProtocolError';
 import { createSocketIOProtocol } from '../../factory';
@@ -467,60 +469,133 @@ export function declareValidationSocketIOProtocolTests(options: SharedSocketIOPr
       });
     });
 
-    it('should not allow two running interceptors on the same namespace of a base URL', async () => {
-      await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
-        await usingIgnoredConsole(['error'], async () => {
-          await expect(usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), vi.fn())).rejects.toThrow(
-            new DuplicateSocketIONamespaceError('/', interceptor.baseURL),
-          );
+    // Only remote interceptors wait for the interceptor server to stop, after their protocol is free to start again.
+    if (type === 'remote') {
+      it('should connect sockets to the interceptor that started with a protocol while the previous one using it stops', async () => {
+        const protocol = createSocketIOProtocol({ polling });
+
+        const stopStartedPromise = createPromiseWithResolvers<void>();
+        const stopReleasedPromise = createPromiseWithResolvers<void>();
+
+        await usingWebSocketInterceptor<AnySchema>({ type, baseURL, protocol }, async (stoppingInterceptor) => {
+          const request = InterceptorWebSocketClient.prototype.request;
+
+          let isStopHeld = false;
+
+          // No public path delays the server, so the first reset, which the stopping interceptor waits for, is held.
+          const requestSpy = vi
+            .spyOn(InterceptorWebSocketClient.prototype, 'request')
+            .mockImplementation(async function (
+              this: InterceptorWebSocketClient<InterceptorServerWebSocketSchema>,
+              channel,
+              ...rest
+            ) {
+              const shouldHoldReset = channel === 'interceptors/ws/workers/reset' && !isStopHeld;
+
+              if (shouldHoldReset) {
+                isStopHeld = true;
+                stopStartedPromise.resolve();
+                await stopReleasedPromise;
+              }
+
+              const reply: unknown = await request.call(this, channel, ...rest);
+              return reply;
+            });
+
+          const stopPromise = stoppingInterceptor.stop();
+
+          try {
+            await stopStartedPromise;
+
+            await usingWebSocketInterceptor<AnySchema>({ type, baseURL, protocol }, async (startedInterceptor) => {
+              await usingSocket(baseURL, { transports: [PollingTransport] }, async (socket) => {
+                await waitForSocketConnection(socket);
+
+                expect(startedInterceptor.clients).toHaveLength(1);
+                expect(stoppingInterceptor.clients).toHaveLength(0);
+              });
+            });
+          } finally {
+            stopReleasedPromise.resolve();
+            await stopPromise;
+            requestSpy.mockRestore();
+          }
         });
       });
-    });
+    }
 
-    it('should keep the running interceptor serving after rejecting a duplicate namespace', async () => {
-      await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
-        await usingIgnoredConsole(['error'], async () => {
-          await expect(usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), vi.fn())).rejects.toThrow(
-            DuplicateSocketIONamespaceError,
-          );
-        });
+    describe.each([
+      { namespaceDescription: 'the same namespace', namespace: '/' },
+      { namespaceDescription: 'another namespace', namespace: '/admin' },
+    ])('Other interceptor on $namespaceDescription', ({ namespace }) => {
+      it('should not allow the interceptors of a base URL to use different parsers', async () => {
+        const otherParser: SocketIOParser = { Encoder: defaultParser.Encoder, Decoder: defaultParser.Decoder };
 
-        await usingSocket(baseURL, { transports: [PollingTransport] }, async (socket) => {
-          await waitForSocketConnection(socket);
-          expect(interceptor.clients).toHaveLength(1);
-        });
-      });
-    });
-
-    it('should not allow the namespaces of a base URL to use different parsers', async () => {
-      const otherParser: SocketIOParser = { Encoder: defaultParser.Encoder, Decoder: defaultParser.Decoder };
-
-      await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
-        await usingIgnoredConsole(['error'], async () => {
-          await expect(
-            usingWebSocketInterceptor<AnySchema>(
-              getSocketIOInterceptorOptions({ namespace: '/admin', parser: otherParser }),
-              vi.fn(),
-            ),
-          ).rejects.toThrow(new MismatchedSocketIOProtocolOptionsError('parser', interceptor.baseURL));
+        await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
+          await usingIgnoredConsole(['error'], async () => {
+            await expect(
+              usingWebSocketInterceptor<AnySchema>(
+                getSocketIOInterceptorOptions({ namespace, parser: otherParser }),
+                vi.fn(),
+              ),
+            ).rejects.toThrow(new MismatchedSocketIOProtocolOptionsError('parser', interceptor.baseURL));
+          });
         });
       });
-    });
 
-    it('should not allow the namespaces of a base URL to use different polling interceptors', async () => {
-      const otherPolling = createSocketIOPollingInterceptor(type, baseURL);
+      it('should not allow the interceptors of a base URL to use different polling interceptors', async () => {
+        const otherPolling = createSocketIOPollingInterceptor(type, baseURL);
 
-      await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
-        await usingIgnoredConsole(['error'], async () => {
-          await expect(
-            usingWebSocketInterceptor<AnySchema>(
-              getSocketIOInterceptorOptions({ namespace: '/admin', polling: otherPolling }),
-              vi.fn(),
-            ),
-          ).rejects.toThrow(new MismatchedSocketIOProtocolOptionsError('polling', interceptor.baseURL));
+        await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
+          await usingIgnoredConsole(['error'], async () => {
+            await expect(
+              usingWebSocketInterceptor<AnySchema>(
+                getSocketIOInterceptorOptions({ namespace, polling: otherPolling }),
+                vi.fn(),
+              ),
+            ).rejects.toThrow(new MismatchedSocketIOProtocolOptionsError('polling', interceptor.baseURL));
+          });
+
+          expect(otherPolling.isRunning).toBe(false);
         });
+      });
 
-        expect(otherPolling.isRunning).toBe(false);
+      it('should connect sockets to the running interceptor after another one fails to start with a different parser', async () => {
+        const otherParser: SocketIOParser = { Encoder: defaultParser.Encoder, Decoder: defaultParser.Decoder };
+
+        await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
+          await usingIgnoredConsole(['error'], async () => {
+            await expect(
+              usingWebSocketInterceptor<AnySchema>(
+                getSocketIOInterceptorOptions({ namespace, parser: otherParser }),
+                vi.fn(),
+              ),
+            ).rejects.toThrow(MismatchedSocketIOProtocolOptionsError);
+          });
+
+          await usingSocket(baseURL, { transports: [PollingTransport] }, async (socket) => {
+            await waitForSocketConnection(socket);
+            expect(interceptor.clients).toHaveLength(1);
+          });
+        });
+      });
+
+      it('should stop the polling interceptor with the running interceptor after another one fails to start with a different parser', async () => {
+        const otherParser: SocketIOParser = { Encoder: defaultParser.Encoder, Decoder: defaultParser.Decoder };
+
+        await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
+          await usingIgnoredConsole(['error'], async () => {
+            await expect(
+              usingWebSocketInterceptor<AnySchema>(
+                getSocketIOInterceptorOptions({ namespace, parser: otherParser }),
+                vi.fn(),
+              ),
+            ).rejects.toThrow(MismatchedSocketIOProtocolOptionsError);
+          });
+
+          await interceptor.stop();
+          expect(polling.isRunning).toBe(false);
+        });
       });
     });
 

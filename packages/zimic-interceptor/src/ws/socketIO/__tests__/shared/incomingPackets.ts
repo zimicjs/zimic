@@ -1,3 +1,4 @@
+import { createPromiseWithResolvers } from '@zimic/utils/data';
 import { waitFor } from '@zimic/utils/time';
 import type { WebSocketSchema } from '@zimic/ws';
 import type { ManagerOptions } from 'socket.io-client';
@@ -19,6 +20,7 @@ import {
   getPollingSessionURL,
   getSocketIOBaseURL,
   NAMESPACE_CONNECT_PACKET,
+  NAMESPACE_DISCONNECT_PACKET,
   openPollingSession,
   SharedSocketIOProtocolTestsOptions,
   SocketIOPollingInterceptor,
@@ -47,34 +49,11 @@ export function declareIncomingPacketsSocketIOProtocolTests(options: SharedSocke
 
   const pollingTransports: ManagerOptions['transports'] = [PollingTransport];
 
-  it('should keep one client when a socket sends a second connect packet for its namespace', async () => {
-    await usingWebSocketInterceptor<AnySchema>(
-      getSocketIOInterceptorOptions({}, { messageSaving: { enabled: true } }),
-      async (interceptor) => {
-        const handler = await interceptor.message().with({ type: 'event' }).times(1);
-
-        await usingSocket(baseURL, { transports: pollingTransports }, async (socket) => {
-          await waitForSocketConnection(socket);
-
-          await fetch(getPollingSessionURL(baseURL, socket.io.engine.id), {
-            method: 'POST',
-            body: NAMESPACE_CONNECT_PACKET,
-          });
-
-          socket.emit('event', 'after second connect');
-          await waitFor(() => expect(handler.messages).toHaveLength(1));
-
-          expect(interceptor.clients).toHaveLength(1);
-          expect(socket.connected).toBe(true);
-        });
-      },
-    );
-  });
-
   it.each([
-    { protocolName: 'Socket.IO', malformedPacket: '42[malformed' },
-    { protocolName: 'Engine.IO', malformedPacket: 'x' },
-  ])('should disconnect sockets that send a malformed $protocolName packet', async ({ malformedPacket }) => {
+    { packetDescription: 'malformed Socket.IO', packet: '42[malformed' },
+    { packetDescription: 'malformed Engine.IO', packet: 'x' },
+    { packetDescription: 'second namespace connect', packet: NAMESPACE_CONNECT_PACKET },
+  ])('should disconnect sockets that send a $packetDescription packet', async ({ packet }) => {
     await usingIgnoredConsole(['error'], async () => {
       await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
         await usingSocket(baseURL, { transports: pollingTransports }, async (socket) => {
@@ -85,7 +64,7 @@ export function declareIncomingPacketsSocketIOProtocolTests(options: SharedSocke
 
           await fetch(getPollingSessionURL(baseURL, socket.io.engine.id), {
             method: 'POST',
-            body: malformedPacket,
+            body: packet,
           });
 
           await disconnectionPromise;
@@ -113,6 +92,22 @@ export function declareIncomingPacketsSocketIOProtocolTests(options: SharedSocke
     });
   });
 
+  it('should not log malformed packets after a close packet in a polling payload', async () => {
+    await usingIgnoredConsole(['error'], async (console) => {
+      await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async () => {
+        const session = await openPollingSession(baseURL);
+
+        // The response arrives after the interceptor handles every packet of the payload.
+        await fetch(session.url, {
+          method: 'POST',
+          body: [CLOSE_PACKET, '42[malformed'].join(POLLING_PACKET_SEPARATOR),
+        });
+
+        expect(console.error).not.toHaveBeenCalled();
+      });
+    });
+  });
+
   it('should ignore the packets after a close packet in a polling payload', async () => {
     await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
       const session = await openPollingSession(baseURL);
@@ -128,6 +123,64 @@ export function declareIncomingPacketsSocketIOProtocolTests(options: SharedSocke
         expect(interceptor.clients).toHaveLength(1);
       });
     });
+  });
+
+  it.each([
+    { packetName: 'disconnect', packet: NAMESPACE_DISCONNECT_PACKET },
+    { packetName: 'close', packet: CLOSE_PACKET },
+  ])('should intercept events sent right before a $packetName packet', async ({ packet }) => {
+    await usingWebSocketInterceptor<AnySchema>(
+      getSocketIOInterceptorOptions({}, { messageSaving: { enabled: true } }),
+      async (interceptor) => {
+        const handler = await interceptor.message().with({ type: 'event' });
+
+        const session = await openPollingSession(baseURL);
+        await fetch(session.url, { method: 'POST', body: NAMESPACE_CONNECT_PACKET });
+        await waitFor(() => expect(interceptor.clients).toHaveLength(1));
+
+        await fetch(session.url, {
+          method: 'POST',
+          body: ['42["event","first"]', '42["event","second"]', packet].join(POLLING_PACKET_SEPARATOR),
+        });
+
+        await waitFor(() => expect(handler.messages).toHaveLength(2));
+        expect(handler.messages.map((message) => message.data)).toStrictEqual([
+          { type: 'event', data: 'first' },
+          { type: 'event', data: 'second' },
+        ]);
+        expect(interceptor.clients).toHaveLength(0);
+      },
+    );
+  });
+
+  it('should intercept events received before their client is closed', async () => {
+    const matchingStartedPromise = createPromiseWithResolvers<void>();
+    const matchingReleasedPromise = createPromiseWithResolvers<void>();
+
+    await usingWebSocketInterceptor<AnySchema>(
+      getSocketIOInterceptorOptions({}, { messageSaving: { enabled: true } }),
+      async (interceptor) => {
+        const handler = await interceptor.message().with(async () => {
+          matchingStartedPromise.resolve();
+          await matchingReleasedPromise;
+          return true;
+        });
+
+        await usingSocket(baseURL, { transports: pollingTransports }, async (socket) => {
+          await waitForSocketConnection(socket);
+
+          socket.emit('event', 'data');
+          await matchingStartedPromise;
+
+          interceptor.clients[0].close();
+          expect(interceptor.clients).toHaveLength(0);
+          matchingReleasedPromise.resolve();
+
+          await waitFor(() => expect(handler.messages).toHaveLength(1));
+          expect(handler.messages[0].data).toStrictEqual({ type: 'event', data: 'data' });
+        });
+      },
+    );
   });
 
   it('should not intercept events whose name is not a string', async () => {
@@ -271,6 +324,47 @@ export function declareIncomingPacketsSocketIOProtocolTests(options: SharedSocke
         expect(handler.messages[0].data).toStrictEqual({ type: 'event', data: 'after connect' });
       },
     );
+  });
+
+  it('should not list clients whose connect packet is decoded after their connection closes', async () => {
+    const decodingReleasedPromise = createPromiseWithResolvers<void>();
+
+    // Custom parsers may decode asynchronously, which the default parser never does.
+    class HeldDecoder {
+      private decoder = new defaultParser.Decoder();
+
+      add(chunk: unknown) {
+        this.decoder.add(chunk);
+      }
+
+      on(event: 'decoded', listener: (packet: Packet) => void) {
+        return this.decoder.on(event, (packet) => {
+          void decodingReleasedPromise.then(() => listener(packet));
+        });
+      }
+    }
+
+    const parser: SocketIOParser = {
+      Encoder: defaultParser.Encoder,
+      Decoder: HeldDecoder,
+    };
+
+    await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions({ parser }), async (interceptor) => {
+      const session = await openPollingSession(baseURL);
+
+      await fetch(session.url, {
+        method: 'POST',
+        body: [NAMESPACE_CONNECT_PACKET, CLOSE_PACKET].join(POLLING_PACKET_SEPARATOR),
+      });
+
+      decodingReleasedPromise.resolve();
+
+      // Connections are decided in order, so the next socket connects after a connection from the closed session would.
+      await usingSocket(baseURL, { transports: pollingTransports }, async (socket) => {
+        await waitForSocketConnection(socket);
+        expect(interceptor.clients).toHaveLength(1);
+      });
+    });
   });
 
   // Local interceptors close every WebSocket connection before creating its decoder, because they serve Socket.IO over

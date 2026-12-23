@@ -41,10 +41,15 @@ export function getSocketIOBaseURL(serverBaseURL: string) {
   return `${serverBaseURL}/socket.io`;
 }
 
-export function createSocketIOPollingInterceptor(type: WebSocketInterceptorType, baseURL: string) {
+export function createSocketIOPollingInterceptor(
+  type: WebSocketInterceptorType,
+  baseURL: string,
+  auth?: { token: string },
+) {
   return createHttpInterceptor<SocketIOPollingSchema>({
     type,
     baseURL: baseURL.replace(/^ws/, 'http'),
+    auth,
     requestSaving: { enabled: false },
   });
 }
@@ -140,6 +145,24 @@ export async function usingSocketIONamespaceInterceptors(
         createSocketIOInterceptorOptions(context, { namespace: '/admin' }, savingOptions),
         async (adminInterceptor) => {
           await callback(rootInterceptor, adminInterceptor);
+        },
+      );
+    },
+  );
+}
+
+export async function usingSharedSocketIONamespaceInterceptors(
+  context: SocketIOTestContext,
+  savingOptions: SocketIOTestSavingOptions,
+  callback: (olderInterceptor: AnySocketIOInterceptor, newerInterceptor: AnySocketIOInterceptor) => Promise<void>,
+) {
+  await usingWebSocketInterceptor<AnySchema>(
+    createSocketIOInterceptorOptions(context, {}, savingOptions),
+    async (olderInterceptor) => {
+      await usingWebSocketInterceptor<AnySchema>(
+        createSocketIOInterceptorOptions(context, {}, savingOptions),
+        async (newerInterceptor) => {
+          await callback(olderInterceptor, newerInterceptor);
         },
       );
     },

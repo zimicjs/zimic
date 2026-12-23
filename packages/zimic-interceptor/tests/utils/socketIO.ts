@@ -18,6 +18,8 @@ export async function usingSocketManager(
   try {
     await callback(manager);
   } finally {
+    manager.reconnection(false);
+
     if (manager.engine.readyState !== 'closed') {
       const closePromise = new Promise<void>((resolve) => {
         manager.engine.once('close', () => resolve());

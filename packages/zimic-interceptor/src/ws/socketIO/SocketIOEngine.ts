@@ -8,6 +8,7 @@ import {
 import * as defaultParser from 'socket.io-parser';
 import type { Packet } from 'socket.io-parser';
 
+import { removeArrayElement } from '@/utils/arrays';
 import { isServerSide } from '@/utils/environment';
 import { logger, logUnhandledSocketIONamespaceConnectionError } from '@/utils/logging';
 import { createPathMatchingURL, removeTrailingSlash } from '@/utils/urls';
@@ -17,8 +18,8 @@ import type {
   WebSocketInterceptorProtocolClientAuth,
   WebSocketInterceptorProtocolConnection,
   WebSocketInterceptorProtocolConnectionClaim,
-  WebSocketInterceptorProtocolContext,
   WebSocketInterceptorProtocolFrame,
+  WebSocketInterceptorProtocolInterceptor,
   WebSocketInterceptorProtocolOpenedClient,
 } from '../interceptor/types/protocol';
 import {
@@ -33,9 +34,9 @@ import {
   UPGRADE_PROBE_PACKET,
   UPGRADE_PROBE_REPLY_PACKET,
 } from './constants';
-import DuplicateSocketIONamespaceError from './errors/DuplicateSocketIONamespaceError';
 import InvalidSocketIOPollingInterceptorError from './errors/InvalidSocketIOPollingInterceptorError';
 import MismatchedSocketIOProtocolOptionsError from './errors/MismatchedSocketIOProtocolOptionsError';
+import { createMessagePacket, receiveEventPacket } from './messagePackets';
 import SocketIOPollingTransport from './SocketIOPollingTransport';
 import type SocketIOProtocol from './SocketIOProtocol';
 import type { SocketIOMessage } from './types/messages';
@@ -70,20 +71,7 @@ const CLOSED_CONNECTION_CLAIM: WebSocketInterceptorProtocolConnectionClaim = {
   onClose: ignoreClosedConnectionEvent,
 };
 
-type SocketIONamespaceConnection =
-  | {
-      state: 'pending';
-      releaseController: AbortController;
-    }
-  | {
-      state: 'open';
-      releaseController: AbortController;
-      client: WebSocketInterceptorProtocolOpenedClient;
-    };
-
 export type SocketIOTransport = Omit<WebSocketInterceptorProtocolConnection, 'url'>;
-
-export type SocketIOEngineInterceptor = WebSocketInterceptorProtocolContext<SocketIOMessage>['interceptor'];
 
 interface SocketIOEngineSession {
   id: string;
@@ -92,8 +80,8 @@ interface SocketIOEngineSession {
   upgradingConnection?: WebSocketInterceptorProtocolConnection;
   decoder: InstanceType<SocketIOParser['Decoder']>;
   connections: Map<string, SocketIONamespaceConnection>;
-  // The namespaces cleared after the session opened and before it joined any namespace.
-  namespacesClearedBeforeJoining: Set<string>;
+  // The protocols cleared after the session opened and before it joined any namespace.
+  protocolsClearedBeforeJoining: Set<AnySocketIOProtocol>;
   pingTimer: ReturnType<typeof setInterval>;
 }
 
@@ -104,6 +92,14 @@ export interface SocketIOEngineOptions {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- The engine serves namespaces of any schema, decoding events without checking them against it, as decoders of other protocols do.
 type AnySocketIOProtocol = SocketIOProtocol<any>;
+
+interface SocketIONamespaceConnection {
+  namespace: string;
+  // Aborted when the socket leaves the namespace, whichever side disconnects it.
+  leaveController: AbortController;
+  // Absent while the connection is being decided.
+  client?: WebSocketInterceptorProtocolOpenedClient;
+}
 
 // Parsers come from user code, and some declare other return types, such as `socket.io-msgpack-parser`.
 function encodeSocketIOPacket(
@@ -196,14 +192,43 @@ async function waitForPollResponses() {
   await waitForNextTask();
 }
 
-const engines = new Map<string, SocketIOEngine>();
+// Each engine serves the interceptors of one worker and base URL, and owns its polling interceptor.
+const enginesByWorker = new WeakMap<object, Map<string, SocketIOEngine>>();
+const enginesByPolling = new WeakMap<SocketIOPollingInterceptor, SocketIOEngine>();
 
-function getSocketIOEngineKey(interceptor: SocketIOEngineInterceptor) {
-  return `${interceptor.type}:${interceptor.baseURL}`;
+function getEnginesByBaseURL(worker: object) {
+  let enginesByBaseURL = enginesByWorker.get(worker);
+
+  if (!enginesByBaseURL) {
+    enginesByBaseURL = new Map();
+    enginesByWorker.set(worker, enginesByBaseURL);
+  }
+
+  return enginesByBaseURL;
+}
+
+// The Socket.IO path matches with or without a trailing slash, so base URLs that differ only by it share an engine.
+function getEngineBaseURL(interceptor: WebSocketInterceptorProtocolInterceptor) {
+  return removeTrailingSlash(interceptor.baseURL);
+}
+
+function findSocketIOEngine(interceptor: WebSocketInterceptorProtocolInterceptor) {
+  return getEnginesByBaseURL(interceptor.worker).get(getEngineBaseURL(interceptor));
+}
+
+// The engine serving the interceptor and the one owning the polling interceptor differ if they have different
+// authentication tokens.
+function findStoppingSocketIOEngine(
+  interceptor: WebSocketInterceptorProtocolInterceptor,
+  polling: SocketIOPollingInterceptor | undefined,
+) {
+  const candidateEngines = [findSocketIOEngine(interceptor), polling && enginesByPolling.get(polling)];
+  return candidateEngines.find((engine) => engine?.pendingStop !== undefined);
 }
 
 class SocketIOEngine {
-  private protocols = new Map<string, AnySocketIOProtocol>();
+  // Kept in the order the interceptors started.
+  private protocols: AnySocketIOProtocol[] = [];
   private sessions = new Map<string, SocketIOEngineSession>();
   // Transports of sessions closed with packets that their clients have not received, by session ID.
   private undeliveredTransports = new Map<string, SocketIOPollingTransport>();
@@ -213,7 +238,7 @@ class SocketIOEngine {
   pendingStop?: Promise<void>;
 
   constructor(
-    private interceptor: SocketIOEngineInterceptor,
+    private interceptor: WebSocketInterceptorProtocolInterceptor,
     private options: SocketIOEngineOptions,
   ) {
     this.encoder = new options.parser.Encoder();
@@ -272,7 +297,7 @@ class SocketIOEngine {
     }
 
     // Sessions opened while the engine stops would outlive it.
-    if (this.hasNoNamespaces) {
+    if (this.hasNoProtocols) {
       return { status: 403, body: ENGINE_IO_ERRORS.FORBIDDEN } as const;
     }
 
@@ -320,15 +345,16 @@ class SocketIOEngine {
       } else {
         this.receivePacket(session, packet);
       }
-
-      if (!this.sessions.has(session.id)) {
-        break;
-      }
     }
   }
 
   // As a Socket.IO server, the engine closes sessions that send packets it cannot decode.
   private receivePacket(session: SocketIOEngineSession, packet: EngineIOPacket) {
+    // Packets sent before the client learns that its session closed may still arrive.
+    if (!this.sessions.has(session.id)) {
+      return;
+    }
+
     if (packet.type === 'error') {
       this.closeSession(session);
       return;
@@ -354,20 +380,8 @@ class SocketIOEngine {
   }
 
   private receiveSocketPacket(session: SocketIOEngineSession, packet: Packet) {
-    const protocol = this.protocols.get(packet.nsp);
-
-    if (!protocol) {
-      if (packet.type === PacketType.CONNECT) {
-        // No interceptor owns an unregistered namespace, so no unhandled message strategy applies and the error is
-        // always logged.
-        void logUnhandledSocketIONamespaceConnectionError(session.url, packet.nsp);
-
-        this.sendSocketPacket(session, {
-          type: PacketType.CONNECT_ERROR,
-          nsp: packet.nsp,
-          data: { message: 'Invalid namespace' },
-        });
-      }
+    // Custom parsers may finish decoding a packet after its session closes.
+    if (!this.sessions.has(session.id)) {
       return;
     }
 
@@ -376,21 +390,21 @@ class SocketIOEngine {
       // through unchecked, as `socket.handshake.auth` does in a Socket.IO server, and clients that send none get an
       // empty object.
       const auth = (packet.data as WebSocketInterceptorProtocolClientAuth | undefined) ?? {};
-      this.receiveNamespaceConnect(protocol, session, auth);
+      this.receiveNamespaceConnect(session, packet.nsp, auth);
       return;
     }
 
     const connection = session.connections.get(packet.nsp);
 
-    if (connection?.state !== 'open') {
+    if (!connection?.client) {
       return;
     }
 
     if (packet.type === PacketType.DISCONNECT) {
-      this.releaseNamespace(protocol, session);
+      this.leaveNamespace(session, connection);
     } else if (packet.type === PacketType.EVENT) {
       // Parsers emit binary events as event packets once their attachments arrive.
-      protocol.receiveEventPacket(connection.client, packet);
+      receiveEventPacket(connection.client, packet);
     }
   }
 
@@ -424,7 +438,7 @@ class SocketIOEngine {
       transport,
       decoder: new this.options.parser.Decoder(),
       connections: new Map(),
-      namespacesClearedBeforeJoining: new Set(),
+      protocolsClearedBeforeJoining: new Set(),
       pingTimer: setInterval(() => session.transport.send(PING_PACKET), PING_INTERVAL),
     };
 
@@ -449,16 +463,13 @@ class SocketIOEngine {
     session.transport.close();
     session.upgradingConnection?.close();
 
-    const connections = Array.from(session.connections.values());
-    session.connections.clear();
-
-    for (const connection of connections) {
-      connection.releaseController.abort();
+    for (const connection of session.connections.values()) {
+      this.leaveNamespace(session, connection);
     }
   }
 
-  private get hasNoNamespaces() {
-    return this.protocols.size === 0;
+  private get hasNoProtocols() {
+    return this.protocols.length === 0;
   }
 
   // `socket.io-client` keeps the `WebSocket` constructor found when it loads, which may be before interceptors replace
@@ -467,11 +478,9 @@ class SocketIOEngine {
     return this.interceptor.type === 'remote';
   }
 
+  // The interceptors of an engine must agree on these options, because each Engine.IO session has one decoder and one
+  // polling endpoint, whichever namespaces it joins.
   start(protocol: AnySocketIOProtocol) {
-    if (this.protocols.has(protocol.namespace)) {
-      throw new DuplicateSocketIONamespaceError(protocol.namespace, this.interceptor.baseURL);
-    }
-
     if (protocol.parser !== this.options.parser) {
       throw new MismatchedSocketIOProtocolOptionsError('parser', this.interceptor.baseURL);
     }
@@ -480,15 +489,15 @@ class SocketIOEngine {
       throw new MismatchedSocketIOProtocolOptionsError('polling', this.interceptor.baseURL);
     }
 
-    this.protocols.set(protocol.namespace, protocol);
+    this.protocols.push(protocol);
     return this.pollingStart;
   }
 
   async stop(protocol: AnySocketIOProtocol) {
     this.clear(protocol);
-    this.protocols.delete(protocol.namespace);
+    removeArrayElement(this.protocols, protocol);
 
-    if (!this.hasNoNamespaces) {
+    if (!this.hasNoProtocols) {
       return;
     }
 
@@ -511,7 +520,11 @@ class SocketIOEngine {
         await this.options.polling.stop();
       }
     } finally {
-      engines.delete(getSocketIOEngineKey(this.interceptor));
+      getEnginesByBaseURL(this.interceptor.worker).delete(getEngineBaseURL(this.interceptor));
+
+      if (this.options.polling) {
+        enginesByPolling.delete(this.options.polling);
+      }
     }
   }
 
@@ -530,115 +543,149 @@ class SocketIOEngine {
     }
   }
 
-  // Clearing an interceptor closes the connections still opening. The namespace of a session that joined none yet is
-  // unknown, so the session lets go of the cleared one only if it later joins it.
+  // The namespace of a session that joined none yet is unknown, so the clear is recorded and applies only if the session
+  // later joins the namespace of the interceptor.
   clear(protocol: AnySocketIOProtocol) {
-    for (const session of Array.from(this.sessions.values())) {
+    for (const session of this.sessions.values()) {
       if (session.connections.size === 0) {
-        session.namespacesClearedBeforeJoining.add(protocol.namespace);
+        session.protocolsClearedBeforeJoining.add(protocol);
       }
+    }
+  }
 
-      if (!session.connections.has(protocol.namespace)) {
-        continue;
-      }
+  // The last interceptor holding the connection let it go.
+  private closeReleasedConnection(session: SocketIOEngineSession, connection: SocketIONamespaceConnection) {
+    // Custom encoders may throw, which must not keep the clients of other sessions open.
+    try {
+      this.disconnectNamespaceConnection(session, connection);
+    } catch (error) {
+      console.error(error);
+    }
 
-      // Custom encoders may throw, which must not keep the clients of other sessions open.
-      try {
-        this.disconnectNamespace(protocol, session);
-      } catch (error) {
-        console.error(error);
-      }
-
-      if (session.connections.size === 0) {
-        this.closeSession(session);
-      }
+    if (session.connections.size === 0) {
+      this.closeSession(session);
     }
   }
 
   // As `socket.disconnect()` in a Socket.IO server, which leaves the connection open for other namespaces. Sockets still
   // joining the namespace are told too, because they wait for their connection until they receive a reply.
-  private disconnectNamespace(protocol: AnySocketIOProtocol, session: SocketIOEngineSession) {
-    // Released first, so an encoder error does not keep the client listed.
-    this.releaseNamespace(protocol, session);
-    this.sendSocketPacket(session, { type: PacketType.DISCONNECT, nsp: protocol.namespace });
+  private disconnectNamespaceConnection(session: SocketIOEngineSession, connection: SocketIONamespaceConnection) {
+    // The socket leaves first, so an encoder error does not keep the client listed.
+    this.leaveNamespace(session, connection);
+    this.sendDisconnectPacket(session, connection.namespace);
   }
 
-  private releaseNamespace(protocol: AnySocketIOProtocol, session: SocketIOEngineSession) {
-    const connection = session.connections.get(protocol.namespace);
-    session.connections.delete(protocol.namespace);
+  private sendDisconnectPacket(session: SocketIOEngineSession, namespace: string) {
+    this.sendSocketPacket(session, { type: PacketType.DISCONNECT, nsp: namespace });
+  }
 
-    connection?.releaseController.abort();
+  private leaveNamespace(session: SocketIOEngineSession, connection: SocketIONamespaceConnection) {
+    session.connections.delete(connection.namespace);
+    connection.leaveController.abort();
   }
 
   private receiveNamespaceConnect(
-    protocol: AnySocketIOProtocol,
     session: SocketIOEngineSession,
+    namespace: string,
     auth: WebSocketInterceptorProtocolClientAuth,
   ) {
-    if (session.connections.has(protocol.namespace)) {
+    // As a Socket.IO server does for joined namespaces. The session also closes if the namespace is still being joined, so
+    // that a socket that disconnected and connected again before the reply reconnects.
+    if (session.connections.has(namespace)) {
+      this.closeSession(session);
       return;
     }
 
-    const wasClearedBeforeJoining = session.namespacesClearedBeforeJoining.delete(protocol.namespace);
+    // Interceptors started after the socket joins do not hold its connection, because they never decided it.
+    const namespaceProtocols = this.protocols.filter((protocol) => protocol.namespace === namespace);
+
+    if (namespaceProtocols.length === 0) {
+      this.rejectUnknownNamespace(session, namespace);
+      return;
+    }
+
+    const holderProtocols = namespaceProtocols.filter((protocol) => {
+      return !session.protocolsClearedBeforeJoining.has(protocol);
+    });
+
+    // A clear before joining applies only to the first time the socket joins.
+    for (const protocol of namespaceProtocols) {
+      session.protocolsClearedBeforeJoining.delete(protocol);
+    }
 
     // The session stays open because other namespaces may still be joining it. Clients close it when no namespace uses it.
-    if (wasClearedBeforeJoining) {
-      this.disconnectNamespace(protocol, session);
+    if (holderProtocols.length === 0) {
+      this.sendDisconnectPacket(session, namespace);
       return;
     }
 
-    const releaseController = new AbortController();
-    const pendingConnection: SocketIONamespaceConnection = { state: 'pending', releaseController };
-    session.connections.set(protocol.namespace, pendingConnection);
+    const connection: SocketIONamespaceConnection = { namespace, leaveController: new AbortController() };
+    session.connections.set(namespace, connection);
 
-    void this.openNamespaceClient(protocol, session, auth, releaseController)
+    void this.openNamespaceClient(session, connection, holderProtocols, auth)
       .catch((error: unknown) => {
         console.error(error);
       })
       .finally(() => {
-        if (session.connections.get(protocol.namespace) === pendingConnection) {
-          session.connections.delete(protocol.namespace);
+        const wasNeverAccepted = session.connections.get(namespace) === connection && !connection.client;
+
+        if (wasNeverAccepted) {
+          session.connections.delete(namespace);
         }
       });
   }
 
+  private rejectUnknownNamespace(session: SocketIOEngineSession, namespace: string) {
+    // No interceptor owns an unregistered namespace, so no unhandled message strategy applies and the error is always
+    // logged.
+    void logUnhandledSocketIONamespaceConnectionError(session.url, namespace);
+
+    this.sendSocketPacket(session, createConnectErrorPacket(namespace, { message: 'Invalid namespace' }));
+  }
+
   private async openNamespaceClient(
-    protocol: AnySocketIOProtocol,
     session: SocketIOEngineSession,
+    connection: SocketIONamespaceConnection,
+    holderProtocols: AnySocketIOProtocol[],
     auth: WebSocketInterceptorProtocolClientAuth,
-    releaseController: AbortController,
   ) {
+    // The protocols of a namespace have the same worker, so any of them can open its clients.
+    const [protocol] = holderProtocols;
+
     const openClientResult = await protocol.openClient({
       url: session.url,
       auth,
-      signal: releaseController.signal,
-      send: (message: SocketIOMessage) => this.sendSocketPacket(session, protocol.createMessagePacket(message)),
-      close: () => this.disconnectNamespace(protocol, session),
-      onOpen: (client: WebSocketInterceptorProtocolOpenedClient) => {
-        this.acceptNamespaceConnection(protocol, session, { state: 'open', releaseController, client });
+      interceptors: holderProtocols.map((holderProtocol) => holderProtocol.interceptor),
+      signal: connection.leaveController.signal,
+      send: (message: SocketIOMessage) => {
+        this.sendSocketPacket(session, createMessagePacket(connection.namespace, message));
       },
+      close: () => this.disconnectNamespaceConnection(session, connection),
+      onOpen: (client) => this.acceptNamespaceConnection(session, connection, client),
+      onRelease: () => this.closeReleasedConnection(session, connection),
     });
 
     if (openClientResult.result === 'rejected') {
-      this.sendConnectErrorPacket(protocol, session, openClientResult.error);
+      this.sendConnectErrorPacket(session, connection.namespace, openClientResult.error);
       return;
     }
 
-    // A namespace cleared while its connection is decided is already released.
-    const wasClearedBeforeDeciding = openClientResult.result === 'aborted' && !releaseController.signal.aborted;
+    // A socket whose holders were cleared while its connection was decided already left the namespace.
+    const wasClearedBeforeDeciding =
+      openClientResult.result === 'aborted' && session.connections.get(connection.namespace) === connection;
 
     if (wasClearedBeforeDeciding) {
-      this.disconnectNamespace(protocol, session);
+      this.disconnectNamespaceConnection(session, connection);
     }
   }
 
   // A rejected socket waits for its namespace connection until it receives a reply, so an error that cannot be sent is
   // replaced by the default one.
-  private sendConnectErrorPacket(protocol: AnySocketIOProtocol, session: SocketIOEngineSession, error: unknown) {
+  private sendConnectErrorPacket(session: SocketIOEngineSession, namespace: string, error: unknown) {
     let frames: WebSocketInterceptorProtocolFrame[];
 
     try {
-      const packet = createConnectErrorPacket(protocol.namespace, createConnectErrorData(error));
+      const packet = createConnectErrorPacket(namespace, createConnectErrorData(error));
       frames = encodeSocketIOPacket(this.encoder, packet);
     } catch (rejectionPacketError) {
       logger.error(
@@ -646,23 +693,24 @@ class SocketIOEngine {
         rejectionPacketError,
       );
 
-      const defaultPacket = createConnectErrorPacket(protocol.namespace, DEFAULT_CONNECT_ERROR_DATA);
+      const defaultPacket = createConnectErrorPacket(namespace, DEFAULT_CONNECT_ERROR_DATA);
       frames = encodeSocketIOPacket(this.encoder, defaultPacket);
     }
 
     this.sendSocketFrames(session, frames);
   }
 
-  // An accepted client joins the session when its interceptor lists it, before connection effects run.
+  // An accepted client joins the session when its interceptors list it, before connection effects run.
   private acceptNamespaceConnection(
-    protocol: AnySocketIOProtocol,
     session: SocketIOEngineSession,
-    connection: Extract<SocketIONamespaceConnection, { state: 'open' }>,
+    connection: SocketIONamespaceConnection,
+    client: WebSocketInterceptorProtocolOpenedClient,
   ) {
-    session.connections.set(protocol.namespace, connection);
+    connection.client = client;
+
     this.sendSocketPacket(session, {
       type: PacketType.CONNECT,
-      nsp: protocol.namespace,
+      nsp: connection.namespace,
       data: { sid: crypto.randomUUID() },
     });
   }
@@ -758,7 +806,7 @@ class SocketIOEngine {
   }
 
   private openWebSocketSession(url: string, connection: WebSocketInterceptorProtocolConnection) {
-    if (this.hasNoNamespaces) {
+    if (this.hasNoProtocols) {
       connection.close();
       return CLOSED_CONNECTION_CLAIM;
     }
@@ -774,7 +822,7 @@ class SocketIOEngine {
 }
 
 function validatePollingInterceptor(
-  interceptor: SocketIOEngineInterceptor,
+  interceptor: WebSocketInterceptorProtocolInterceptor,
   polling: SocketIOPollingInterceptor | undefined,
 ) {
   if (!polling) {
@@ -794,9 +842,19 @@ function validatePollingInterceptor(
 
   const expectedBaseURL = interceptor.baseURL.replace(/^ws/, 'http');
 
-  if (polling.baseURL !== expectedBaseURL) {
+  if (removeTrailingSlash(polling.baseURL) !== removeTrailingSlash(expectedBaseURL)) {
     throw new InvalidSocketIOPollingInterceptorError(
       `its base URL must be ${expectedBaseURL}, the WebSocket base URL with \`http\` instead of \`ws\`.`,
+    );
+  }
+
+  // Engines of the same base URL differ only by authentication token. The polling interceptor may still be starting, so
+  // `isRunning` does not tell that another engine owns it.
+  const isOwnedByAnotherToken = enginesByPolling.has(polling);
+
+  if (isOwnedByAnotherToken) {
+    throw new InvalidSocketIOPollingInterceptorError(
+      'it is in use with another authentication token. Create one polling interceptor for each token.',
     );
   }
 
@@ -807,32 +865,37 @@ function validatePollingInterceptor(
   }
 }
 
-function getOrCreateSocketIOEngine(interceptor: SocketIOEngineInterceptor, options: SocketIOEngineOptions) {
-  const key = getSocketIOEngineKey(interceptor);
-
-  let engine = engines.get(key);
+function getOrCreateSocketIOEngine(
+  interceptor: WebSocketInterceptorProtocolInterceptor,
+  options: SocketIOEngineOptions,
+) {
+  let engine = findSocketIOEngine(interceptor);
 
   if (!engine) {
     validatePollingInterceptor(interceptor, options.polling);
     engine = new SocketIOEngine(interceptor, options);
-    engines.set(key, engine);
+    getEnginesByBaseURL(interceptor.worker).set(getEngineBaseURL(interceptor), engine);
+
+    if (options.polling) {
+      enginesByPolling.set(options.polling, engine);
+    }
   }
 
   return engine;
 }
 
-export async function startSocketIOEngine(interceptor: SocketIOEngineInterceptor, protocol: AnySocketIOProtocol) {
-  const key = getSocketIOEngineKey(interceptor);
+export async function startSocketIOEngine(protocol: AnySocketIOProtocol) {
+  const { interceptor } = protocol;
 
   // A stopping engine still owns its polling interceptor, so a new engine is created only after it stops.
-  let existingEngine = engines.get(key);
+  let stoppingEngine = findStoppingSocketIOEngine(interceptor, protocol.polling);
 
-  while (existingEngine?.pendingStop) {
-    await Promise.allSettled([existingEngine.pendingStop]);
-    existingEngine = engines.get(key);
+  while (stoppingEngine) {
+    await Promise.allSettled([stoppingEngine.pendingStop]);
+    stoppingEngine = findStoppingSocketIOEngine(interceptor, protocol.polling);
   }
 
-  // The engine registers the namespace in the same step it is found, so no other namespace can stop it in between.
+  // The engine registers the protocol in the same step it is found, so no other protocol can stop it in between.
   const engine = getOrCreateSocketIOEngine(interceptor, { polling: protocol.polling, parser: protocol.parser });
   return { engine, engineStart: engine.start(protocol) };
 }
