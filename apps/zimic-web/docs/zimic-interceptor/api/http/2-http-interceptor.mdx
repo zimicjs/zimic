@@ -99,7 +99,7 @@ Whether the interceptor is currently running and ready to use.
 
 ## `interceptor.start()`
 
-Starts the interceptor, allowing it to intercept HTTP requests.
+Starts the interceptor, allowing it to intercept HTTP requests. If the interceptor is already running, this does nothing and keeps its handlers.
 
 ```ts
 await interceptor.start();
@@ -115,7 +115,7 @@ If you are using a [remote interceptor](/docs/zimic-interceptor/guides/http/2-re
 
 ## `interceptor.stop()`
 
-Stops the interceptor, preventing it from intercepting HTTP requests. Stopped interceptors are automatically cleared, exactly as if [`interceptor.clear()`](#interceptorclear) had been called. While an interceptor is stopped, its [`onUnhandledRequest`](#interceptoronunhandledrequest) strategy does not apply, even to the requests it was handling.
+Stops the interceptor, preventing it from intercepting HTTP requests. If the interceptor is not running, this does nothing. Stopped interceptors are automatically cleared, exactly as if [`interceptor.clear()`](#interceptorclear) had been called. While an interceptor is stopped, its [`onUnhandledRequest`](#interceptoronunhandledrequest) strategy does not apply, even to the requests it was handling.
 
 ```ts
 await interceptor.stop();

@@ -164,7 +164,7 @@ Whether the interceptor is currently running and ready to use.
 
 ## `interceptor.start()`
 
-Starts the interceptor, allowing it to intercept WebSocket connections and messages.
+Starts the interceptor, allowing it to intercept WebSocket connections and messages. If the interceptor is already running, this does nothing and keeps its handlers.
 
 ```ts
 await interceptor.start();
@@ -180,7 +180,7 @@ If you are using a [remote interceptor](/docs/zimic-interceptor/guides/ws/2-remo
 
 ## `interceptor.stop()`
 
-Stops the interceptor, preventing it from intercepting WebSocket connections and messages. Stopped interceptors are automatically cleared, exactly as if [`interceptor.clear()`](#interceptorclear) had been called. While an interceptor is stopped, its [`onUnhandledConnection`](#interceptoronunhandledconnection) and [`onUnhandledMessage`](#interceptoronunhandledmessage) strategies do not apply, even to the connections and messages it was handling.
+Stops the interceptor, preventing it from intercepting WebSocket connections and messages. If the interceptor is not running, this does nothing. Stopped interceptors are automatically cleared, exactly as if [`interceptor.clear()`](#interceptorclear) had been called. While an interceptor is stopped, its [`onUnhandledConnection`](#interceptoronunhandledconnection) and [`onUnhandledMessage`](#interceptoronunhandledmessage) strategies do not apply, even to the connections and messages it was handling.
 
 ```ts
 await interceptor.stop();
