@@ -198,6 +198,29 @@ export function declareTimesHttpInterceptorTests(options: RuntimeSharedHttpInter
       });
     });
 
+    it('should intercept a range starting at one request with no upper bound', async () => {
+      await usingHttpInterceptor<{
+        '/users': { GET: MethodSchema };
+      }>(interceptorOptions, async (interceptor) => {
+        await promiseIfRemote(interceptor.get('/users').respond({ status: 204 }).times(1, Infinity), interceptor);
+
+        await expectHttpTimesCheckError(() => promiseIfRemote(interceptor.checkTimes(), interceptor), {
+          message: 'Expected at least 1 request, but got 0.',
+          expectedNumberOfRequests: { min: 1, max: Infinity },
+        });
+
+        let response = await fetch(joinURL(baseURL, '/users'), { method: 'GET' });
+        expect(response.status).toBe(204);
+
+        await promiseIfRemote(interceptor.checkTimes(), interceptor);
+
+        response = await fetch(joinURL(baseURL, '/users'), { method: 'GET' });
+        expect(response.status).toBe(204);
+
+        await promiseIfRemote(interceptor.checkTimes(), interceptor);
+      });
+    });
+
     it('should intercept less than the minimum number of requests limited in a range', async () => {
       await usingHttpInterceptor<{
         '/users': { GET: MethodSchema };

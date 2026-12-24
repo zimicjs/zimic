@@ -38,6 +38,7 @@ function createTimesCheckErrorHeader({
   unmatchedGroups,
 }: WebSocketTimesCheckErrorOptions) {
   const subjectPrefix = hasRestrictions ? 'matching ' : '';
+  const countForPluralForm = Number.isFinite(limits.max) ? limits.max : limits.min;
 
   return [
     'Expected ',
@@ -45,11 +46,13 @@ function createTimesCheckErrorHeader({
     limits.min === limits.max ? 'exactly ' : 'at least ',
     limits.min,
 
-    limits.min === limits.max && (limits.min === 1 ? ` ${subjectPrefix}${subject}` : ` ${subjectPrefix}${subject}s`),
+    limits.min === limits.max &&
+      (countForPluralForm === 1 ? ` ${subjectPrefix}${subject}` : ` ${subjectPrefix}${subject}s`),
 
     limits.min !== limits.max && Number.isFinite(limits.max) && ` and at most ${limits.max}`,
 
-    limits.min !== limits.max && (limits.max === 1 ? ` ${subjectPrefix}${subject}` : ` ${subjectPrefix}${subject}s`),
+    limits.min !== limits.max &&
+      (countForPluralForm === 1 ? ` ${subjectPrefix}${subject}` : ` ${subjectPrefix}${subject}s`),
 
     ', but got ',
     numberOfMatches,

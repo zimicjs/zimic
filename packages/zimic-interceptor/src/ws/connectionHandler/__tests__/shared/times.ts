@@ -402,6 +402,21 @@ export function declareTimesWebSocketConnectionHandlerTests(
         },
       );
     });
+
+    it('should match a range starting at one connection with no upper bound', async () => {
+      await usingWebSocketInterceptor<Schema>(
+        { type, baseURL, connectionSaving: { enabled: true } },
+        async (interceptor) => {
+          const handler = await interceptor.connection().respond({ action: 'reject' }).times(1, Infinity);
+
+          await expectWebSocketTimesCheckError(() => handler.checkTimes(), {
+            handler: 'connection',
+            message: 'Expected at least 1 connection, but got 0.',
+            expectedNumberOfMatches: { min: 1, max: Infinity },
+          });
+        },
+      );
+    });
   });
 
   describe('Unmatched connections', () => {

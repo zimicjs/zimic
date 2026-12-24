@@ -380,6 +380,25 @@ export function declareTimesHttpRequestHandlerTests(
         expectedNumberOfRequests: { min: 2, max: 2 },
       });
     });
+
+    it('should match a range starting at one request with no upper bound', async () => {
+      const handler = new Handler<Schema, 'POST', '/users'>(interceptorImplementation, 'POST', '/users')
+        .respond({ status: 200, body: { success: true } })
+        .times(1, Infinity);
+
+      await expectHttpTimesCheckError(() => promiseIfRemote(handler.checkTimes(), handler), {
+        message: 'Expected at least 1 request, but got 0.',
+        expectedNumberOfRequests: { min: 1, max: Infinity },
+      });
+
+      const request = new Request(joinURL(baseURL, '/users'), { method: 'POST' });
+      const parsedRequest = await HttpInterceptorWorker.parseRawRequest<'/users', MethodSchema>(request);
+
+      expect(await handler.matchesRequest(parsedRequest)).toEqual<HttpRequestHandlerRequestMatch>({ success: true });
+      await promiseIfRemote(handler.checkTimes(), handler);
+      expect(await handler.matchesRequest(parsedRequest)).toEqual<HttpRequestHandlerRequestMatch>({ success: true });
+      await promiseIfRemote(handler.checkTimes(), handler);
+    });
   });
 
   describe('Unmatched requests', () => {
@@ -748,8 +767,43 @@ export function declareTimesHttpRequestHandlerTests(
             `1: POST ${joinURL(baseURL, '/users')}`,
             '     Body:',
             `       ${color.green('- { "name": "1" }')}`,
-            `       ${color.red('+ { "name": "1", "value": [ "1" ] }')}`,
+            `       ${color.red('+ { "name": "1", "value": [ 1 ] }')}`,
           ].join('\n'),
+          expectedNumberOfRequests: 1,
+        });
+      });
+
+      it('should serialize non-string JSON values without quotes in times check errors', async () => {
+        const handler = new Handler<Schema, 'POST', '/users'>(interceptorImplementation, 'POST', '/users')
+          .with({ body: { name: '1', value: undefined }, exact: true })
+          .respond({ status: 200, body: { success: true } })
+          .times(1);
+
+        const request = new Request(joinURL(baseURL, '/users'), {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ name: '1', value: [1, true, null] }),
+        });
+        const parsedRequest = await HttpInterceptorWorker.parseRawRequest<'/users', MethodSchema>(request);
+
+        await handler.matchesRequest(parsedRequest);
+
+        const expectedMessage = [
+          'Expected exactly 1 matching request, but got 0.',
+          '',
+          'Requests evaluated by this handler:',
+          '',
+          `  ${color.green('- Expected')}`,
+          `  ${color.red('+ Received')}`,
+          '',
+          `1: POST ${joinURL(baseURL, '/users')}`,
+          '     Body:',
+          `       ${color.green('- { "name": "1", "value": undefined }')}`,
+          `       ${color.red('+ { "name": "1", "value": [ 1, true, null ] }')}`,
+        ].join('\n');
+
+        await expectHttpTimesCheckError(() => promiseIfRemote(handler.checkTimes(), handler), {
+          message: expectedMessage,
           expectedNumberOfRequests: 1,
         });
       });

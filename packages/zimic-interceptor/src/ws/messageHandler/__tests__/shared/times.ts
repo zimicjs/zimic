@@ -489,6 +489,21 @@ export function declareTimesWebSocketMessageHandlerTests(
         },
       );
     });
+
+    it('should match a range starting at one message with no upper bound', async () => {
+      await usingWebSocketInterceptor<Schema>(
+        { type, baseURL, messageSaving: { enabled: true } },
+        async (interceptor) => {
+          const handler = await interceptor.message().respond({ type: 'delete', id: '1' }).times(1, Infinity);
+
+          await expectWebSocketTimesCheckError(() => handler.checkTimes(), {
+            handler: 'message',
+            message: 'Expected at least 1 message, but got 0.',
+            expectedNumberOfMatches: { min: 1, max: Infinity },
+          });
+        },
+      );
+    });
   });
 
   describe('Unmatched messages', () => {
@@ -640,10 +655,77 @@ export function declareTimesWebSocketMessageHandlerTests(
                     `  ${color.green('- Expected')}`,
                     `  ${color.red('+ Received')}`,
                     '',
-                    '1: { "type": "create", "body": { "text": "hello", "priority": "1" } }',
+                    '1: { "type": "create", "body": { "text": "hello", "priority": 1 } }',
                     '     Data:',
                     `       ${color.green('- { "type": "create", "body": { "text": "hello" } }')}`,
-                    `       ${color.red('+ { "type": "create", "body": { "text": "hello", "priority": "1" } }')}`,
+                    `       ${color.red('+ { "type": "create", "body": { "text": "hello", "priority": 1 } }')}`,
+                  ].join('\n'),
+                  expectedNumberOfMatches: 1,
+                }),
+              );
+            });
+          },
+        );
+      });
+
+      it('should serialize non-string JSON data values without quotes in times check errors', async () => {
+        type NonStringDataSchema = WebSocketSchema<{
+          '/rooms/:roomId': {
+            message: {
+              type: 'create';
+              body: {
+                text: string;
+                active: boolean | string | null;
+                nullable?: string | null;
+                optional?: string;
+                priority?: number;
+              };
+            };
+          };
+        }>;
+
+        await usingWebSocketInterceptor<NonStringDataSchema>(
+          { type, baseURL, messageSaving: { enabled: true } },
+          async (interceptor) => {
+            const handler = await interceptor
+              .message()
+              .with(
+                { type: 'create', body: { text: 'hello', active: true, nullable: null, optional: undefined } },
+                { exact: true },
+              )
+              .respond({ type: 'create', body: { text: 'ok', active: false, nullable: null } })
+              .times(1);
+
+            await usingWebSocketClient<NonStringDataSchema>(baseURL, async (client) => {
+              client.send(
+                JSON.stringify({
+                  type: 'create',
+                  body: { text: 'hello', active: 'true', nullable: null, optional: 'value', priority: 1 },
+                }),
+              );
+
+              await waitFor(() =>
+                expectWebSocketTimesCheckError(() => handler.checkTimes(), {
+                  handler: 'message',
+                  message: [
+                    'Expected exactly 1 matching message, but got 0.',
+                    '',
+                    'Messages evaluated by this handler:',
+                    '',
+                    `  ${color.green('- Expected')}`,
+                    `  ${color.red('+ Received')}`,
+                    '',
+                    '1: { "type": "create", "body": { "text": "hello", "active": "true", "nullable": null, ' +
+                      '"optional": "value", "priority": 1 } }',
+                    '     Data:',
+                    `       ${color.green(
+                      '- { "type": "create", "body": { "text": "hello", "active": true, "nullable": null, ' +
+                        '"optional": undefined } }',
+                    )}`,
+                    `       ${color.red(
+                      '+ { "type": "create", "body": { "text": "hello", "active": "true", "nullable": null, ' +
+                        '"optional": "value", "priority": 1 } }',
+                    )}`,
                   ].join('\n'),
                   expectedNumberOfMatches: 1,
                 }),
