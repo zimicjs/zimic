@@ -48,6 +48,9 @@ jobs:
       - name: Check formatting style
         uses: ./.github/actions/zimic-style-check
 
+      - name: Check Context7 rules
+        run: pnpm lint:context7
+
       - name: Check if auto-generated types are in sync
         run: |
           cp \
