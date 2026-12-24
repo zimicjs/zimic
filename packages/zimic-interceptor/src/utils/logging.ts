@@ -123,11 +123,18 @@ const UNHANDLED_CONNECTION_OUTCOMES = {
   close: color.red('closed'),
 };
 
-// Formatting is asynchronous, so it is separate from printing. Callers can then check that the outcome still applies and
-// print it in one synchronous step.
+type UnhandledConnectionOutcome = keyof typeof UNHANDLED_CONNECTION_OUTCOMES;
+
+// Formatting is asynchronous, so it is separate from printing. Callers can then check that the outcome still applies
+// and print it in one synchronous step.
 export async function prepareUnhandledConnectionLog(
-  connection: { url: string; protocols: readonly string[]; auth?: Record<string, unknown>; namespace?: string },
-  action: keyof typeof UNHANDLED_CONNECTION_OUTCOMES,
+  connection: {
+    url: string;
+    protocols: readonly string[];
+    auth?: Record<string, unknown>;
+    namespace?: string;
+  },
+  action: UnhandledConnectionOutcome,
 ) {
   const { url, protocols, auth, namespace } = connection;
   const searchParams = new HttpSearchParams(new URL(url).searchParams);

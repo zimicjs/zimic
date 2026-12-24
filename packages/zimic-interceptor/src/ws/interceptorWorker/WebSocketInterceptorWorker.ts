@@ -242,7 +242,6 @@ abstract class WebSocketInterceptorWorker {
       interceptor === undefined ? [] : this.connectionHandlers.filter((handler) => handler.interceptor !== interceptor);
   }
 
-  // Interceptors that let the connection go while it is decided no longer hold it, as reported by `isHolding`.
   protected async handleConnection(
     connection: UnparsedWebSocketConnectionHandshake,
     isHolding: (interceptor: AnyWebSocketInterceptorImplementation) => boolean,
@@ -331,14 +330,13 @@ abstract class WebSocketInterceptorWorker {
     return null;
   }
 
-  // The last started interceptor still holding the connection decides its strategy. Unlike with messages, a cleared
-  // interceptor does not decide, because it lets its connections go. If no interceptor is left, the connection is closed
-  // whatever the action.
   private async handleUnhandledConnection(
     connection: UnparsedWebSocketConnectionHandshake,
     isHolding: (interceptor: AnyWebSocketInterceptorImplementation) => boolean,
   ): Promise<WebSocketConnectionHandling> {
-    for (const interceptor of this.runningInterceptors.toReversed()) {
+    for (let interceptorIndex = this.runningInterceptors.length - 1; interceptorIndex >= 0; interceptorIndex--) {
+      const interceptor = this.runningInterceptors[interceptorIndex];
+
       if (!isHolding(interceptor)) {
         continue;
       }
