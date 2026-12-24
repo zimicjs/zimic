@@ -110,6 +110,7 @@ import {
   type WebSocketMessageHandlerComputedRestriction,
   type WebSocketMessageHandlerSenderRestriction,
   type WebSocketInterceptorConnectionRequest,
+  type UnhandledWebSocketInterceptorConnectionRequest,
   type WebSocketInterceptorMessageData,
   type WebSocketInterceptorPathMessage,
   type WebSocketConnectionHandler,
@@ -125,6 +126,7 @@ import {
   type WebSocketConnectionHandlerRestriction,
   type WebSocketConnectionHandlerStaticRestriction,
   type WebSocketConnectionHandlerComputedRestriction,
+  type UnhandledConnectionStrategy,
   type UnhandledMessageStrategy,
   RunningWebSocketInterceptorError,
   NotRunningWebSocketInterceptorError,
@@ -550,6 +552,10 @@ describe('Exports', () => {
       expectTypeOf<RemoteWebSocketInterceptorOptions<never>>().not.toBeAny();
       expectTypeOf<WebSocketInterceptorMessageSaving>().not.toBeAny();
       expectTypeOf<WebSocketInterceptorConnectionSaving>().not.toBeAny();
+      expectTypeOf<UnhandledConnectionStrategy>().not.toBeAny();
+      expectTypeOf<UnhandledConnectionStrategy.Action>().not.toBeAny();
+      expectTypeOf<UnhandledConnectionStrategy.Declaration>().not.toBeAny();
+      expectTypeOf<UnhandledConnectionStrategy.DeclarationFactory>().not.toBeAny();
       expectTypeOf<UnhandledMessageStrategy>().not.toBeAny();
       expectTypeOf<UnhandledMessageStrategy.Declaration>().not.toBeAny();
       expectTypeOf<UnhandledMessageStrategy.DeclarationFactory>().not.toBeAny();
@@ -578,6 +584,7 @@ describe('Exports', () => {
       expectTypeOf<WebSocketMessageHandlerSenderRestriction>().not.toBeAny();
 
       expectTypeOf<WebSocketInterceptorConnectionRequest>().not.toBeAny();
+      expectTypeOf<UnhandledWebSocketInterceptorConnectionRequest>().not.toBeAny();
       expectTypeOf<WebSocketInterceptorMessageData<never>>().not.toBeAny();
       expectTypeOf<WebSocketInterceptorPathMessage.Client<never, never>>().not.toBeAny();
       expectTypeOf<WebSocketInterceptorPathMessage.Server<never, never>>().not.toBeAny();

@@ -1,5 +1,5 @@
 import { createPromiseWithResolvers } from '@zimic/utils/data';
-import { waitFor } from '@zimic/utils/time';
+import { waitFor, waitForNot } from '@zimic/utils/time';
 import color from 'picocolors';
 import { PacketType } from 'socket.io-parser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -17,7 +17,7 @@ import {
 } from '@tests/utils/socketIO';
 
 import type { WebSocketInterceptorClient } from '../../../interceptor/types/messages';
-import type { UnhandledMessageStrategy } from '../../../interceptor/types/options';
+import type { UnhandledConnectionStrategy, UnhandledMessageStrategy } from '../../../interceptor/types/options';
 import type { SocketIOProtocolOptions } from '../../types/options';
 import {
   AnySchema,
@@ -255,7 +255,11 @@ export function declareNamespacesSocketIOProtocolTests(options: SharedSocketIOPr
 
           await markerPromise;
 
-          // Packets arrive in order, so receiving the marker proves the admin namespace received nothing else before it.
+          // The decision may still be finishing when the marker arrives, so wait for no other packet after it.
+          await waitForNot(() => {
+            expect(receivedPackets.filter((packet) => packet.nsp === '/admin').length).toBeGreaterThan(1);
+          });
+
           expect(receivedPackets.filter((packet) => packet.nsp === '/admin')).toEqual([
             { nsp: '/admin', type: PacketType.DISCONNECT },
           ]);
@@ -264,6 +268,58 @@ export function declareNamespacesSocketIOProtocolTests(options: SharedSocketIOPr
         });
       });
     });
+
+    it.each([
+      { lifecycleAction: 'cleared', letGo: (interceptor: SocketIOTestInterceptor) => interceptor.clear() },
+      { lifecycleAction: 'stopped', letGo: (interceptor: SocketIOTestInterceptor) => interceptor.stop() },
+    ])(
+      'should disconnect only the namespace whose interceptor is $lifecycleAction while computing its unhandled connection strategy',
+      async ({ letGo }) => {
+        const strategyStartedPromise = createPromiseWithResolvers<void>();
+        const strategyReleasedPromise = createPromiseWithResolvers<void>();
+
+        await usingNamespaceInterceptors({}, async (rootInterceptor, adminInterceptor) => {
+          adminInterceptor.onUnhandledConnection = async () => {
+            strategyStartedPromise.resolve();
+            await strategyReleasedPromise;
+            return { action: 'reject', log: false };
+          };
+
+          await usingSocketManager(baseURL, { transports }, async (manager) => {
+            const rootSocket = manager.socket('/');
+            await waitForSocketConnection(rootSocket);
+
+            const receivedPackets: { nsp: string; type: PacketType }[] = [];
+            manager.on('packet', (packet) => {
+              receivedPackets.push({ nsp: packet.nsp, type: packet.type });
+            });
+
+            manager.socket('/admin');
+            await strategyStartedPromise;
+
+            await letGo(adminInterceptor);
+            strategyReleasedPromise.resolve();
+
+            const markerPromise = new Promise<void>((resolve) => {
+              rootSocket.once('marker', () => resolve());
+            });
+            rootInterceptor.server.send({ type: 'marker', data: 'root' });
+
+            await markerPromise;
+
+            // The strategy may still be finishing when the marker arrives, so wait for no other packet after it.
+            await waitForNot(() => {
+              expect(receivedPackets.filter((packet) => packet.nsp === '/admin').length).toBeGreaterThan(1);
+            });
+
+            expect(receivedPackets.filter((packet) => packet.nsp === '/admin')).toEqual([
+              { nsp: '/admin', type: PacketType.DISCONNECT },
+            ]);
+            expect(rootSocket.connected).toBe(true);
+          });
+        });
+      },
+    );
 
     it.each([
       { lifecycleAction: 'cleared', letGo: (interceptor: SocketIOTestInterceptor) => interceptor.clear() },
@@ -572,6 +628,55 @@ export function declareNamespacesSocketIOProtocolTests(options: SharedSocketIOPr
       });
     });
 
+    it('should log an error for connections to a namespace without an interceptor even if the unhandled connection strategy disables logging', async () => {
+      const onUnhandledConnection = vi
+        .fn<UnhandledConnectionStrategy.DeclarationFactory>()
+        .mockReturnValue({ action: 'accept', log: false });
+
+      await usingIgnoredConsole(['error'], async (console) => {
+        await usingWebSocketInterceptor<AnySchema>(
+          { ...getSocketIOInterceptorOptions(), onUnhandledConnection },
+          async () => {
+            await usingSocket(baseURL, { transports, nsp: '/unknown' }, async (socket) => {
+              await expect(waitForSocketConnection(socket)).rejects.toThrow('Invalid namespace');
+
+              await waitFor(() => {
+                expect(console.error).toHaveBeenCalledTimes(1);
+              });
+            });
+          },
+        );
+      });
+
+      expect(onUnhandledConnection).not.toHaveBeenCalled();
+    });
+
+    it('should log the namespace of each unhandled connection sharing an Engine.IO connection', async () => {
+      await usingNamespaceInterceptors({}, async (rootInterceptor, adminInterceptor) => {
+        rootInterceptor.onUnhandledConnection = { action: 'reject' };
+        adminInterceptor.onUnhandledConnection = { action: 'reject' };
+
+        await usingIgnoredConsole(['error'], async (console) => {
+          await usingSocketManager(baseURL, { transports }, async (manager) => {
+            await Promise.all([
+              expect(waitForSocketConnection(manager.socket('/'))).rejects.toThrow('Connection rejected'),
+              expect(waitForSocketConnection(manager.socket('/admin'))).rejects.toThrow('Connection rejected'),
+            ]);
+          });
+
+          expect(console.error).toHaveBeenCalledTimes(2);
+
+          const loggedNamespaces = console.error.mock.calls.map((logArguments) => {
+            return logArguments[logArguments.indexOf('\n    Namespace:') + 1] as unknown;
+          });
+
+          expect(loggedNamespaces).toEqual(
+            expect.arrayContaining([await formatValueToLog('/'), await formatValueToLog('/admin')]),
+          );
+        });
+      });
+    });
+
     describe('Shared namespaces', () => {
       it('should share namespace connections between running interceptors', async () => {
         await usingSharedNamespaceInterceptors({}, async (olderInterceptor, newerInterceptor) => {
@@ -726,6 +831,52 @@ export function declareNamespacesSocketIOProtocolTests(options: SharedSocketIOPr
             await waitFor(() => expect(remainingStrategy).toHaveBeenCalledTimes(1));
             expect(remainingStrategy).toHaveBeenCalledWith({ type: 'event', data: 'data' });
             expect(clearedStrategy).not.toHaveBeenCalled();
+          });
+        });
+      });
+
+      it('should apply the unhandled connection strategy of the last started interceptor', async () => {
+        const olderStrategy = vi.fn<UnhandledConnectionStrategy.DeclarationFactory>();
+        const newerStrategy = vi.fn<UnhandledConnectionStrategy.DeclarationFactory>(() => ({
+          action: 'reject',
+          log: false,
+        }));
+
+        await usingSharedNamespaceInterceptors({}, async (olderInterceptor, newerInterceptor) => {
+          olderInterceptor.onUnhandledConnection = olderStrategy;
+          newerInterceptor.onUnhandledConnection = newerStrategy;
+
+          await usingSocket(baseURL, { transports }, async (socket) => {
+            await expect(waitForSocketConnection(socket)).rejects.toThrow('Connection rejected');
+
+            expect(newerStrategy).toHaveBeenCalledTimes(1);
+            expect(olderStrategy).not.toHaveBeenCalled();
+          });
+        });
+      });
+
+      it('should apply the unhandled connection strategy of an older interceptor if the last started one is cleared while computing its strategy', async () => {
+        const strategyStartedPromise = createPromiseWithResolvers<void>();
+        const strategyReleasedPromise = createPromiseWithResolvers<void>();
+
+        await usingSharedNamespaceInterceptors({}, async (olderInterceptor, newerInterceptor) => {
+          olderInterceptor.onUnhandledConnection = { action: 'reject', log: false };
+          newerInterceptor.onUnhandledConnection = async () => {
+            strategyStartedPromise.resolve();
+            await strategyReleasedPromise;
+            return { action: 'accept' };
+          };
+
+          await usingSocket(baseURL, { transports }, async (socket) => {
+            const connectionExpectation = expect(waitForSocketConnection(socket)).rejects.toThrow(
+              'Connection rejected',
+            );
+            await strategyStartedPromise;
+
+            await newerInterceptor.clear();
+            strategyReleasedPromise.resolve();
+
+            await connectionExpectation;
           });
         });
       });

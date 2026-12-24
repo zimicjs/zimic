@@ -636,7 +636,7 @@ class SocketIOEngine {
   }
 
   private rejectUnknownNamespace(session: SocketIOEngineSession, namespace: string) {
-    // No interceptor owns an unregistered namespace, so no unhandled message strategy applies and the error is always
+    // No interceptor owns an unregistered namespace, so no unhandled connection strategy applies and the error is always
     // logged.
     void logUnhandledSocketIONamespaceConnectionError(session.url, namespace);
 
@@ -655,6 +655,7 @@ class SocketIOEngine {
     const openClientResult = await protocol.openClient({
       url: session.url,
       auth,
+      namespace: connection.namespace,
       interceptors: holderProtocols.map((holderProtocol) => holderProtocol.interceptor),
       signal: connection.leaveController.signal,
       send: (message: SocketIOMessage) => {

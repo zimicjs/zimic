@@ -53,10 +53,10 @@ Options:
       --log-unhandled-connections  Whether to log an error when no interceptors
                                    were found for the URL of a WebSocket
                                    connection. If an interceptor was matched,
-                                   the connection is handled by the interceptor
-                                   itself, unless the interceptor stops, is
-                                   cleared, disconnects, or fails before
-                                   accepting it.                       [boolean]
+                                   the logging behavior is configured in the
+                                   interceptor itself, unless the interceptor
+                                   stops, is cleared, disconnects, or fails
+                                   before accepting the connection.    [boolean]
   -t, --tokens-dir                 The directory where the authorized
                                    interceptor authentication tokens are saved.
                                    If provided, only remote interceptors bearing
@@ -68,7 +68,7 @@ Options:
                                    shared over a network.               [string]
 ```
 
-:::info NOTE: <span>Logging unhandled WebSocket messages</span>
+:::info NOTE: <span>Logging unhandled WebSocket messages and connections</span>
 
 The server has no option to log unhandled WebSocket messages, because messages only arrive through connections that an interceptor accepted. Remote interceptors log their own unhandled messages, in the process where they run. Configure these logs with [`onUnhandledMessage`](/docs/zimic-interceptor/guides/ws/8-unhandled-messages.md).
 

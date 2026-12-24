@@ -79,8 +79,8 @@ async function runCLI() {
                 type: 'boolean',
                 description:
                   'Whether to log an error when no interceptors were found for the URL of a WebSocket connection. ' +
-                  'If an interceptor was matched, the connection is handled by the interceptor itself, unless the ' +
-                  'interceptor stops, is cleared, disconnects, or fails before accepting it.',
+                  'If an interceptor was matched, the logging behavior is configured in the interceptor itself, unless ' +
+                  'the interceptor stops, is cleared, disconnects, or fails before accepting the connection.',
               })
               .option('tokens-dir', {
                 type: 'string',

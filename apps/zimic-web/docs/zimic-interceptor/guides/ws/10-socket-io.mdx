@@ -302,7 +302,7 @@ The interceptors of a base URL and [authentication token](#using-several-authent
 - A `MismatchedSocketIOProtocolOptionsError` if protocols sharing connections use different `polling` or `parser` options.
 - A `SharedSocketIOProtocolError` if another interceptor uses the same protocol.
 
-A socket connecting to a namespace without an interceptor fails with a `connect_error` of message `'Invalid namespace'`, and the interceptor logs an [unhandled connection](/docs/zimic-interceptor/guides/ws/9-unhandled-connections.md) error with the namespace.
+A socket connecting to a namespace without an interceptor fails with a `connect_error` of message `'Invalid namespace'`, and the interceptor logs an [unhandled connection](/docs/zimic-interceptor/guides/ws/9-unhandled-connections.md#connections-without-an-interceptor) error with the namespace.
 
 ### Sharing namespaces
 
@@ -428,7 +428,7 @@ await interceptor
   </TabItem>
 </Tabs>
 
-A connection handler rejecting a socket fails it with a `connect_error` of message `'Connection rejected'`. To send another error, as `next(error)` does in a Socket.IO server, declare an `error` in [`handler.respond()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlerrespond). The socket receives its `message` and `data` in `connect_error`. Other namespaces on the same connection stay connected.
+A connection handler rejecting a socket fails it with a `connect_error` of message `'Connection rejected'`. To send another error, as `next(error)` does in a Socket.IO server, declare an `error` in [`handler.respond()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlerrespond). The socket receives its `message` and `data` in `connect_error`. Other namespaces on the same connection stay connected. If no handler matches the socket, it is an [unhandled connection](/docs/zimic-interceptor/guides/ws/9-unhandled-connections.md), and [rejecting it](/docs/zimic-interceptor/guides/ws/9-unhandled-connections.md#rejecting-unhandled-connections) sends the message `'Connection rejected'`.
 
 <Tabs groupId="zimic-websocket-interceptor-type">
   <TabItem value="local" label="Local interceptor">

@@ -58,25 +58,35 @@ export async function verifyUnhandledMessageWarning(
   expect(warnArguments.at(-1)).toBe('\n\nLearn more: https://zimic.dev/docs/interceptor/guides/ws/unhandled-messages');
 }
 
-export async function verifyUnhandledConnectionError(
-  errorArguments: unknown[],
+const UNHANDLED_CONNECTION_FIRST_LINES = {
+  accept: `Warning: Connection was not handled and was ${color.yellow('accepted')}.\n\n `,
+  reject: `Error: Connection was not handled and was ${color.red('rejected')}.\n\n `,
+  close: `Error: Connection was not handled and was ${color.red('closed')}.\n\n `,
+};
+
+export async function verifyUnhandledConnectionMessage(
+  messageArguments: unknown[],
   options: {
     url: string;
-    searchParams: Record<string, string>;
+    searchParams: Record<string, string | string[]>;
     protocols: string[];
-    type: 'reject' | 'close';
+    auth?: Record<string, unknown>;
+    namespace?: string;
+    type: 'accept' | 'reject' | 'close';
   },
 ) {
-  const { url, searchParams, protocols, type } = options;
+  const { url, searchParams, protocols, auth, namespace, type } = options;
 
-  expect(errorArguments).toEqual([
+  expect(messageArguments).toEqual([
     color.cyan('[@zimic/interceptor]'),
-    `Error: Connection was not handled and was ${color.red(type === 'close' ? 'closed' : 'rejected')}.\n\n `,
+    UNHANDLED_CONNECTION_FIRST_LINES[type],
     url,
     '\n    Search params:',
     await formatValueToLog(searchParams),
     '\n    Protocols:',
     await formatValueToLog(protocols),
+    ...(auth ? ['\n    Auth:', await formatValueToLog(auth)] : []),
+    ...(namespace ? ['\n    Namespace:', await formatValueToLog(namespace)] : []),
     '\n\nLearn more: https://zimic.dev/docs/interceptor/guides/ws/unhandled-connections',
   ]);
 }

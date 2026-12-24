@@ -16,7 +16,8 @@ import { HttpInterceptorOptions, UnhandledRequestStrategy } from '../../types/op
 import { RuntimeSharedHttpInterceptorTestsOptions } from './utils';
 
 // No WebSocket counterpart for this topic: closing a WebSocket connection does not cancel the messages sent before it,
-// so interceptors still handle them, as a real server does.
+// so interceptors still handle them, as a real server does. Connections closed by their client while being decided are
+// tested with the other connection cases.
 export function declareAbortedRequestsHttpInterceptorTests(options: RuntimeSharedHttpInterceptorTestsOptions) {
   const { platform, type, getBaseURL, getInterceptorOptions } = options;
 

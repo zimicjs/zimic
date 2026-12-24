@@ -60,7 +60,7 @@ export function deserializeRequest(serializedRequest: SerializedHttpRequest): Re
 
 export type SerializedResponse = JSONValue<{
   type: Response['type'];
-  action?: UnhandledRequestStrategy.Action;
+  action?: UnhandledRequestStrategy.RemoteAction;
   status: number;
   statusText: string;
   headers: Record<string, string>;
@@ -73,7 +73,7 @@ export async function serializeResponse(response: Response): Promise<SerializedR
 
   return {
     type: response.type,
-    action: HttpInterceptorWorker.getResponseAction(response),
+    action: HttpInterceptorWorker.isRejectedResponse(response) ? 'reject' : undefined,
     status: response.status,
     statusText: response.statusText,
     headers: Object.fromEntries(response.headers),

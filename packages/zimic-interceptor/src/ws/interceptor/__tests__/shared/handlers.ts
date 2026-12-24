@@ -16,6 +16,7 @@ import {
 import {
   RuntimeSharedWebSocketInterceptorTestsOptions,
   WebSocketInterceptorOptionsWithoutProtocol,
+  verifyUnhandledConnectionMessage,
   verifyUnhandledMessageWarning,
 } from './utils';
 
@@ -251,21 +252,37 @@ export function declareHandlerWebSocketInterceptorTests(options: RuntimeSharedWe
     it('should log an error if a connection is intercepted with a computed response and the handler throws', async () => {
       const error = new Error('Response failed.');
 
-      await usingWebSocketInterceptor<MessageSchema>(interceptorOptions, async (interceptor) => {
-        await promiseIfRemote(
-          interceptor.connection().respond(() => {
-            throw error;
-          }),
-          interceptor,
-        );
+      await usingWebSocketInterceptor<MessageSchema>(
+        { ...interceptorOptions, onUnhandledConnection: { action: 'accept', log: true } },
+        async (interceptor) => {
+          await promiseIfRemote(
+            interceptor.connection().respond(() => {
+              throw error;
+            }),
+            interceptor,
+          );
 
-        await usingIgnoredConsole(['error'], async (console) => {
-          await expectWebSocketConnectionToOpen(baseURL);
+          await usingIgnoredConsole(['error', 'warn'], async (console) => {
+            const { socket, eventTypes } = await openWebSocketUntilSettled(baseURL);
+            socket.close();
 
-          expect(console.error).toHaveBeenCalledTimes(1);
-          expect(console.error).toHaveBeenCalledWith(error);
-        });
-      });
+            expect(eventTypes).toEqual(['open']);
+
+            // The connection logs the handler error and the unhandled connection.
+            expect(console.error).toHaveBeenCalledTimes(1);
+            expect(console.error).toHaveBeenCalledWith(error);
+
+            expect(console.warn).toHaveBeenCalledTimes(1);
+
+            await verifyUnhandledConnectionMessage(console.warn.mock.calls[0], {
+              url: socket.url,
+              searchParams: {},
+              protocols: [],
+              type: 'accept',
+            });
+          });
+        },
+      );
     });
 
     // Unlike HTTP requests, a connection opens by default, so a handler without a registered response still intercepts

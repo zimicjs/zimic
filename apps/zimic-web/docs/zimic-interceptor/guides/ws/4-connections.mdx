@@ -42,6 +42,8 @@ Interceptors accept connections by default, so mocking messages does not require
 
 Connection handlers can restrict which connections they match, delay the handshake, accept or reject the connection, and run an effect when it opens. A declared handler without a response accepts the connection. Learn more about how handlers are matched in [declaring connection handlers](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#declaring-connection-handlers).
 
+Connections that match no handler are [unhandled](/docs/zimic-interceptor/guides/ws/9-unhandled-connections.md). They still open by default, even if you declare handlers for other connections. To refuse them, use [`onUnhandledConnection: { action: 'reject' }`](/docs/zimic-interceptor/guides/ws/9-unhandled-connections.md#rejecting-unhandled-connections). If you do, every test that opens a connection needs a connection handler, including the ones that only mock messages.
+
 ### Running effects on connection
 
 Use [`handler.effect()`](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx#handlereffect) to run code when a client connects, before it sends any messages, such as sending an initial server message. The effect receives the [client](/docs/zimic-interceptor/api/ws/5-websocket-interceptor-client.mdx) of the connection.
@@ -169,7 +171,7 @@ await interceptor
 
 A connection is intercepted by every running interceptor [whose base URL matches the connection URL](/docs/zimic-interceptor/api/ws/1-create-websocket-interceptor.mdx) when it opens. Interceptors started after the connection opens do not receive it. A base URL with a trailing slash does not match the same URL without it.
 
-After [connection handlers](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#declaring-connection-handlers) accept the connection, each of these interceptors lists the client in [`interceptor.clients`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorclients) and can send server messages to it. Clearing an interceptor releases only its own hold on the connection. The connection stays open until every interceptor sharing it is cleared or stopped.
+After the connection is accepted, each of these interceptors lists the client in [`interceptor.clients`](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#interceptorclients) and can send server messages to it. Clearing an interceptor releases only its own hold on the connection. The connection stays open until every interceptor sharing it is cleared or stopped.
 
 An interceptor created with a [`protocol`](/docs/zimic-interceptor/api/ws/1-create-websocket-interceptor.mdx) holds only the connections its protocol claims. With [remote interceptors](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md), only the interceptors of one process and authentication token share a connection, as described in [When a message is unhandled](/docs/zimic-interceptor/guides/ws/8-unhandled-messages.md#when-a-message-is-unhandled).
 

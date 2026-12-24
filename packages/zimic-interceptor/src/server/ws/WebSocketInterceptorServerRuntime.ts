@@ -6,7 +6,7 @@ import type { WebSocket as Socket } from 'isomorphic-ws';
 import { WebSocket as ClientSocket } from 'ws';
 import * as z from 'zod';
 
-import { logUnhandledConnectionError } from '@/utils/logging';
+import { prepareUnhandledConnectionLog } from '@/utils/logging';
 import { isURLUnderBaseURL } from '@/utils/urls';
 import { WebSocketMessageAbortError } from '@/utils/webSocket';
 import InvalidWebSocketMessageError from '@/utils/webSocket/errors/InvalidWebSocketMessageError';
@@ -297,8 +297,8 @@ class WebSocketInterceptorServerRuntime {
       if (reply.action === 'claim') {
         connection.isClaimedByProtocol = true;
       } else {
-        // Unlike unhandled HTTP requests, accepted connections are not logged even without a matching connection
-        // handler, because interceptors accept connections by default.
+        // Interceptors decide whether to log the unhandled connections that reach them, so the server logs only the ones
+        // that no interceptor holds.
         connection.holders = connection.holders.filter((holder) => reply.acceptedInterceptorIds.includes(holder.id));
 
         // Local interceptors let connections that no holder accepts pass through to the network, but the interceptor
@@ -434,7 +434,7 @@ class WebSocketInterceptorServerRuntime {
     );
 
     // The message is sent to the worker once with all holders, so the worker tries their handlers together by creation
-    // order and applies the unhandled message strategy of the newest holder still holding the connection.
+    // order and applies the unhandled message strategy of the last started holder still running.
     this.webSocketServer.send(
       'interceptors/ws/messages/handle',
       {
@@ -504,10 +504,10 @@ class WebSocketInterceptorServerRuntime {
       holders: worker.interceptors.filter((interceptor) => isURLUnderBaseURL(requestURL.href, interceptor.baseURL)),
     }));
 
-    // Only one worker holds a connection, the same one that decides the unhandled message strategy. Other workers belong
-    // to other processes or authentication tokens, so they do not serve each other's connections. A connection goes to
-    // the newest worker with a running interceptor whose base URL is a prefix of the connection URL, even if that
-    // interceptor has no handlers, as HTTP requests do.
+    // Only one worker holds a connection, the same one that decides the unhandled connection and message strategies.
+    // Other workers belong to other processes or authentication tokens, so they do not serve each other's connections. A
+    // connection goes to the newest worker with a running interceptor whose base URL is a prefix of the connection URL,
+    // even if that interceptor has no handlers, as HTTP requests do.
     return workers.findLast((target) => target.holders.length > 0);
   }
 
@@ -519,11 +519,15 @@ class WebSocketInterceptorServerRuntime {
       return;
     }
 
-    await logUnhandledConnectionError(
-      this.getWebSocketRequestURL(request).href,
-      this.getWebSocketRequestProtocols(request),
+    const logUnhandledConnection = await prepareUnhandledConnectionLog(
+      {
+        url: this.getWebSocketRequestURL(request).href,
+        protocols: this.getWebSocketRequestProtocols(request),
+      },
       termination,
     );
+
+    logUnhandledConnection();
   }
 
   private getWebSocketRequestURL(request: IncomingMessage) {

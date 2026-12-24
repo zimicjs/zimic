@@ -19,7 +19,7 @@ import {
   usingWebSocketClient,
 } from '@tests/utils/webSocket';
 
-import { WebSocketInterceptorType } from '../../../interceptor/types/options';
+import { UnhandledConnectionStrategy, WebSocketInterceptorType } from '../../../interceptor/types/options';
 import RemoteWebSocketConnectionHandler from '../../RemoteWebSocketConnectionHandler';
 import { WebSocketConnectionHandler, WebSocketConnectionHandlerResponseComputedDeclaration } from '../../types/public';
 import { Schema, SharedWebSocketConnectionHandlerTestOptions } from './utils';
@@ -325,8 +325,10 @@ export function declareDefaultWebSocketConnectionHandlerTests(
       const responseStartedPromise = createPromiseWithResolvers<void>();
       const responseReleasedPromise = createPromiseWithResolvers<void>();
 
+      const onUnhandledConnection = vi.fn<UnhandledConnectionStrategy.DeclarationFactory>(() => ({ action: 'accept' }));
+
       await usingWebSocketInterceptor<Schema>(
-        { type, baseURL, connectionSaving: { enabled: true } },
+        { type, baseURL, connectionSaving: { enabled: true }, onUnhandledConnection },
         async (interceptor) => {
           const effect = vi.fn();
 
@@ -345,11 +347,12 @@ export function declareDefaultWebSocketConnectionHandlerTests(
           await declareAfterClear(handler.clear());
           responseReleasedPromise.resolve();
 
-          // A connection no handler decides is accepted.
+          // The unhandled connection strategy accepts the connection.
           const { socket, eventTypes } = await attemptPromise;
           socket.close();
 
           expect(eventTypes).toEqual(['open']);
+          expect(onUnhandledConnection).toHaveBeenCalledTimes(1);
           expect(effect).not.toHaveBeenCalled();
           expect(handler.connections).toHaveLength(0);
 

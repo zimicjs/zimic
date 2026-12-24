@@ -698,7 +698,7 @@ export function declareDelayWebSocketInterceptorTests(options: SharedWebSocketIn
 
             await vi.advanceTimersByTimeAsync(delay);
 
-            // A connection no handler decides is accepted.
+            // A connection no handler decides is accepted by default.
             const { socket, eventTypes } = await attemptPromise;
             socket.close();
 
@@ -748,7 +748,7 @@ export function declareDelayWebSocketInterceptorTests(options: SharedWebSocketIn
 
             await vi.advanceTimersByTimeAsync(delay);
 
-            // A connection no handler decides is accepted.
+            // A connection no handler decides is accepted by default.
             const { socket, eventTypes } = await attemptPromise;
             socket.close();
 

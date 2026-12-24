@@ -60,6 +60,8 @@ class RemoteWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
     this.webSocketClient = new WebSocketClient({
       url: options.serverURL.toString(),
       onUnexpectedClose: () => {
+        // The server refused the connections still being decided and can no longer report their close.
+        this.decidingClientIds.clear();
         this.releaseClaimedConnections();
         logUnexpectedServerDisconnection(options.serverURL);
       },
@@ -274,20 +276,23 @@ class RemoteWebSocketInterceptorWorker extends WebSocketInterceptorWorker {
 
     this.decidingClientIds.add(connection.clientId);
 
-    const handling = await this.handleConnectionWithHandlers(
+    // The client closed while the connection was decided, or the server stopped waiting for the decision and closed it.
+    const wasClosedWhileDeciding = () => !this.decidingClientIds.has(connection.clientId);
+
+    const handling = await this.handleConnection(
       { url: connection.url, protocols: connection.protocols },
       (interceptor) => {
         return holderInterceptors.some((registeredInterceptor) => {
           return registeredInterceptor.interceptor === interceptor && isHolding(registeredInterceptor);
         });
       },
-      { wasCleared },
+      { wasCleared, wasClosedWhileDeciding },
     );
 
-    // The client closed while the connection was decided, or the server stopped waiting for the decision and closed it.
-    const wasClosedWhileDeciding = !this.decidingClientIds.delete(connection.clientId);
+    const shouldReject = handling.action === 'reject' || wasClosedWhileDeciding();
+    this.decidingClientIds.delete(connection.clientId);
 
-    if (handling.action === 'reject' || wasClosedWhileDeciding) {
+    if (shouldReject) {
       return { action: 'reject' };
     }
 

@@ -3,6 +3,8 @@ import { createCachedDynamicImport } from '@zimic/utils/import';
 import { Logger } from '@zimic/utils/logging';
 import color from 'picocolors';
 
+import type { UnhandledRequestStrategy } from '@/http/interceptor/types/options';
+
 import { isClientSide } from './environment';
 
 export const logger = new Logger({
@@ -74,7 +76,7 @@ export async function formatValueToLog(value: unknown, options: { colors?: boole
   });
 }
 
-export async function logUnhandledRequestWarning(request: Request, action: 'bypass' | 'reject') {
+export async function logUnhandledRequestWarning(request: Request, action: UnhandledRequestStrategy.Action) {
   const body = await parseHttpBody(request.clone()).catch((error: unknown) => {
     logger.error('Failed to parse request body:', error);
     return null;
@@ -115,23 +117,49 @@ export async function logUnhandledMessageWarning(data: unknown, url: string) {
   );
 }
 
-export async function logUnhandledConnectionError(url: string, protocols: string[], action: 'reject' | 'close') {
+const UNHANDLED_CONNECTION_OUTCOMES = {
+  accept: color.yellow('accepted'),
+  reject: color.red('rejected'),
+  close: color.red('closed'),
+};
+
+type UnhandledConnectionOutcome = keyof typeof UNHANDLED_CONNECTION_OUTCOMES;
+
+// Formatting is asynchronous, so it is separate from printing. Callers can then check that the outcome still applies
+// and print it in one synchronous step.
+export async function prepareUnhandledConnectionLog(
+  connection: {
+    url: string;
+    protocols: readonly string[];
+    auth?: Record<string, unknown>;
+    namespace?: string;
+  },
+  action: UnhandledConnectionOutcome,
+) {
+  const { url, protocols, auth, namespace } = connection;
   const searchParams = new HttpSearchParams(new URL(url).searchParams);
 
-  const [formattedSearchParams, formattedProtocols] = await Promise.all([
+  const [formattedSearchParams, formattedProtocols, formattedAuth, formattedNamespace] = await Promise.all([
     formatValueToLog(searchParams.toObject()),
     formatValueToLog(protocols),
+    formatValueToLog(auth),
+    formatValueToLog(namespace),
   ]);
 
-  logger.error(
-    `Error: Connection was not handled and was ${color.red(action === 'close' ? 'closed' : 'rejected')}.\n\n `,
-    url,
-    '\n    Search params:',
-    formattedSearchParams,
-    '\n    Protocols:',
-    formattedProtocols,
-    '\n\nLearn more: https://zimic.dev/docs/interceptor/guides/ws/unhandled-connections',
-  );
+  return function logUnhandledConnection() {
+    logger[action === 'accept' ? 'warn' : 'error'](
+      `${action === 'accept' ? 'Warning:' : 'Error:'} Connection was not handled and was ` +
+        `${UNHANDLED_CONNECTION_OUTCOMES[action]}.\n\n `,
+      url,
+      '\n    Search params:',
+      formattedSearchParams,
+      '\n    Protocols:',
+      formattedProtocols,
+      ...(auth ? ['\n    Auth:', formattedAuth] : []),
+      ...(namespace ? ['\n    Namespace:', formattedNamespace] : []),
+      '\n\nLearn more: https://zimic.dev/docs/interceptor/guides/ws/unhandled-connections',
+    );
+  };
 }
 
 export async function logUnhandledSocketIONamespaceConnectionError(url: string, namespace: string) {

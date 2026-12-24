@@ -17,7 +17,7 @@ import {
 
 import RunningWebSocketInterceptorError from '../../errors/RunningWebSocketInterceptorError';
 import { createWebSocketInterceptor } from '../../factory';
-import { UnhandledMessageStrategy } from '../../types/options';
+import { UnhandledConnectionStrategy, UnhandledMessageStrategy } from '../../types/options';
 import { SUPPORTED_BASE_URL_PROTOCOLS } from '../../WebSocketInterceptorImplementation';
 import {
   RuntimeSharedWebSocketInterceptorTestsOptions,
@@ -1615,6 +1615,127 @@ export function declareBaseURLWebSocketInterceptorTests(options: RuntimeSharedWe
         },
       );
     });
+
+    it('should apply the unhandled connection strategy of the last started interceptor once if no interceptor handles a connection', async () => {
+      const olderOnUnhandledConnection = vi.fn<UnhandledConnectionStrategy.DeclarationFactory>();
+      const onUnhandledConnection = vi.fn<UnhandledConnectionStrategy.DeclarationFactory>(() => ({
+        action: 'accept',
+      }));
+
+      await usingWebSocketInterceptor<MessageSchema>(
+        { ...interceptorOptions, onUnhandledConnection: olderOnUnhandledConnection },
+        async (olderInterceptor) => {
+          await promiseIfRemote(
+            olderInterceptor
+              .connection()
+              .with(() => false)
+              .respond({ action: 'reject' }),
+            olderInterceptor,
+          );
+
+          await usingWebSocketInterceptor<MessageSchema>(
+            { ...interceptorOptions, onUnhandledConnection },
+            async (interceptor) => {
+              await promiseIfRemote(
+                interceptor
+                  .connection()
+                  .with(() => false)
+                  .respond({ action: 'reject' }),
+                interceptor,
+              );
+
+              await expectWebSocketConnectionToOpen(defaultBaseURL);
+
+              expect(onUnhandledConnection).toHaveBeenCalledTimes(1);
+              expect(olderOnUnhandledConnection).not.toHaveBeenCalled();
+            },
+          );
+        },
+      );
+    });
+
+    it('should apply the unhandled connection strategy of the last started interceptor once if it has a nested base URL and no handlers', async () => {
+      const nestedBaseURL = joinURL(defaultBaseURL, 'nested');
+
+      const olderOnUnhandledConnection = vi.fn<UnhandledConnectionStrategy.DeclarationFactory>();
+      const onUnhandledConnection = vi.fn<UnhandledConnectionStrategy.DeclarationFactory>(() => ({
+        action: 'accept',
+      }));
+
+      await usingWebSocketInterceptor<MessageSchema>(
+        { ...interceptorOptions, onUnhandledConnection: olderOnUnhandledConnection },
+        async (olderInterceptor) => {
+          await promiseIfRemote(
+            olderInterceptor
+              .connection()
+              .with(() => false)
+              .respond({ action: 'reject' }),
+            olderInterceptor,
+          );
+
+          await usingWebSocketInterceptor<MessageSchema>(
+            { ...interceptorOptions, baseURL: nestedBaseURL, onUnhandledConnection },
+            async () => {
+              await expectWebSocketConnectionToOpen(nestedBaseURL);
+
+              expect(onUnhandledConnection).toHaveBeenCalledTimes(1);
+              expect(olderOnUnhandledConnection).not.toHaveBeenCalled();
+            },
+          );
+        },
+      );
+    });
+
+    it('should apply the unhandled connection strategy of the last started interceptor once if no interceptor has handlers', async () => {
+      const olderOnUnhandledConnection = vi.fn<UnhandledConnectionStrategy.DeclarationFactory>();
+      const onUnhandledConnection = vi.fn<UnhandledConnectionStrategy.DeclarationFactory>(() => ({
+        action: 'accept',
+      }));
+
+      await usingWebSocketInterceptor<MessageSchema>(
+        { ...interceptorOptions, onUnhandledConnection: olderOnUnhandledConnection },
+        async () => {
+          await usingWebSocketInterceptor<MessageSchema>({ ...interceptorOptions, onUnhandledConnection }, async () => {
+            await expectWebSocketConnectionToOpen(defaultBaseURL);
+
+            expect(onUnhandledConnection).toHaveBeenCalledTimes(1);
+            expect(olderOnUnhandledConnection).not.toHaveBeenCalled();
+          });
+        },
+      );
+    });
+
+    // Authentication tokens apply only to remote interceptors, which share an interceptor server by token.
+    if (type === 'remote') {
+      it('should apply the unhandled connection strategy of the last started interceptor if only an older one using another authentication token has a matching handler', async () => {
+        const olderOnUnhandledConnection = vi.fn<UnhandledConnectionStrategy.DeclarationFactory>();
+        const onUnhandledConnection = vi.fn<UnhandledConnectionStrategy.DeclarationFactory>(() => ({
+          action: 'accept',
+        }));
+
+        await usingWebSocketInterceptor<MessageSchema>(
+          {
+            type: 'remote',
+            baseURL: defaultBaseURL,
+            auth: { token: 'older-token' },
+            onUnhandledConnection: olderOnUnhandledConnection,
+          },
+          async (olderInterceptor) => {
+            await olderInterceptor.connection().respond({ action: 'reject' });
+
+            await usingWebSocketInterceptor<MessageSchema>(
+              { type: 'remote', baseURL: defaultBaseURL, auth: { token: 'token' }, onUnhandledConnection },
+              async () => {
+                await expectWebSocketConnectionToOpen(defaultBaseURL);
+
+                expect(onUnhandledConnection).toHaveBeenCalledTimes(1);
+                expect(olderOnUnhandledConnection).not.toHaveBeenCalled();
+              },
+            );
+          },
+        );
+      });
+    }
 
     it('should not try older handlers if the newest one throws while handling a connection', async () => {
       await usingWebSocketInterceptor<MessageSchema>(

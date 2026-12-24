@@ -133,6 +133,21 @@ export interface WebSocketInterceptorConnectionRequest<
   auth: WebSocketInterceptorConnectionAuth<Schema, Path>;
 }
 
+/** @see {@link https://zimic.dev/docs/interceptor/guides/ws/unhandled-connections#dynamically-accepting-or-rejecting-unhandled-connections Dynamically accepting or rejecting unhandled connections} */
+export interface UnhandledWebSocketInterceptorConnectionRequest {
+  /** @see {@link https://zimic.dev/docs/interceptor/guides/ws/unhandled-connections#dynamically-accepting-or-rejecting-unhandled-connections Dynamically accepting or rejecting unhandled connections} */
+  url: string;
+
+  /** @see {@link https://zimic.dev/docs/interceptor/guides/ws/unhandled-connections#dynamically-accepting-or-rejecting-unhandled-connections Dynamically accepting or rejecting unhandled connections} */
+  protocols: readonly string[];
+
+  /** @see {@link https://zimic.dev/docs/interceptor/guides/ws/unhandled-connections#dynamically-accepting-or-rejecting-unhandled-connections Dynamically accepting or rejecting unhandled connections} */
+  searchParams: HttpSearchParams<Record<string, string | string[]>>;
+
+  /** @see {@link https://zimic.dev/docs/interceptor/guides/ws/unhandled-connections#dynamically-accepting-or-rejecting-unhandled-connections Dynamically accepting or rejecting unhandled connections} */
+  auth: Record<string, unknown> | undefined;
+}
+
 /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor-client `WebSocketInterceptorClient` API reference} */
 export interface WebSocketInterceptorClient<
   Schema extends WebSocketSchema = WebSocketSchema,

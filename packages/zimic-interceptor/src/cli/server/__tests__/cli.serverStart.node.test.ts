@@ -19,7 +19,7 @@ import {
 } from '@/interceptor/constants';
 import { DEFAULT_SERVER_LIFE_CYCLE_TIMEOUT } from '@/server/constants';
 import WebSocketClient from '@/utils/webSocket/WebSocketClient';
-import { verifyUnhandledConnectionError } from '@/ws/interceptor/__tests__/shared/utils';
+import { verifyUnhandledConnectionMessage } from '@/ws/interceptor/__tests__/shared/utils';
 import { RemoteWebSocketInterceptor } from '@/ws/interceptor/types/public';
 import { usingIgnoredConsole } from '@tests/utils/console';
 import { usingHttpInterceptor, usingWebSocketInterceptor } from '@tests/utils/interceptors';
@@ -71,10 +71,10 @@ describe('CLI > Server start', () => {
     '      --log-unhandled-connections  Whether to log an error when no interceptors',
     '                                   were found for the URL of a WebSocket',
     '                                   connection. If an interceptor was matched,',
-    '                                   the connection is handled by the interceptor',
-    '                                   itself, unless the interceptor stops, is',
-    '                                   cleared, disconnects, or fails before',
-    '                                   accepting it.                       [boolean]',
+    '                                   the logging behavior is configured in the',
+    '                                   interceptor itself, unless the interceptor',
+    '                                   stops, is cleared, disconnects, or fails',
+    '                                   before accepting the connection.    [boolean]',
     '  -t, --tokens-dir                 The directory where the authorized',
     '                                   interceptor authentication tokens are saved.',
     '                                   If provided, only remote interceptors bearing',
@@ -808,7 +808,7 @@ describe('CLI > Server start', () => {
         expect(console.warn).toHaveBeenCalledTimes(0);
         expect(console.error).toHaveBeenCalledTimes(1);
 
-        await verifyUnhandledConnectionError(console.error.mock.calls[0], {
+        await verifyUnhandledConnectionMessage(console.error.mock.calls[0], {
           url,
           searchParams: { room: 'general' },
           protocols: ['chat'],
@@ -845,6 +845,35 @@ describe('CLI > Server start', () => {
     },
   );
 
+  it('should not log unhandled connections again if the remote interceptor already logged them', async () => {
+    processArgvSpy.mockReturnValue(['node', './dist/cli.js', 'server', 'start', '--log-unhandled-connections']);
+
+    await usingIgnoredConsole(['log', 'error'], async (console) => {
+      await runCLI();
+
+      expect(server).toBeDefined();
+      expect(server!.isRunning).toBe(true);
+
+      const baseURL = `ws://localhost:${server!.port}/chat`;
+
+      await usingWebSocketInterceptor<ChatSchema>(
+        { type: 'remote', baseURL, onUnhandledConnection: { action: 'reject', log: true } },
+        async () => {
+          await expectWebSocketConnectionToBeRefused(baseURL);
+
+          expect(console.error).toHaveBeenCalledTimes(1);
+
+          await verifyUnhandledConnectionMessage(console.error.mock.calls[0], {
+            url: baseURL,
+            searchParams: {},
+            protocols: [],
+            type: 'reject',
+          });
+        },
+      );
+    });
+  });
+
   it('should not log connections rejected by the remote interceptor', async () => {
     processArgvSpy.mockReturnValue(['node', './dist/cli.js', 'server', 'start', '--log-unhandled-connections']);
 
@@ -871,7 +900,7 @@ describe('CLI > Server start', () => {
   it('should not log connections accepted by a remote interceptor without connection handlers', async () => {
     processArgvSpy.mockReturnValue(['node', './dist/cli.js', 'server', 'start', '--log-unhandled-connections']);
 
-    await usingIgnoredConsole(['log', 'error'], async (console) => {
+    await usingIgnoredConsole(['log', 'warn', 'error'], async (console) => {
       await runCLI();
 
       expect(server).toBeDefined();
@@ -882,6 +911,7 @@ describe('CLI > Server start', () => {
       await usingWebSocketInterceptor<ChatSchema>({ type: 'remote', baseURL }, async () => {
         await expectWebSocketConnectionToOpen(baseURL);
 
+        expect(console.warn).toHaveBeenCalledTimes(0);
         expect(console.error).toHaveBeenCalledTimes(0);
       });
     });
@@ -932,7 +962,7 @@ describe('CLI > Server start', () => {
 
             expect(console.error).toHaveBeenCalledTimes(1);
 
-            await verifyUnhandledConnectionError(console.error.mock.calls[0], {
+            await verifyUnhandledConnectionMessage(console.error.mock.calls[0], {
               url: baseURL,
               searchParams: {},
               protocols: [],

@@ -217,16 +217,16 @@ export function declareUnhandledMessageLoggingWebSocketInterceptorTests(
       );
     });
 
-    // No WebSocket counterpart for "should show a warning when logging is enabled and requests with array search params
-    // are unhandled and bypassed": message warnings log the connection URL as received, without formatting its search
-    // params.
+    // No WebSocket message counterpart for "should show a warning when logging is enabled and requests with array search
+    // params are unhandled and bypassed": message warnings log the connection URL as received, without formatting its
+    // search params.
 
     // No WebSocket counterpart for "should show an error when logging is enabled and requests with an unknown method are
     // unhandled and rejected": messages have no method.
 
-    // No WebSocket counterpart for "should show an error when logging is enabled and requests with array search params
-    // are unhandled and rejected": message warnings log the connection URL as received, without formatting its search
-    // params.
+    // No WebSocket message counterpart for "should show an error when logging is enabled and requests with array search
+    // params are unhandled and rejected": message warnings log the connection URL as received, without formatting its
+    // search params.
   });
 
   describe.each([{ declarationType: 'static' as const }, { declarationType: 'factory' as const }])(
@@ -429,8 +429,8 @@ export function declareUnhandledMessageLoggingWebSocketInterceptorTests(
     },
   );
 
-  // No WebSocket counterpart for "should throw an error if provided an unhandled request action that is not supported
-  // ($label)": unhandled messages have no action.
+  // No WebSocket message counterpart for "should throw an error if provided an unhandled request action that is not
+  // supported ($label)": unhandled messages have no action.
 
   // No WebSocket counterpart for "should throw an error if provided a bypass unhandled request action in a remote
   // interceptor": unhandled messages have no action.
