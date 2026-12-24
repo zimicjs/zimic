@@ -14,7 +14,7 @@ WebSocket interceptors are available from `@zimic/interceptor/experimental/ws`. 
 
 When a connection reaches a WebSocket interceptor and no [connection handler](/docs/zimic-interceptor/api/ws/4-websocket-connection-handler.mdx) decides it, the connection is considered **unhandled**. By default, unhandled connections are accepted and not logged, so tests that only mock messages do not need connection handlers.
 
-This default also applies after you declare connection handlers. If your tests validate connections, [reject the unhandled ones](#rejecting-unhandled-connections).
+This default also applies after you declare connection handlers. To verify connections, we recommend declaring handlers with the expected [restrictions and number of connections](/docs/zimic-interceptor/guides/ws/5-declarative-assertions.mdx) in the tests that need them, and keeping the default behavior in the others.
 
 In both [local](/docs/zimic-interceptor/guides/ws/1-local-websocket-interceptors.md) and [remote](/docs/zimic-interceptor/guides/ws/2-remote-websocket-interceptors.md) interceptors, unhandled connections can be either **accepted** or **rejected**. Accepted connections open, whereas rejected connections are refused before they open.
 
@@ -24,7 +24,7 @@ You can override this behavior per interceptor with `onUnhandledConnection` in [
 
 ## Rejecting unhandled connections
 
-Use `action: 'reject'` to refuse unhandled connections. This is useful for tests that validate connections, because an unexpected connection, such as one with a wrong token, fails instead of opening.
+Use `action: 'reject'` to refuse unhandled connections. This is useful if you want every connection to be explicitly declared, because an unexpected connection, such as one with a wrong token, fails instead of opening. However, every test that opens a connection will need a connection handler, including the ones that only mock messages.
 
 ```ts
 import { createWebSocketInterceptor } from '@zimic/interceptor/experimental/ws';

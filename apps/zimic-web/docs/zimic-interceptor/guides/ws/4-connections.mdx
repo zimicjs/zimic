@@ -42,7 +42,7 @@ Interceptors accept connections by default, so mocking messages does not require
 
 Connection handlers can restrict which connections they match, delay the handshake, accept or reject the connection, and run an effect when it opens. A declared handler without a response accepts the connection. Learn more about how handlers are matched in [declaring connection handlers](/docs/zimic-interceptor/api/ws/2-websocket-interceptor.mdx#declaring-connection-handlers).
 
-Connections that match no handler are [unhandled](/docs/zimic-interceptor/guides/ws/9-unhandled-connections.md). They still open by default, even if you declare handlers for other connections. To refuse them, use [`onUnhandledConnection: { action: 'reject' }`](/docs/zimic-interceptor/guides/ws/9-unhandled-connections.md#rejecting-unhandled-connections).
+Connections that match no handler are [unhandled](/docs/zimic-interceptor/guides/ws/9-unhandled-connections.md). They still open by default, even if you declare handlers for other connections. To refuse them, use [`onUnhandledConnection: { action: 'reject' }`](/docs/zimic-interceptor/guides/ws/9-unhandled-connections.md#rejecting-unhandled-connections). If you do, every test that opens a connection needs a connection handler, including the ones that only mock messages.
 
 ### Running effects on connection
 
