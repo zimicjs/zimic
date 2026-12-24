@@ -126,8 +126,8 @@ import {
   type WebSocketConnectionHandlerRestriction,
   type WebSocketConnectionHandlerStaticRestriction,
   type WebSocketConnectionHandlerComputedRestriction,
-  type UnhandledMessageStrategy,
   type UnhandledConnectionStrategy,
+  type UnhandledMessageStrategy,
   RunningWebSocketInterceptorError,
   NotRunningWebSocketInterceptorError,
   UnknownWebSocketInterceptorPlatformError,
@@ -552,13 +552,13 @@ describe('Exports', () => {
       expectTypeOf<RemoteWebSocketInterceptorOptions<never>>().not.toBeAny();
       expectTypeOf<WebSocketInterceptorMessageSaving>().not.toBeAny();
       expectTypeOf<WebSocketInterceptorConnectionSaving>().not.toBeAny();
-      expectTypeOf<UnhandledMessageStrategy>().not.toBeAny();
-      expectTypeOf<UnhandledMessageStrategy.Declaration>().not.toBeAny();
-      expectTypeOf<UnhandledMessageStrategy.DeclarationFactory>().not.toBeAny();
       expectTypeOf<UnhandledConnectionStrategy>().not.toBeAny();
       expectTypeOf<UnhandledConnectionStrategy.Action>().not.toBeAny();
       expectTypeOf<UnhandledConnectionStrategy.Declaration>().not.toBeAny();
       expectTypeOf<UnhandledConnectionStrategy.DeclarationFactory>().not.toBeAny();
+      expectTypeOf<UnhandledMessageStrategy>().not.toBeAny();
+      expectTypeOf<UnhandledMessageStrategy.Declaration>().not.toBeAny();
+      expectTypeOf<UnhandledMessageStrategy.DeclarationFactory>().not.toBeAny();
       expectTypeOf<InferWebSocketInterceptorSchema<never>>().not.toBeAny();
       expectTypeOf<InterceptedWebSocketInterceptorMessage<never>>().not.toBeAny();
       expectTypeOf<WebSocketInterceptorClient<never>>().not.toBeAny();
