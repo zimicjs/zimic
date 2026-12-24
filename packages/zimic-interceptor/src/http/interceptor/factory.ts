@@ -6,9 +6,10 @@ import LocalHttpInterceptor from './LocalHttpInterceptor';
 import RemoteHttpInterceptor from './RemoteHttpInterceptor';
 import {
   HttpInterceptorOptions,
+  LOCAL_UNHANDLED_REQUEST_ACTIONS,
   LocalHttpInterceptorOptions,
+  REMOTE_UNHANDLED_REQUEST_ACTIONS,
   RemoteHttpInterceptorOptions,
-  UnhandledRequestStrategy,
 } from './types/options';
 import {
   LocalHttpInterceptor as PublicLocalHttpInterceptor,
@@ -46,9 +47,9 @@ export function createHttpInterceptor<Schema extends HttpSchema>(
   assertTypeOf('options.onUnhandledRequest', options.onUnhandledRequest, ['object', 'function'], { optional: true });
 
   if (typeof options.onUnhandledRequest === 'object') {
-    const validActions: UnhandledRequestStrategy.Action[] = isRemoteHttpInterceptorOptions(options)
-      ? ['reject']
-      : ['bypass', 'reject'];
+    const validActions = isRemoteHttpInterceptorOptions(options)
+      ? REMOTE_UNHANDLED_REQUEST_ACTIONS
+      : LOCAL_UNHANDLED_REQUEST_ACTIONS;
 
     assertEnum('options.onUnhandledRequest.action', options.onUnhandledRequest.action, validActions);
     assertTypeOf('options.onUnhandledRequest.log', options.onUnhandledRequest.log, 'boolean', { optional: true });

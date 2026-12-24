@@ -3,6 +3,8 @@ import { createCachedDynamicImport } from '@zimic/utils/import';
 import { Logger } from '@zimic/utils/logging';
 import color from 'picocolors';
 
+import type { UnhandledRequestStrategy } from '@/http/interceptor/types/options';
+
 import { isClientSide } from './environment';
 
 export const logger = new Logger({
@@ -74,7 +76,7 @@ export async function formatValueToLog(value: unknown, options: { colors?: boole
   });
 }
 
-export async function logUnhandledRequestWarning(request: Request, action: 'bypass' | 'reject') {
+export async function logUnhandledRequestWarning(request: Request, action: UnhandledRequestStrategy.Action) {
   const body = await parseHttpBody(request.clone()).catch((error: unknown) => {
     logger.error('Failed to parse request body:', error);
     return null;

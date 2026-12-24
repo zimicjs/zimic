@@ -8,7 +8,7 @@ import {
   WebSocketInterceptorOptions,
   LocalWebSocketInterceptorOptions,
   RemoteWebSocketInterceptorOptions,
-  UnhandledConnectionStrategy,
+  UNHANDLED_CONNECTION_ACTIONS,
 } from './types/options';
 import {
   LocalWebSocketInterceptor as PublicLocalWebSocketInterceptor,
@@ -69,9 +69,11 @@ export function createWebSocketInterceptor<Schema extends WebSocketSchema>(
   });
 
   if (typeof options.onUnhandledConnection === 'object') {
-    const validActions: UnhandledConnectionStrategy.Action[] = ['accept', 'reject'];
-
-    assertEnum('options.onUnhandledConnection.action', options.onUnhandledConnection.action, validActions);
+    assertEnum(
+      'options.onUnhandledConnection.action',
+      options.onUnhandledConnection.action,
+      UNHANDLED_CONNECTION_ACTIONS,
+    );
     assertTypeOf('options.onUnhandledConnection.log', options.onUnhandledConnection.log, 'boolean', { optional: true });
   }
 

@@ -4,6 +4,7 @@ import type { IncomingMessage, ServerResponse } from 'http';
 import type { WebSocket as Socket } from 'isomorphic-ws';
 import * as z from 'zod';
 
+import { REMOTE_UNHANDLED_REQUEST_ACTIONS } from '@/http/interceptor/types/options';
 import HttpInterceptorWorker from '@/http/interceptorWorker/HttpInterceptorWorker';
 import { deserializeResponse, type SerializedHttpRequest, serializeRequest } from '@/utils/fetch';
 import { logUnhandledRequestWarning } from '@/utils/logging';
@@ -29,7 +30,7 @@ const requestHandlingReplySchema = z.object({
   response: z
     .object({
       type: z.enum(['basic', 'cors', 'default', 'error', 'opaque', 'opaqueredirect']),
-      action: z.enum(['bypass', 'reject']).optional(),
+      action: z.enum(REMOTE_UNHANDLED_REQUEST_ACTIONS).optional(),
       status: z.union([z.literal(0), z.number().int().min(200).max(599)]),
       statusText: z.string(),
       headers: z.record(z.string(), z.string()),

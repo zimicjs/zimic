@@ -30,7 +30,12 @@ import NotRunningHttpInterceptorError from '../interceptor/errors/NotRunningHttp
 import HttpInterceptorImplementation, {
   AnyHttpInterceptorImplementation,
 } from '../interceptor/HttpInterceptorImplementation';
-import { HttpInterceptorPlatform, HttpInterceptorType, UnhandledRequestStrategy } from '../interceptor/types/options';
+import {
+  HttpInterceptorPlatform,
+  HttpInterceptorType,
+  LOCAL_UNHANDLED_REQUEST_ACTIONS,
+  UnhandledRequestStrategy,
+} from '../interceptor/types/options';
 import {
   UnhandledHttpInterceptorRequestPath,
   UnhandledHttpInterceptorRequestMethodSchema,
@@ -49,6 +54,10 @@ import { DEFAULT_UNHANDLED_REQUEST_STRATEGY } from './constants';
 import { HttpInterceptorWorkerType } from './types/options';
 
 const RESPONSE_ACTION_SYMBOL = Symbol.for('HttpResponse.action');
+
+function isResponseAction(value: unknown): value is UnhandledRequestStrategy.Action {
+  return LOCAL_UNHANDLED_REQUEST_ACTIONS.includes(value as UnhandledRequestStrategy.Action);
+}
 
 export type HttpClearTarget = AnyHttpInterceptorImplementation | AnyHttpRequestHandlerImplementation;
 
@@ -431,7 +440,7 @@ abstract class HttpInterceptorWorker {
 
     /* istanbul ignore if -- @preserve
      * This is just a type guard to ensure the value is valid. In practice, this condition should never be true. */
-    if (action !== 'bypass' && action !== 'reject') {
+    if (!isResponseAction(action)) {
       return undefined;
     }
 

@@ -9,13 +9,16 @@ export type HttpInterceptorType = 'local' | 'remote';
 /** @see {@link https://zimic.dev/docs/interceptor/api/http-interceptor#interceptorplatform `interceptor.platform` API reference} */
 export type HttpInterceptorPlatform = 'node' | 'browser';
 
+export const LOCAL_UNHANDLED_REQUEST_ACTIONS = Object.freeze(['bypass', 'reject'] as const);
+export const REMOTE_UNHANDLED_REQUEST_ACTIONS = Object.freeze(['reject'] as const);
+
 /** @see {@link https://zimic.dev/docs/interceptor/guides/http/unhandled-requests Unhandled requests} */
 export namespace UnhandledRequestStrategy {
   /** @see {@link https://zimic.dev/docs/interceptor/guides/http/unhandled-requests Unhandled requests} */
-  export type LocalAction = 'bypass' | 'reject';
+  export type LocalAction = (typeof LOCAL_UNHANDLED_REQUEST_ACTIONS)[number];
 
   /** @see {@link https://zimic.dev/docs/interceptor/guides/http/unhandled-requests Unhandled requests} */
-  export type RemoteAction = 'reject';
+  export type RemoteAction = (typeof REMOTE_UNHANDLED_REQUEST_ACTIONS)[number];
 
   /** @see {@link https://zimic.dev/docs/interceptor/guides/http/unhandled-requests Unhandled requests} */
   export type Action = LocalAction | RemoteAction;

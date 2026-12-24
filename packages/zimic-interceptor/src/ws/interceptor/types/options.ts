@@ -11,10 +11,12 @@ export type WebSocketInterceptorType = 'local' | 'remote';
 /** @see {@link https://zimic.dev/docs/interceptor/api/websocket-interceptor#interceptorplatform `interceptor.platform` API reference} */
 export type WebSocketInterceptorPlatform = 'node' | 'browser';
 
+export const UNHANDLED_CONNECTION_ACTIONS = Object.freeze(['accept', 'reject'] as const);
+
 /** @see {@link https://zimic.dev/docs/interceptor/guides/ws/unhandled-connections Unhandled connections} */
 export namespace UnhandledConnectionStrategy {
   /** @see {@link https://zimic.dev/docs/interceptor/guides/ws/unhandled-connections Unhandled connections} */
-  export type Action = 'accept' | 'reject';
+  export type Action = (typeof UNHANDLED_CONNECTION_ACTIONS)[number];
 
   /** @see {@link https://zimic.dev/docs/interceptor/guides/ws/unhandled-connections Unhandled connections} */
   export interface Declaration {
