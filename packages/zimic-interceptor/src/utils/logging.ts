@@ -13,10 +13,21 @@ export const logger = new Logger({
 
 const importUtil = createCachedDynamicImport(() => import('util'));
 
+const undefinedLogToken = '\u0000zimic:undefined\u0000';
+const quotedUndefinedLogToken = JSON.stringify(undefinedLogToken);
+
 function stringifyJSONToLog(value: unknown): string {
   return JSON.stringify(
     value,
     (_key, value) => {
+      if (value === undefined) {
+        return undefinedLogToken;
+      }
+
+      if (value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+        return value;
+      }
+
       // eslint-disable-next-line @typescript-eslint/no-use-before-define
       return stringifyValueToLog(value, {
         fallback: (value) => value as string,
@@ -25,6 +36,7 @@ function stringifyJSONToLog(value: unknown): string {
     2,
   )
     .replace(/\n\s*/g, ' ')
+    .replaceAll(quotedUndefinedLogToken, 'undefined')
     .replace(/"(File { name: '.*?', type: '.*?', size: \d*? })"/g, '$1')
     .replace(/"(Blob { type: '.*?', size: \d*? })"/g, '$1')
     .replace(/"(\w+ { byteLength: \d*? })"/g, '$1');

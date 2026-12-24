@@ -155,6 +155,29 @@ export function declareTimesWebSocketInterceptorTests(options: RuntimeSharedWebS
       });
     });
 
+    it('should intercept a range starting at one message with no upper bound', async () => {
+      await usingWebSocketInterceptor<MessageSchema>(interceptorOptions, async (interceptor) => {
+        await promiseIfRemote(
+          interceptor.message().respond({ type: 'delete', id: '1' }).times(1, Infinity),
+          interceptor,
+        );
+
+        await expectWebSocketTimesCheckError(() => promiseIfRemote(interceptor.checkTimes(), interceptor), {
+          handler: 'message',
+          message: 'Expected at least 1 message, but got 0.',
+          expectedNumberOfMatches: { min: 1, max: Infinity },
+        });
+
+        await usingWebSocketClient<MessageSchema, '/'>(baseURL, async (client) => {
+          await sendMatchingMessage(client, 'one');
+          await promiseIfRemote(interceptor.checkTimes(), interceptor);
+
+          await sendMatchingMessage(client, 'two');
+          await promiseIfRemote(interceptor.checkTimes(), interceptor);
+        });
+      });
+    });
+
     it('should intercept less than the minimum number of messages limited in a range', async () => {
       await usingWebSocketInterceptor<MessageSchema>(interceptorOptions, async (interceptor) => {
         await promiseIfRemote(interceptor.message().respond({ type: 'delete', id: '1' }).times(2, 3), interceptor);
@@ -953,6 +976,24 @@ export function declareTimesWebSocketInterceptorTests(options: RuntimeSharedWebS
           await promiseIfRemote(interceptor.connection().respond({ action: 'reject' }).times(0, 3), interceptor);
 
           await promiseIfRemote(interceptor.checkTimes(), interceptor);
+
+          await expectWebSocketConnectionToBeRefused(baseURL);
+          await promiseIfRemote(interceptor.checkTimes(), interceptor);
+
+          await expectWebSocketConnectionToBeRefused(baseURL);
+          await promiseIfRemote(interceptor.checkTimes(), interceptor);
+        });
+      });
+
+      it('should intercept a range starting at one connection with no upper bound', async () => {
+        await usingWebSocketInterceptor<MessageSchema>(interceptorOptions, async (interceptor) => {
+          await promiseIfRemote(interceptor.connection().respond({ action: 'reject' }).times(1, Infinity), interceptor);
+
+          await expectWebSocketTimesCheckError(() => promiseIfRemote(interceptor.checkTimes(), interceptor), {
+            handler: 'connection',
+            message: 'Expected at least 1 connection, but got 0.',
+            expectedNumberOfMatches: { min: 1, max: Infinity },
+          });
 
           await expectWebSocketConnectionToBeRefused(baseURL);
           await promiseIfRemote(interceptor.checkTimes(), interceptor);

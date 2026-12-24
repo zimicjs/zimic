@@ -926,7 +926,7 @@ export function declareClearWebSocketInterceptorTests(options: RuntimeSharedWebS
                 `  ${color.green('- Expected')}`,
                 `  ${color.red('+ Received')}`,
                 '',
-                '1: { "type": "client", "index": "1" }',
+                '1: { "type": "client", "index": 1 }',
                 '     Computed restriction:',
                 `       ${color.green('- return true')}`,
                 `       ${color.red('+ return false')}`,
