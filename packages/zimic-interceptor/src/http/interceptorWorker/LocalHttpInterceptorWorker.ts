@@ -149,14 +149,6 @@ class LocalHttpInterceptorWorker extends HttpInterceptorWorker {
       return this.bypassOrRejectUnhandledRequest(request);
     }
 
-    if (request.method === 'HEAD') {
-      return new Response(null, {
-        status: response.status,
-        statusText: response.statusText,
-        headers: response.headers,
-      });
-    }
-
     return response;
   }
 

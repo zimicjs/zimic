@@ -232,6 +232,8 @@ export function declareConnectionsWebSocketInterceptorTests(
     });
   });
 
+  // No WebSocket counterpart for "should support rejecting HEAD requests": WebSocket connections have no HTTP methods.
+
   // Remote interceptors refuse handshakes through a real server, and Node 22 dispatches only `error` for a refused
   // handshake, without a `close` event to assert.
   if (type === 'local') {

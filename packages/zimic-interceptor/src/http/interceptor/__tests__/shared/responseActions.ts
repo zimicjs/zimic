@@ -141,6 +141,19 @@ export function declareResponseActionsHttpInterceptorTests(options: RuntimeShare
     });
   });
 
+  it('should support rejecting HEAD requests', async () => {
+    await usingHttpInterceptor<{
+      '/users': { HEAD: MethodSchema };
+    }>(interceptorOptions, async (interceptor) => {
+      const handler = await promiseIfRemote(interceptor.head('/users').respond({ action: 'reject' }), interceptor);
+
+      const responsePromise = fetch(joinURL(baseURL, '/users'), { method: 'HEAD' });
+      await expectFetchError(responsePromise);
+
+      expect(handler.requests).toHaveLength(0);
+    });
+  });
+
   it('should not consider other suitable handlers after rejecting a request', async () => {
     await usingHttpInterceptor<{
       '/users': { GET: MethodSchema };

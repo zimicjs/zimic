@@ -1,4 +1,4 @@
-import type { HttpBody, HttpHeadersInit, HttpMethod, HttpRequest, HttpSchema } from '@zimic/http';
+import type { HttpBody, HttpHeadersInit, HttpRequest, HttpSchema } from '@zimic/http';
 
 import {
   INTERCEPTOR_SERVER_RPC_PROTOCOL_PARAMETER,
@@ -10,7 +10,6 @@ import UnsupportedResponseBypassError from '@/server/errors/UnsupportedResponseB
 import { HttpWorkerReset, InterceptorServerWebSocketSchema } from '@/server/types/schema';
 import { isClientSide, isServerSide } from '@/utils/environment';
 import { deserializeRequest, serializeResponse } from '@/utils/fetch';
-import { methodCanHaveResponseBody } from '@/utils/http';
 import { logUnexpectedServerDisconnection } from '@/utils/logging';
 import { WebSocketMessageAbortError } from '@/utils/webSocket';
 import { WebSocketEventMessage } from '@/utils/webSocket/types';
@@ -128,12 +127,12 @@ class RemoteHttpInterceptorWorker extends HttpInterceptorWorker {
       return abortSignal.aborted;
     }
 
-    const { response: rawResponse, matchedSomeHandler } = await this.createResponseWithHandlers(request, {
+    const { response, matchedSomeHandler } = await this.createResponseWithHandlers(request, {
       wasCleared: this.clearTracker.createClearCheck(numberOfResets),
       abortSignal,
     });
 
-    if (!rawResponse) {
+    if (!response) {
       if (wasAborted()) {
         return { response: null, matchedSomeHandler, wasUnhandledRequestLogged: false };
       }
@@ -155,10 +154,6 @@ class RemoteHttpInterceptorWorker extends HttpInterceptorWorker {
 
       return { response: null, matchedSomeHandler, wasUnhandledRequestLogged };
     }
-
-    const response = methodCanHaveResponseBody(request.method as HttpMethod)
-      ? rawResponse
-      : new Response(null, rawResponse);
 
     return { response: await serializeResponse(response), matchedSomeHandler, wasUnhandledRequestLogged: false };
   }
