@@ -33,6 +33,10 @@
       "outputs": [".eslintcache"]
     },
 
+    "//#lint:turbo": {
+      "inputs": ["context7.json", "eslint.config.mjs"]
+    },
+
     "types:check": {
       "dependsOn": ["^build"],
       "outputs": ["tsconfig.tsbuildinfo"]
