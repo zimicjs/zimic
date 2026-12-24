@@ -75,7 +75,7 @@ createWebSocketInterceptor<Schema>(options);
    - **onUnhandledConnection**: `UnhandledConnectionStrategy | undefined`
 
      The strategy to use for [unhandled connections](/docs/zimic-interceptor/guides/ws/9-unhandled-connections.md). If a connection reaches the interceptor, but no matching handler exists, this strategy will be used. If a function is provided, it will be called with the unhandled connection. If not set, unhandled connections are accepted without logging.
-     - **action**: `'accept' | 'reject'`
+     - **action**: `'accept' | 'reject'` (default: `'accept'`)
 
        The action to take when a connection is unhandled. When set to `'accept'`, the connection opens. When set to `'reject'`, the connection is refused before it opens. Both actions are supported by local and remote interceptors.
 
