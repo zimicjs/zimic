@@ -295,6 +295,32 @@ export function declareTimesWebSocketMessageHandlerTests(
       );
     });
 
+    it('should match less than the minimum number of messages limited in a range without a maximum', async () => {
+      await usingWebSocketInterceptor<Schema>(
+        { type, baseURL, messageSaving: { enabled: true } },
+        async (interceptor) => {
+          const handler = await interceptor.message().respond({ type: 'delete', id: '1' }).times(1, Infinity);
+
+          await expectWebSocketTimesCheckError(() => handler.checkTimes(), {
+            handler: 'message',
+            message: 'Expected at least 1 message, but got 0.',
+            expectedNumberOfMatches: { min: 1, max: Infinity },
+          });
+
+          await usingWebSocketClient<Schema>(baseURL, async (client) => {
+            for (const text of ['one', 'two']) {
+              const response = waitForWebSocketClientMessage(client);
+
+              client.send(JSON.stringify({ type: 'create', body: { text } }));
+              await response;
+
+              await handler.checkTimes();
+            }
+          });
+        },
+      );
+    });
+
     it('should match the maximum number of messages limited in a range', async () => {
       await usingWebSocketInterceptor<Schema>(
         { type, baseURL, messageSaving: { enabled: true } },
@@ -627,7 +653,9 @@ export function declareTimesWebSocketMessageHandlerTests(
               .times(1);
 
             await usingWebSocketClient<Schema>(baseURL, async (client) => {
-              client.send(JSON.stringify({ type: 'create', body: { text: 'hello', priority: 1 } }));
+              client.send(
+                JSON.stringify({ type: 'create', body: { text: 'hello', priority: 1, pinned: true, replyTo: null } }),
+              );
 
               await waitFor(() =>
                 expectWebSocketTimesCheckError(() => handler.checkTimes(), {
@@ -640,10 +668,12 @@ export function declareTimesWebSocketMessageHandlerTests(
                     `  ${color.green('- Expected')}`,
                     `  ${color.red('+ Received')}`,
                     '',
-                    '1: { "type": "create", "body": { "text": "hello", "priority": "1" } }',
+                    '1: { "type": "create", "body": { "text": "hello", "priority": 1, "pinned": true, "replyTo": null } }',
                     '     Data:',
                     `       ${color.green('- { "type": "create", "body": { "text": "hello" } }')}`,
-                    `       ${color.red('+ { "type": "create", "body": { "text": "hello", "priority": "1" } }')}`,
+                    `       ${color.red(
+                      '+ { "type": "create", "body": { "text": "hello", "priority": 1, "pinned": true, "replyTo": null } }',
+                    )}`,
                   ].join('\n'),
                   expectedNumberOfMatches: 1,
                 }),

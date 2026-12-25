@@ -282,6 +282,27 @@ export function declareTimesWebSocketConnectionHandlerTests(
       );
     });
 
+    it('should match less than the minimum number of connections limited in a range without a maximum', async () => {
+      await usingWebSocketInterceptor<Schema>(
+        { type, baseURL, connectionSaving: { enabled: true } },
+        async (interceptor) => {
+          const handler = await interceptor.connection().respond({ action: 'reject' }).times(1, Infinity);
+
+          await expectWebSocketTimesCheckError(() => handler.checkTimes(), {
+            handler: 'connection',
+            message: 'Expected at least 1 connection, but got 0.',
+            expectedNumberOfMatches: { min: 1, max: Infinity },
+          });
+
+          await expectWebSocketConnectionToBeRefused(baseURL);
+          await handler.checkTimes();
+
+          await expectWebSocketConnectionToBeRefused(baseURL);
+          await handler.checkTimes();
+        },
+      );
+    });
+
     it('should match the maximum number of connections limited in a range', async () => {
       await usingWebSocketInterceptor<Schema>(
         { type, baseURL, connectionSaving: { enabled: true } },

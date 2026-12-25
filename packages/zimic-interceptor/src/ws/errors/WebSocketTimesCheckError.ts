@@ -39,17 +39,20 @@ function createTimesCheckErrorHeader({
 }: WebSocketTimesCheckErrorOptions) {
   const subjectPrefix = hasRestrictions ? 'matching ' : '';
 
+  const hasMaximum = limits.min !== limits.max && Number.isFinite(limits.max);
+
+  // The noun follows the last number in the message, which is the minimum when no maximum is shown.
+  const lastNumberInMessage = hasMaximum ? limits.max : limits.min;
+
   return [
     'Expected ',
 
     limits.min === limits.max ? 'exactly ' : 'at least ',
     limits.min,
 
-    limits.min === limits.max && (limits.min === 1 ? ` ${subjectPrefix}${subject}` : ` ${subjectPrefix}${subject}s`),
+    hasMaximum && ` and at most ${limits.max}`,
 
-    limits.min !== limits.max && Number.isFinite(limits.max) && ` and at most ${limits.max}`,
-
-    limits.min !== limits.max && (limits.max === 1 ? ` ${subjectPrefix}${subject}` : ` ${subjectPrefix}${subject}s`),
+    lastNumberInMessage === 1 ? ` ${subjectPrefix}${subject}` : ` ${subjectPrefix}${subject}s`,
 
     ', but got ',
     numberOfMatches,

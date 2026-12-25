@@ -13,26 +13,7 @@ export const logger = new Logger({
 
 const importUtil = createCachedDynamicImport(() => import('util'));
 
-function stringifyJSONToLog(value: unknown): string {
-  return JSON.stringify(
-    value,
-    (_key, value) => {
-      // eslint-disable-next-line @typescript-eslint/no-use-before-define
-      return stringifyValueToLog(value, {
-        fallback: (value) => value as string,
-      });
-    },
-    2,
-  )
-    .replace(/\n\s*/g, ' ')
-    .replace(/"(File { name: '.*?', type: '.*?', size: \d*? })"/g, '$1')
-    .replace(/"(Blob { type: '.*?', size: \d*? })"/g, '$1')
-    .replace(/"(\w+ { byteLength: \d*? })"/g, '$1');
-}
-
-export function stringifyValueToLog(value: unknown, options: { fallback?: (value: unknown) => string } = {}): string {
-  const { fallback = stringifyJSONToLog } = options;
-
+function stringifySpecialValueToLog(value: unknown): string | undefined {
   if (value === null || value === undefined || typeof value !== 'object') {
     return String(value);
   }
@@ -53,7 +34,42 @@ export function stringifyValueToLog(value: unknown, options: { fallback?: (value
     return `${value.constructor.name} { byteLength: ${value.byteLength} }`;
   }
 
-  return fallback(value);
+  return undefined;
+}
+
+// Marks the values written by `stringifySpecialValueToLog` inside a JSON, such as `undefined` and files, so their quotes
+// can be removed after stringifying.
+const UNQUOTED_JSON_VALUE_MARKER = '\u0000@zimic/interceptor:unquoted\u0000';
+
+const JSON_STRING_PATTERN = /"(?:[^"\\]|\\.)*"/g;
+
+function stringifyJSONToLog(value: unknown): string {
+  return JSON.stringify(
+    value,
+    (_key, value: unknown) => {
+      // JSON keeps the quotes of strings only, so the string `'1'` and the number `1` are logged differently.
+      if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+        return value;
+      }
+
+      const stringifiedValue = stringifySpecialValueToLog(value);
+      return stringifiedValue === undefined ? value : `${UNQUOTED_JSON_VALUE_MARKER}${stringifiedValue}`;
+    },
+    2,
+  )
+    .replace(/\n\s*/g, ' ')
+    .replace(JSON_STRING_PATTERN, (stringifiedString) => {
+      const string = JSON.parse(stringifiedString) as string;
+
+      return string.startsWith(UNQUOTED_JSON_VALUE_MARKER)
+        ? string.slice(UNQUOTED_JSON_VALUE_MARKER.length)
+        : stringifiedString;
+    });
+}
+
+export function stringifyValueToLog(value: unknown, options: { fallback?: (value: unknown) => string } = {}): string {
+  const { fallback = stringifyJSONToLog } = options;
+  return stringifySpecialValueToLog(value) ?? fallback(value);
 }
 
 export async function formatValueToLog(value: unknown, options: { colors?: boolean } = {}) {

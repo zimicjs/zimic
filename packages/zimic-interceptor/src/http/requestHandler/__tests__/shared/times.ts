@@ -258,6 +258,26 @@ export function declareTimesHttpRequestHandlerTests(
       await promiseIfRemote(handler.checkTimes(), handler);
     });
 
+    it('should match less than the minimum number of requests limited in a range without a maximum', async () => {
+      const handler = new Handler<Schema, 'POST', '/users'>(interceptorImplementation, 'POST', '/users')
+        .respond({ status: 200, body: { success: true } })
+        .times(1, Infinity);
+
+      await expectHttpTimesCheckError(() => promiseIfRemote(handler.checkTimes(), handler), {
+        message: 'Expected at least 1 request, but got 0.',
+        expectedNumberOfRequests: { min: 1, max: Infinity },
+      });
+
+      const request = new Request(joinURL(baseURL, '/users'), { method: 'POST' });
+      const parsedRequest = await HttpInterceptorWorker.parseRawRequest<'/users', MethodSchema>(request);
+
+      expect(await handler.matchesRequest(parsedRequest)).toEqual<HttpRequestHandlerRequestMatch>({ success: true });
+      await promiseIfRemote(handler.checkTimes(), handler);
+
+      expect(await handler.matchesRequest(parsedRequest)).toEqual<HttpRequestHandlerRequestMatch>({ success: true });
+      await promiseIfRemote(handler.checkTimes(), handler);
+    });
+
     it('should match the maximum number of requests limited in a range', async () => {
       const handler = new Handler<Schema, 'POST', '/users'>(interceptorImplementation, 'POST', '/users')
         .respond({ status: 200, body: { success: true } })
@@ -721,7 +741,7 @@ export function declareTimesHttpRequestHandlerTests(
         const request = new Request(joinURL(baseURL, '/users'), {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ name: '1', value: [1] }),
+          body: JSON.stringify({ name: 1, value: [1, true, null] }),
         });
         const parsedRequest = await HttpInterceptorWorker.parseRawRequest<'/users', MethodSchema>(request);
 
@@ -731,7 +751,7 @@ export function declareTimesHttpRequestHandlerTests(
           diff: {
             body: {
               expected: { name: '1' },
-              received: { name: '1', value: [1] },
+              received: { name: 1, value: [1, true, null] },
             },
           },
         });
@@ -748,7 +768,7 @@ export function declareTimesHttpRequestHandlerTests(
             `1: POST ${joinURL(baseURL, '/users')}`,
             '     Body:',
             `       ${color.green('- { "name": "1" }')}`,
-            `       ${color.red('+ { "name": "1", "value": [ "1" ] }')}`,
+            `       ${color.red('+ { "name": 1, "value": [ 1, true, null ] }')}`,
           ].join('\n'),
           expectedNumberOfRequests: 1,
         });

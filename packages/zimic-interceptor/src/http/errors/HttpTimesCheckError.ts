@@ -25,21 +25,20 @@ function createTimesCheckErrorHeader({
 }: HttpTimesCheckErrorOptions) {
   const requestPrefix = hasRestrictions ? 'matching ' : '';
 
+  const hasMaximum = requestLimits.min !== requestLimits.max && Number.isFinite(requestLimits.max);
+
+  // The noun follows the last number in the message, which is the minimum when no maximum is shown.
+  const lastNumberInMessage = hasMaximum ? requestLimits.max : requestLimits.min;
+
   return [
     'Expected ',
 
     requestLimits.min === requestLimits.max ? 'exactly ' : 'at least ',
     requestLimits.min,
 
-    requestLimits.min === requestLimits.max &&
-      (requestLimits.min === 1 ? ` ${requestPrefix}request` : ` ${requestPrefix}requests`),
+    hasMaximum && ` and at most ${requestLimits.max}`,
 
-    requestLimits.min !== requestLimits.max &&
-      Number.isFinite(requestLimits.max) &&
-      ` and at most ${requestLimits.max}`,
-
-    requestLimits.min !== requestLimits.max &&
-      (requestLimits.max === 1 ? ` ${requestPrefix}request` : ` ${requestPrefix}requests`),
+    lastNumberInMessage === 1 ? ` ${requestPrefix}request` : ` ${requestPrefix}requests`,
 
     ', but got ',
     numberOfMatchedRequests,
