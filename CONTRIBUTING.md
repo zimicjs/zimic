@@ -219,7 +219,7 @@ When you've finished your work and pushed your changes, [open a pull request](ht
 
 Keep the checklist in the "Checks" section exactly as it is in the template. Read each item and mark its checkbox once you have completed it or confirmed that it does not apply. To add details, such as the commands you ran, use the "Changes" section or a paragraph after the checklist.
 
-In the pull request title, follow the same guidelines as the [commit messages](#committing). Differently from commits though, suffix the title with the issue number (e.g. `(#123)`) to make it easier to understand which issue the pull request is related to.
+In the pull request title, follow the same guidelines as the [commit messages](#commits). Differently from commits though, suffix the title with the issue number (e.g. `(#123)`) to make it easier to understand which issue the pull request is related to.
 
 An example of a valid pull request title:
 
