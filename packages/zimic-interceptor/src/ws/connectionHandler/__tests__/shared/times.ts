@@ -402,6 +402,27 @@ export function declareTimesWebSocketConnectionHandlerTests(
         },
       );
     });
+
+    it('should match a range starting at one connection with no upper bound', async () => {
+      await usingWebSocketInterceptor<Schema>(
+        { type, baseURL, connectionSaving: { enabled: true } },
+        async (interceptor) => {
+          const handler = await interceptor.connection().respond({ action: 'reject' }).times(1, Infinity);
+
+          await expectWebSocketTimesCheckError(() => handler.checkTimes(), {
+            handler: 'connection',
+            message: 'Expected at least 1 connection, but got 0.',
+            expectedNumberOfMatches: { min: 1, max: Infinity },
+          });
+
+          await expectWebSocketConnectionToBeRefused(baseURL);
+          await handler.checkTimes();
+
+          await expectWebSocketConnectionToBeRefused(baseURL);
+          await handler.checkTimes();
+        },
+      );
+    });
   });
 
   describe('Unmatched connections', () => {
@@ -550,8 +571,58 @@ export function declareTimesWebSocketConnectionHandlerTests(
         );
       });
 
-      // No WebSocket counterpart for "should consider requests unmatched due to JSON body requests in times check errors":
+      // No WebSocket connection counterpart for "should consider requests unmatched due to JSON body requests in times check errors":
       // a handshake has no body.
+
+      // No WebSocket connection counterpart for "should consider requests unmatched due to exact JSON body requests in times check errors":
+      // a handshake has no body.
+
+      // No WebSocket connection counterpart for "should serialize non-string JSON values without quotes in times check errors":
+      // without Socket.IO, a handshake carries only search params and protocols, which are always strings.
+
+      // No WebSocket connection counterpart for "should serialize non-finite numbers without quotes in times check errors":
+      // without Socket.IO, a handshake carries only search params and protocols, which are always strings.
+
+      // No WebSocket counterpart for "should serialize top-level strings with quotes in times check errors":
+      // handshake search params and Socket.IO auth are objects, and protocols are arrays.
+
+      it('should serialize strings resembling binary values with quotes in times check errors', async () => {
+        await usingWebSocketInterceptor<Schema>(
+          { type, baseURL, connectionSaving: { enabled: true } },
+          async (interceptor) => {
+            const handler = await interceptor
+              .connection()
+              .with({ searchParams: { room: '1' } })
+              .respond({ action: 'reject' })
+              .times(1);
+
+            const room = encodeURIComponent("Blob { type: 'text/plain', size: 1 }");
+            const { socket } = await openWebSocketUntilSettled(`${baseURL}?room=${room}`);
+            socket.close();
+
+            await expectWebSocketTimesCheckError(() => handler.checkTimes(), {
+              handler: 'connection',
+              message: [
+                'Expected exactly 1 matching connection, but got 0.',
+                '',
+                'Connections evaluated by this handler:',
+                '',
+                `  ${color.green('- Expected')}`,
+                `  ${color.red('+ Received')}`,
+                '',
+                `1: ${socket.url}`,
+                '     Search params:',
+                `       ${color.green('- { "room": "1" }')}`,
+                `       ${color.red('+ { "room": "Blob { type: \'text/plain\', size: 1 }" }')}`,
+              ].join('\n'),
+              expectedNumberOfMatches: 1,
+            });
+          },
+        );
+      });
+
+      // No WebSocket connection counterpart for "should consider messages unmatched due to array buffer data messages in times check errors":
+      // a handshake carries no message data.
 
       // No WebSocket counterpart for "should consider requests unmatched due to search params matched requests in times check errors":
       // a handshake has no body.
@@ -559,11 +630,14 @@ export function declareTimesWebSocketConnectionHandlerTests(
       // No WebSocket counterpart for "should consider requests unmatched due to form data matched requests in times check errors":
       // a handshake has no body.
 
-      // No WebSocket counterpart for "should consider requests unmatched due to blob body requests in times check errors":
+      // No WebSocket connection counterpart for "should consider requests unmatched due to blob body requests in times check errors":
       // a handshake has no body.
 
-      // No WebSocket counterpart for "should consider requests unmatched due to plain-text matched requests in times check errors":
+      // No WebSocket connection counterpart for "should consider requests unmatched due to plain-text matched requests in times check errors":
       // a handshake has no body.
+
+      // No WebSocket connection counterpart for "should consider messages unmatched due to typed array data messages in times check errors":
+      // a handshake carries no message data.
 
       it('should consider connections unmatched due to protocols restrictions in times check errors', async () => {
         await usingWebSocketInterceptor<Schema>(
@@ -631,6 +705,9 @@ export function declareTimesWebSocketConnectionHandlerTests(
         );
       });
 
+      // No WebSocket connection counterpart for "should consider messages unmatched due to sender restrictions in times
+      // check errors": a connection attempt has no sender to restrict.
+
       // No WebSocket connection counterpart for "should consider messages unmatched due to static sender search params
       // restrictions in times check errors": a connection attempt has no sender, and its own search params are
       // restricted by `handler.with()`.
@@ -678,6 +755,9 @@ export function declareTimesWebSocketConnectionHandlerTests(
           },
         );
       });
+
+      // No WebSocket counterpart for "should consider requests unmatched due to search params and headers restrictions in times check errors":
+      // connection restrictions receive no headers, because browsers cannot set handshake headers.
     });
 
     describe('Response declarations', () => {

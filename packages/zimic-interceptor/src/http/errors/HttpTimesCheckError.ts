@@ -24,6 +24,7 @@ function createTimesCheckErrorHeader({
   unmatchedRequestGroups,
 }: HttpTimesCheckErrorOptions) {
   const requestPrefix = hasRestrictions ? 'matching ' : '';
+  const countForPluralForm = Number.isFinite(requestLimits.max) ? requestLimits.max : requestLimits.min;
 
   return [
     'Expected ',
@@ -31,15 +32,11 @@ function createTimesCheckErrorHeader({
     requestLimits.min === requestLimits.max ? 'exactly ' : 'at least ',
     requestLimits.min,
 
-    requestLimits.min === requestLimits.max &&
-      (requestLimits.min === 1 ? ` ${requestPrefix}request` : ` ${requestPrefix}requests`),
-
     requestLimits.min !== requestLimits.max &&
       Number.isFinite(requestLimits.max) &&
       ` and at most ${requestLimits.max}`,
 
-    requestLimits.min !== requestLimits.max &&
-      (requestLimits.max === 1 ? ` ${requestPrefix}request` : ` ${requestPrefix}requests`),
+    countForPluralForm === 1 ? ` ${requestPrefix}request` : ` ${requestPrefix}requests`,
 
     ', but got ',
     numberOfMatchedRequests,

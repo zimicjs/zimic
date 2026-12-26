@@ -13,25 +13,38 @@ export const logger = new Logger({
 
 const importUtil = createCachedDynamicImport(() => import('util'));
 
+// `JSON.stringify` omits `undefined` properties, writes non-finite numbers as `null`, and cannot represent binary values.
+// Wrapping the text of these values in this token preserves them, and marks which quotes to remove from the output.
+const UNQUOTED_LOG_TOKEN = '<zimic:unquoted>';
+const UNQUOTED_LOG_VALUE_REGEX = new RegExp(`"${UNQUOTED_LOG_TOKEN}(.*?)${UNQUOTED_LOG_TOKEN}"`, 'g');
+
 function stringifyJSONToLog(value: unknown): string {
   return JSON.stringify(
     value,
     (_key, value) => {
+      if (typeof value === 'string') {
+        return value;
+      }
+
       // eslint-disable-next-line @typescript-eslint/no-use-before-define
-      return stringifyValueToLog(value, {
+      const loggedValue: unknown = stringifyValueToLog(value, {
         fallback: (value) => value as string,
       });
+
+      return typeof loggedValue === 'string' ? `${UNQUOTED_LOG_TOKEN}${loggedValue}${UNQUOTED_LOG_TOKEN}` : loggedValue;
     },
     2,
   )
     .replace(/\n\s*/g, ' ')
-    .replace(/"(File { name: '.*?', type: '.*?', size: \d*? })"/g, '$1')
-    .replace(/"(Blob { type: '.*?', size: \d*? })"/g, '$1')
-    .replace(/"(\w+ { byteLength: \d*? })"/g, '$1');
+    .replace(UNQUOTED_LOG_VALUE_REGEX, '$1');
 }
 
 export function stringifyValueToLog(value: unknown, options: { fallback?: (value: unknown) => string } = {}): string {
   const { fallback = stringifyJSONToLog } = options;
+
+  if (typeof value === 'string') {
+    return JSON.stringify(value);
+  }
 
   if (value === null || value === undefined || typeof value !== 'object') {
     return String(value);

@@ -489,6 +489,37 @@ export function declareTimesWebSocketMessageHandlerTests(
         },
       );
     });
+
+    it('should match a range starting at one message with no upper bound', async () => {
+      await usingWebSocketInterceptor<Schema>(
+        { type, baseURL, messageSaving: { enabled: true } },
+        async (interceptor) => {
+          const handler = await interceptor.message().respond({ type: 'delete', id: '1' }).times(1, Infinity);
+
+          await expectWebSocketTimesCheckError(() => handler.checkTimes(), {
+            handler: 'message',
+            message: 'Expected at least 1 message, but got 0.',
+            expectedNumberOfMatches: { min: 1, max: Infinity },
+          });
+
+          await usingWebSocketClient<Schema>(baseURL, async (client) => {
+            let response = waitForWebSocketClientMessage(client);
+
+            client.send(JSON.stringify({ type: 'create', body: { text: 'one' } }));
+            expect(await response).toBe(JSON.stringify({ type: 'delete', id: '1' }));
+
+            await handler.checkTimes();
+
+            response = waitForWebSocketClientMessage(client);
+
+            client.send(JSON.stringify({ type: 'create', body: { text: 'two' } }));
+            expect(await response).toBe(JSON.stringify({ type: 'delete', id: '1' }));
+
+            await handler.checkTimes();
+          });
+        },
+      );
+    });
   });
 
   describe('Unmatched messages', () => {
@@ -640,10 +671,158 @@ export function declareTimesWebSocketMessageHandlerTests(
                     `  ${color.green('- Expected')}`,
                     `  ${color.red('+ Received')}`,
                     '',
-                    '1: { "type": "create", "body": { "text": "hello", "priority": "1" } }',
+                    '1: { "type": "create", "body": { "text": "hello", "priority": 1 } }',
                     '     Data:',
                     `       ${color.green('- { "type": "create", "body": { "text": "hello" } }')}`,
-                    `       ${color.red('+ { "type": "create", "body": { "text": "hello", "priority": "1" } }')}`,
+                    `       ${color.red('+ { "type": "create", "body": { "text": "hello", "priority": 1 } }')}`,
+                  ].join('\n'),
+                  expectedNumberOfMatches: 1,
+                }),
+              );
+            });
+          },
+        );
+      });
+
+      it('should serialize non-string JSON values without quotes in times check errors', async () => {
+        type NonStringDataSchema = WebSocketSchema<{
+          '/rooms/:roomId': {
+            message: {
+              type: 'create';
+              body: {
+                text: string;
+                active: boolean | string | null;
+                nullable?: string | null;
+                optional?: string;
+                priority?: number;
+              };
+            };
+          };
+        }>;
+
+        await usingWebSocketInterceptor<NonStringDataSchema>(
+          { type, baseURL, messageSaving: { enabled: true } },
+          async (interceptor) => {
+            const handler = await interceptor
+              .message()
+              .with(
+                { type: 'create', body: { text: 'hello', active: true, nullable: null, optional: undefined } },
+                { exact: true },
+              )
+              .respond({ type: 'create', body: { text: 'ok', active: false, nullable: null } })
+              .times(1);
+
+            await usingWebSocketClient<NonStringDataSchema>(baseURL, async (client) => {
+              client.send(
+                JSON.stringify({
+                  type: 'create',
+                  body: { text: 'hello', active: 'true', nullable: null, optional: 'value', priority: 1 },
+                }),
+              );
+
+              await waitFor(() =>
+                expectWebSocketTimesCheckError(() => handler.checkTimes(), {
+                  handler: 'message',
+                  message: [
+                    'Expected exactly 1 matching message, but got 0.',
+                    '',
+                    'Messages evaluated by this handler:',
+                    '',
+                    `  ${color.green('- Expected')}`,
+                    `  ${color.red('+ Received')}`,
+                    '',
+                    '1: { "type": "create", "body": { "text": "hello", "active": "true", "nullable": null, ' +
+                      '"optional": "value", "priority": 1 } }',
+                    '     Data:',
+                    `       ${color.green(
+                      '- { "type": "create", "body": { "text": "hello", "active": true, "nullable": null, ' +
+                        '"optional": undefined } }',
+                    )}`,
+                    `       ${color.red(
+                      '+ { "type": "create", "body": { "text": "hello", "active": "true", "nullable": null, ' +
+                        '"optional": "value", "priority": 1 } }',
+                    )}`,
+                  ].join('\n'),
+                  expectedNumberOfMatches: 1,
+                }),
+              );
+            });
+          },
+        );
+      });
+
+      it('should serialize non-finite numbers without quotes in times check errors', async () => {
+        type NumberSchema = WebSocketSchema<{
+          '/': { message: { value: number[] } };
+        }>;
+
+        await usingWebSocketInterceptor<NumberSchema>(
+          { type, baseURL, messageSaving: { enabled: true } },
+          async (interceptor) => {
+            const handler = await interceptor
+              .message()
+              .with({ value: [NaN, Infinity] })
+              .respond({ value: [] })
+              .times(1);
+
+            await usingWebSocketClient<NumberSchema>(baseURL, async (client) => {
+              client.send(JSON.stringify({ value: [NaN, Infinity] }));
+
+              await waitFor(() =>
+                expectWebSocketTimesCheckError(() => handler.checkTimes(), {
+                  handler: 'message',
+                  message: [
+                    'Expected exactly 1 matching message, but got 0.',
+                    '',
+                    'Messages evaluated by this handler:',
+                    '',
+                    `  ${color.green('- Expected')}`,
+                    `  ${color.red('+ Received')}`,
+                    '',
+                    '1: { "value": [ null, null ] }',
+                    '     Data:',
+                    `       ${color.green('- { "value": [ NaN, Infinity ] }')}`,
+                    `       ${color.red('+ { "value": [ null, null ] }')}`,
+                  ].join('\n'),
+                  expectedNumberOfMatches: 1,
+                }),
+              );
+            });
+          },
+        );
+      });
+
+      // No WebSocket message counterpart for "should serialize top-level strings with quotes in times check errors": a
+      // text frame such as `1` is not parsed as JSON, so it is received as a string and cannot be confused with a number.
+
+      it('should serialize strings resembling binary values with quotes in times check errors', async () => {
+        type TextSchema = WebSocketSchema<{
+          '/': { message: { name: string } };
+        }>;
+
+        await usingWebSocketInterceptor<TextSchema>(
+          { type, baseURL, messageSaving: { enabled: true } },
+          async (interceptor) => {
+            const handler = await interceptor.message().with({ name: '1' }).respond({ name: 'response' }).times(1);
+
+            await usingWebSocketClient<TextSchema>(baseURL, async (client) => {
+              client.send(JSON.stringify({ name: "Blob { type: 'text/plain', size: 1 }" }));
+
+              await waitFor(() =>
+                expectWebSocketTimesCheckError(() => handler.checkTimes(), {
+                  handler: 'message',
+                  message: [
+                    'Expected exactly 1 matching message, but got 0.',
+                    '',
+                    'Messages evaluated by this handler:',
+                    '',
+                    `  ${color.green('- Expected')}`,
+                    `  ${color.red('+ Received')}`,
+                    '',
+                    '1: { "name": "Blob { type: \'text/plain\', size: 1 }" }',
+                    '     Data:',
+                    `       ${color.green('- { "name": "1" }')}`,
+                    `       ${color.red('+ { "name": "Blob { type: \'text/plain\', size: 1 }" }')}`,
                   ].join('\n'),
                   expectedNumberOfMatches: 1,
                 }),
@@ -784,10 +963,10 @@ export function declareTimesWebSocketMessageHandlerTests(
                   `  ${color.green('- Expected')}`,
                   `  ${color.red('+ Received')}`,
                   '',
-                  '1: text',
+                  '1: "text"',
                   '     Data:',
-                  `       ${color.green('- example')}`,
-                  `       ${color.red('+ text')}`,
+                  `       ${color.green('- "example"')}`,
+                  `       ${color.red('+ "text"')}`,
                 ].join('\n'),
                 expectedNumberOfMatches: 1,
               }),

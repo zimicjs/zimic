@@ -122,6 +122,9 @@ export function declareTimesHttpRequestHandlerTests(
       await promiseIfRemote(handler.checkTimes(), handler);
     });
 
+    // No HTTP counterpart for "should match an exact number of limited connections decided by a computed response
+    // ($action)": an HTTP request has no handshake to accept or reject.
+
     it('should match less than an exact number of limited requests', async () => {
       const handler = new Handler<Schema, 'POST', '/users'>(interceptorImplementation, 'POST', '/users')
         .respond({ status: 200, body: { success: true } })
@@ -379,6 +382,25 @@ export function declareTimesHttpRequestHandlerTests(
         message: 'Expected exactly 2 requests, but got 3.',
         expectedNumberOfRequests: { min: 2, max: 2 },
       });
+    });
+
+    it('should match a range starting at one request with no upper bound', async () => {
+      const handler = new Handler<Schema, 'POST', '/users'>(interceptorImplementation, 'POST', '/users')
+        .respond({ status: 200, body: { success: true } })
+        .times(1, Infinity);
+
+      await expectHttpTimesCheckError(() => promiseIfRemote(handler.checkTimes(), handler), {
+        message: 'Expected at least 1 request, but got 0.',
+        expectedNumberOfRequests: { min: 1, max: Infinity },
+      });
+
+      const request = new Request(joinURL(baseURL, '/users'), { method: 'POST' });
+      const parsedRequest = await HttpInterceptorWorker.parseRawRequest<'/users', MethodSchema>(request);
+
+      expect(await handler.matchesRequest(parsedRequest)).toEqual<HttpRequestHandlerRequestMatch>({ success: true });
+      await promiseIfRemote(handler.checkTimes(), handler);
+      expect(await handler.matchesRequest(parsedRequest)).toEqual<HttpRequestHandlerRequestMatch>({ success: true });
+      await promiseIfRemote(handler.checkTimes(), handler);
     });
   });
 
@@ -748,7 +770,141 @@ export function declareTimesHttpRequestHandlerTests(
             `1: POST ${joinURL(baseURL, '/users')}`,
             '     Body:',
             `       ${color.green('- { "name": "1" }')}`,
-            `       ${color.red('+ { "name": "1", "value": [ "1" ] }')}`,
+            `       ${color.red('+ { "name": "1", "value": [ 1 ] }')}`,
+          ].join('\n'),
+          expectedNumberOfRequests: 1,
+        });
+      });
+
+      it('should serialize non-string JSON values without quotes in times check errors', async () => {
+        const handler = new Handler<Schema, 'POST', '/users'>(interceptorImplementation, 'POST', '/users')
+          .with({ body: { name: '1', value: undefined }, exact: true })
+          .respond({ status: 200, body: { success: true } })
+          .times(1);
+
+        const request = new Request(joinURL(baseURL, '/users'), {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ name: '1', value: [1, true, null] }),
+        });
+        const parsedRequest = await HttpInterceptorWorker.parseRawRequest<'/users', MethodSchema>(request);
+
+        await handler.matchesRequest(parsedRequest);
+
+        const expectedMessage = [
+          'Expected exactly 1 matching request, but got 0.',
+          '',
+          'Requests evaluated by this handler:',
+          '',
+          `  ${color.green('- Expected')}`,
+          `  ${color.red('+ Received')}`,
+          '',
+          `1: POST ${joinURL(baseURL, '/users')}`,
+          '     Body:',
+          `       ${color.green('- { "name": "1", "value": undefined }')}`,
+          `       ${color.red('+ { "name": "1", "value": [ 1, true, null ] }')}`,
+        ].join('\n');
+
+        await expectHttpTimesCheckError(() => promiseIfRemote(handler.checkTimes(), handler), {
+          message: expectedMessage,
+          expectedNumberOfRequests: 1,
+        });
+      });
+
+      it('should serialize non-finite numbers without quotes in times check errors', async () => {
+        const handler = new Handler<Schema, 'POST', '/users'>(interceptorImplementation, 'POST', '/users')
+          .with({ body: { value: [NaN, Infinity] } })
+          .respond({ status: 200, body: { success: true } })
+          .times(1);
+
+        const request = new Request(joinURL(baseURL, '/users'), {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ value: [NaN, Infinity] }),
+        });
+        const parsedRequest = await HttpInterceptorWorker.parseRawRequest<'/users', MethodSchema>(request);
+
+        await handler.matchesRequest(parsedRequest);
+
+        await expectHttpTimesCheckError(() => promiseIfRemote(handler.checkTimes(), handler), {
+          message: [
+            'Expected exactly 1 matching request, but got 0.',
+            '',
+            'Requests evaluated by this handler:',
+            '',
+            `  ${color.green('- Expected')}`,
+            `  ${color.red('+ Received')}`,
+            '',
+            `1: POST ${joinURL(baseURL, '/users')}`,
+            '     Body:',
+            `       ${color.green('- { "value": [ NaN, Infinity ] }')}`,
+            `       ${color.red('+ { "value": [ null, null ] }')}`,
+          ].join('\n'),
+          expectedNumberOfRequests: 1,
+        });
+      });
+
+      it('should serialize top-level strings with quotes in times check errors', async () => {
+        const handler = new Handler<Schema, 'POST', '/users'>(interceptorImplementation, 'POST', '/users')
+          .with({ body: '1' })
+          .respond({ status: 200, body: { success: true } })
+          .times(1);
+
+        const request = new Request(joinURL(baseURL, '/users'), {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(1),
+        });
+        const parsedRequest = await HttpInterceptorWorker.parseRawRequest<'/users', MethodSchema>(request);
+
+        await handler.matchesRequest(parsedRequest);
+
+        await expectHttpTimesCheckError(() => promiseIfRemote(handler.checkTimes(), handler), {
+          message: [
+            'Expected exactly 1 matching request, but got 0.',
+            '',
+            'Requests evaluated by this handler:',
+            '',
+            `  ${color.green('- Expected')}`,
+            `  ${color.red('+ Received')}`,
+            '',
+            `1: POST ${joinURL(baseURL, '/users')}`,
+            '     Body:',
+            `       ${color.green('- "1"')}`,
+            `       ${color.red('+ 1')}`,
+          ].join('\n'),
+          expectedNumberOfRequests: 1,
+        });
+      });
+
+      it('should serialize strings resembling binary values with quotes in times check errors', async () => {
+        const handler = new Handler<Schema, 'POST', '/users'>(interceptorImplementation, 'POST', '/users')
+          .with({ body: { name: '1' } })
+          .respond({ status: 200, body: { success: true } })
+          .times(1);
+
+        const request = new Request(joinURL(baseURL, '/users'), {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ name: "Blob { type: 'text/plain', size: 1 }" }),
+        });
+        const parsedRequest = await HttpInterceptorWorker.parseRawRequest<'/users', MethodSchema>(request);
+
+        await handler.matchesRequest(parsedRequest);
+
+        await expectHttpTimesCheckError(() => promiseIfRemote(handler.checkTimes(), handler), {
+          message: [
+            'Expected exactly 1 matching request, but got 0.',
+            '',
+            'Requests evaluated by this handler:',
+            '',
+            `  ${color.green('- Expected')}`,
+            `  ${color.red('+ Received')}`,
+            '',
+            `1: POST ${joinURL(baseURL, '/users')}`,
+            '     Body:',
+            `       ${color.green('- { "name": "1" }')}`,
+            `       ${color.red('+ { "name": "Blob { type: \'text/plain\', size: 1 }" }')}`,
           ].join('\n'),
           expectedNumberOfRequests: 1,
         });
@@ -1075,7 +1231,7 @@ export function declareTimesHttpRequestHandlerTests(
             '',
             `1: POST ${joinURL(baseURL, '/users')}`,
             '     Body:',
-            `       ${color.green('- example')}`,
+            `       ${color.green('- "example"')}`,
             `       ${color.red('+ null')}`,
           ].join('\n'),
           expectedNumberOfRequests: 1,
@@ -1110,13 +1266,13 @@ export function declareTimesHttpRequestHandlerTests(
             '',
             `1: POST ${joinURL(baseURL, '/users')}`,
             '     Body:',
-            `       ${color.green('- example')}`,
+            `       ${color.green('- "example"')}`,
             `       ${color.red('+ null')}`,
             '',
             `2: POST ${joinURL(baseURL, '/users')}`,
             '     Body:',
-            `       ${color.green('- example')}`,
-            `       ${color.red('+ text')}`,
+            `       ${color.green('- "example"')}`,
+            `       ${color.red('+ "text"')}`,
           ].join('\n'),
           expectedNumberOfRequests: 1,
         });
@@ -1137,6 +1293,12 @@ export function declareTimesHttpRequestHandlerTests(
 
       // No HTTP counterpart for "should consider messages unmatched due to the first unmet of multiple sender
       // restrictions in times check errors": an HTTP request has no long-lived connected client to restrict it to.
+
+      // No HTTP counterpart for "should consider connections unmatched due to protocols restrictions in times check
+      // errors": HTTP requests negotiate no subprotocols.
+
+      // No HTTP counterpart for "should consider connections unmatched due to search params and protocols restrictions in
+      // times check errors": HTTP requests negotiate no subprotocols.
 
       it('should consider requests unmatched due to search params and headers restrictions in times check errors', async () => {
         const handler = new Handler<Schema, 'POST', '/users'>(interceptorImplementation, 'POST', '/users')
@@ -1353,7 +1515,4 @@ export function declareTimesHttpRequestHandlerTests(
     });
     await promiseIfRemote(handler.checkTimes(), handler);
   });
-
-  // No HTTP counterpart for "should consider connections unmatched due to protocols restrictions in times check errors":
-  // HTTP requests negotiate no subprotocols.
 }
