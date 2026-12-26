@@ -574,14 +574,48 @@ export function declareTimesWebSocketConnectionHandlerTests(
       // No WebSocket counterpart for "should consider requests unmatched due to JSON body requests in times check errors":
       // a handshake has no body.
 
-      // No WebSocket counterpart for "should serialize non-string JSON values without quotes in times check errors":
+      // No WebSocket connection counterpart for "should serialize non-string JSON values without quotes in times check errors":
       // without Socket.IO, a handshake carries only search params and protocols, which are always strings.
 
-      // No WebSocket counterpart for "should serialize non-finite numbers without quotes in times check errors":
+      // No WebSocket connection counterpart for "should serialize non-finite numbers without quotes in times check errors":
       // without Socket.IO, a handshake carries only search params and protocols, which are always strings.
 
       // No WebSocket counterpart for "should serialize top-level strings with quotes in times check errors":
       // handshake search params are objects and protocols are arrays.
+
+      it('should serialize strings containing null characters with quotes in times check errors', async () => {
+        await usingWebSocketInterceptor<Schema>(
+          { type, baseURL, connectionSaving: { enabled: true } },
+          async (interceptor) => {
+            const handler = await interceptor
+              .connection()
+              .with({ searchParams: { room: '1' } })
+              .respond({ action: 'reject' })
+              .times(1);
+
+            const { socket } = await openWebSocketUntilSettled(`${baseURL}?room=%00start&other=end%00`);
+            socket.close();
+
+            await expectWebSocketTimesCheckError(() => handler.checkTimes(), {
+              handler: 'connection',
+              message: [
+                'Expected exactly 1 matching connection, but got 0.',
+                '',
+                'Connections evaluated by this handler:',
+                '',
+                `  ${color.green('- Expected')}`,
+                `  ${color.red('+ Received')}`,
+                '',
+                `1: ${socket.url}`,
+                '     Search params:',
+                `       ${color.green('- { "room": "1" }')}`,
+                `       ${color.red('+ { "room": "\\u0000start", "other": "end\\u0000" }')}`,
+              ].join('\n'),
+              expectedNumberOfMatches: 1,
+            });
+          },
+        );
+      });
 
       // No WebSocket counterpart for "should consider requests unmatched due to search params matched requests in times check errors":
       // a handshake has no body.

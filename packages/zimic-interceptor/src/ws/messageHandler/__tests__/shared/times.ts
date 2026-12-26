@@ -795,6 +795,43 @@ export function declareTimesWebSocketMessageHandlerTests(
       // No WebSocket message counterpart for "should serialize top-level strings with quotes in times check errors": a
       // text frame such as `1` is not parsed as JSON, so it is received as a string and cannot be confused with a number.
 
+      it('should serialize strings containing null characters with quotes in times check errors', async () => {
+        type TextSchema = WebSocketSchema<{
+          '/': { message: { name: string; other?: string } };
+        }>;
+
+        await usingWebSocketInterceptor<TextSchema>(
+          { type, baseURL, messageSaving: { enabled: true } },
+          async (interceptor) => {
+            const handler = await interceptor.message().with({ name: '1' }).respond({ name: 'response' }).times(1);
+
+            await usingWebSocketClient<TextSchema>(baseURL, async (client) => {
+              client.send(JSON.stringify({ name: '\u0000start', other: 'end\u0000' }));
+
+              await waitFor(() =>
+                expectWebSocketTimesCheckError(() => handler.checkTimes(), {
+                  handler: 'message',
+                  message: [
+                    'Expected exactly 1 matching message, but got 0.',
+                    '',
+                    'Messages evaluated by this handler:',
+                    '',
+                    `  ${color.green('- Expected')}`,
+                    `  ${color.red('+ Received')}`,
+                    '',
+                    '1: { "name": "\\u0000start", "other": "end\\u0000" }',
+                    '     Data:',
+                    `       ${color.green('- { "name": "1" }')}`,
+                    `       ${color.red('+ { "name": "\\u0000start", "other": "end\\u0000" }')}`,
+                  ].join('\n'),
+                  expectedNumberOfMatches: 1,
+                }),
+              );
+            });
+          },
+        );
+      });
+
       it('should consider messages unmatched due to array buffer data messages in times check errors', async () => {
         await usingWebSocketInterceptor<
           WebSocketSchema<{
