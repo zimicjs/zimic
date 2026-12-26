@@ -122,6 +122,9 @@ export function declareTimesHttpRequestHandlerTests(
       await promiseIfRemote(handler.checkTimes(), handler);
     });
 
+    // No HTTP counterpart for "should match an exact number of limited connections decided by a computed response
+    // ($action)": an HTTP request has no handshake to accept or reject.
+
     it('should match less than an exact number of limited requests', async () => {
       const handler = new Handler<Schema, 'POST', '/users'>(interceptorImplementation, 'POST', '/users')
         .respond({ status: 200, body: { success: true } })
@@ -1291,6 +1294,12 @@ export function declareTimesHttpRequestHandlerTests(
       // No HTTP counterpart for "should consider messages unmatched due to the first unmet of multiple sender
       // restrictions in times check errors": an HTTP request has no long-lived connected client to restrict it to.
 
+      // No HTTP counterpart for "should consider connections unmatched due to protocols restrictions in times check
+      // errors": HTTP requests negotiate no subprotocols.
+
+      // No HTTP counterpart for "should consider connections unmatched due to search params and protocols restrictions in
+      // times check errors": HTTP requests negotiate no subprotocols.
+
       it('should consider requests unmatched due to search params and headers restrictions in times check errors', async () => {
         const handler = new Handler<Schema, 'POST', '/users'>(interceptorImplementation, 'POST', '/users')
           .with({ searchParams: { value: '1' }, headers: { accept: 'application/json' } })
@@ -1506,7 +1515,4 @@ export function declareTimesHttpRequestHandlerTests(
     });
     await promiseIfRemote(handler.checkTimes(), handler);
   });
-
-  // No HTTP counterpart for "should consider connections unmatched due to protocols restrictions in times check errors":
-  // HTTP requests negotiate no subprotocols.
 }

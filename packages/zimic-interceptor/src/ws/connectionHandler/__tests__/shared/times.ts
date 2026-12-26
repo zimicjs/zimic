@@ -755,6 +755,9 @@ export function declareTimesWebSocketConnectionHandlerTests(
           },
         );
       });
+
+      // No WebSocket counterpart for "should consider requests unmatched due to search params and headers restrictions in times check errors":
+      // connection restrictions receive no headers, because browsers cannot set handshake headers.
     });
 
     describe('Response declarations', () => {
