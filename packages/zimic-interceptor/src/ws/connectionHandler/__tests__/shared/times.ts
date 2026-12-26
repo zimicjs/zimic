@@ -571,6 +571,9 @@ export function declareTimesWebSocketConnectionHandlerTests(
       // No WebSocket counterpart for "should serialize non-finite numbers without quotes in times check errors":
       // handshake search params and protocols are always strings.
 
+      // No WebSocket counterpart for "should serialize top-level strings with quotes in times check errors":
+      // handshake search params are objects and protocols are arrays.
+
       // No WebSocket counterpart for "should consider requests unmatched due to search params matched requests in times check errors":
       // a handshake has no body.
 

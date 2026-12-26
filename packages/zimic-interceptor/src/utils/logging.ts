@@ -47,6 +47,10 @@ function stringifyJSONToLog(value: unknown): string {
 export function stringifyValueToLog(value: unknown, options: { fallback?: (value: unknown) => string } = {}): string {
   const { fallback = stringifyJSONToLog } = options;
 
+  if (typeof value === 'string') {
+    return JSON.stringify(value);
+  }
+
   if (value === null || value === undefined || typeof value !== 'object') {
     return String(value);
   }

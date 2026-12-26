@@ -841,6 +841,39 @@ export function declareTimesHttpRequestHandlerTests(
         });
       });
 
+      it('should serialize top-level strings with quotes in times check errors', async () => {
+        const handler = new Handler<Schema, 'POST', '/users'>(interceptorImplementation, 'POST', '/users')
+          .with({ body: '1' })
+          .respond({ status: 200, body: { success: true } })
+          .times(1);
+
+        const request = new Request(joinURL(baseURL, '/users'), {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(1),
+        });
+        const parsedRequest = await HttpInterceptorWorker.parseRawRequest<'/users', MethodSchema>(request);
+
+        await handler.matchesRequest(parsedRequest);
+
+        await expectHttpTimesCheckError(() => promiseIfRemote(handler.checkTimes(), handler), {
+          message: [
+            'Expected exactly 1 matching request, but got 0.',
+            '',
+            'Requests evaluated by this handler:',
+            '',
+            `  ${color.green('- Expected')}`,
+            `  ${color.red('+ Received')}`,
+            '',
+            `1: POST ${joinURL(baseURL, '/users')}`,
+            '     Body:',
+            `       ${color.green('- "1"')}`,
+            `       ${color.red('+ 1')}`,
+          ].join('\n'),
+          expectedNumberOfRequests: 1,
+        });
+      });
+
       // No HTTP counterpart for "should consider messages unmatched due to array buffer data messages in times check
       // errors": binary HTTP bodies arrive as `Blob`, while WebSocket binary frames arrive as `ArrayBuffer`.
 
@@ -1162,7 +1195,7 @@ export function declareTimesHttpRequestHandlerTests(
             '',
             `1: POST ${joinURL(baseURL, '/users')}`,
             '     Body:',
-            `       ${color.green('- example')}`,
+            `       ${color.green('- "example"')}`,
             `       ${color.red('+ null')}`,
           ].join('\n'),
           expectedNumberOfRequests: 1,
@@ -1197,13 +1230,13 @@ export function declareTimesHttpRequestHandlerTests(
             '',
             `1: POST ${joinURL(baseURL, '/users')}`,
             '     Body:',
-            `       ${color.green('- example')}`,
+            `       ${color.green('- "example"')}`,
             `       ${color.red('+ null')}`,
             '',
             `2: POST ${joinURL(baseURL, '/users')}`,
             '     Body:',
-            `       ${color.green('- example')}`,
-            `       ${color.red('+ text')}`,
+            `       ${color.green('- "example"')}`,
+            `       ${color.red('+ "text"')}`,
           ].join('\n'),
           expectedNumberOfRequests: 1,
         });
