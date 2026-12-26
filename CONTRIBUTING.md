@@ -112,7 +112,7 @@ Before making any changes to the project's code, we strongly recommend [opening 
 
 Before you start working on an issue, including one you opened:
 
-1. Check that nobody else is already working on it. Look at the assignees, the comments, and the open pull requests that mention or address the issue, including drafts. If someone else is, comment on the issue or their pull request to offer help instead of opening another pull request. If they seem inactive, ask on the issue whether they are still working on it.
+1. Check that nobody else is already working on it. Look at the assignees, the comments, and the open pull requests that mention or address the issue, including drafts. If someone else is, comment on the issue or their pull request to offer help instead of opening another pull request. If they seem inactive, ask on the issue whether they are still working on it. If they do not reply within a week, ask a maintainer whether you can take over.
 2. Comment on the issue to say that you plan to work on it, and ask a maintainer to assign you, so that others know the issue is taken.
 3. If the issue is labeled `needs triage` or `planning`, or has no labels, ask whether the plan has been decided and wait for a maintainer to confirm it before you start. The plan may still change, or the issue may be closed as not planned. For other issues, you can start right after commenting.
 
