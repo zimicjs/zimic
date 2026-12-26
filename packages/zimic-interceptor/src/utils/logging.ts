@@ -15,8 +15,8 @@ const importUtil = createCachedDynamicImport(() => import('util'));
 
 // `JSON.stringify` omits `undefined` properties and writes non-finite numbers as `null`. Wrapping the text of non-string
 // primitives in this token preserves them, and marks which quotes to remove from the output.
-const UNQUOTED_LOG_TOKEN = '\u0000';
-const UNQUOTED_LOG_VALUE_REGEX = /"\\u0000(.*?)\\u0000"/g;
+const UNQUOTED_LOG_TOKEN = '\u0000zimic:unquoted\u0000';
+const UNQUOTED_LOG_VALUE_REGEX = /"\\u0000zimic:unquoted\\u0000(.*?)\\u0000zimic:unquoted\\u0000"/g;
 
 function stringifyJSONToLog(value: unknown): string {
   return JSON.stringify(
