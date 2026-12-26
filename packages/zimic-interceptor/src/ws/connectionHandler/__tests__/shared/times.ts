@@ -414,6 +414,12 @@ export function declareTimesWebSocketConnectionHandlerTests(
             message: 'Expected at least 1 connection, but got 0.',
             expectedNumberOfMatches: { min: 1, max: Infinity },
           });
+
+          await expectWebSocketConnectionToBeRefused(baseURL);
+          await handler.checkTimes();
+
+          await expectWebSocketConnectionToBeRefused(baseURL);
+          await handler.checkTimes();
         },
       );
     });

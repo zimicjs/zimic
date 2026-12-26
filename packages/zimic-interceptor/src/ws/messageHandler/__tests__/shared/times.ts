@@ -501,6 +501,22 @@ export function declareTimesWebSocketMessageHandlerTests(
             message: 'Expected at least 1 message, but got 0.',
             expectedNumberOfMatches: { min: 1, max: Infinity },
           });
+
+          await usingWebSocketClient<Schema>(baseURL, async (client) => {
+            let response = waitForWebSocketClientMessage(client);
+
+            client.send(JSON.stringify({ type: 'create', body: { text: 'one' } }));
+            expect(await response).toBe(JSON.stringify({ type: 'delete', id: '1' }));
+
+            await handler.checkTimes();
+
+            response = waitForWebSocketClientMessage(client);
+
+            client.send(JSON.stringify({ type: 'create', body: { text: 'two' } }));
+            expect(await response).toBe(JSON.stringify({ type: 'delete', id: '1' }));
+
+            await handler.checkTimes();
+          });
         },
       );
     });
