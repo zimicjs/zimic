@@ -97,6 +97,10 @@ After editing a shared package, rebuild it before exercising services that depen
 - Before implementing an issue, check it against [Working on an issue](./CONTRIBUTING.md#working-on-an-issue). If it needs triage or someone is already working on it, tell the user and ask before continuing. Do not comment on GitHub without the user's approval.
 - File bug issues with the sections of `.github/ISSUE_TEMPLATE/bug-report.yaml` in order, with System information from its `envinfo` command and a reproduction that was run against a published version.
 
+## Pull requests
+
+- Before opening or editing a pull request, read [Pull requests](./CONTRIBUTING.md#pull-requests) and follow the [template](./.github/pull_request_template.md) strictly. Release pull requests follow skill `release` instead.
+
 ## Where to look first
 
 - General project structure and setup: root `README.md`, `CONTRIBUTING.md`, and workspace configuration.

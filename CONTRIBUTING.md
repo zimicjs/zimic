@@ -217,6 +217,8 @@ While working, commit and push your changes frequently. This avoids losing work 
 
 When you've finished your work and pushed your changes, [open a pull request](https://github.com/zimicjs/zimic/pulls) against the `canary` branch on [@zimicjs/zimic](https://github.com/zimicjs/zimic). Follow the [pull request template](./.github/pull_request_template.md) when writing its description.
 
+Keep the checklist in the "Checks" section exactly as it is in the template. Read each item and mark its checkbox once you have completed it or confirmed that it does not apply, without changing anything else. To add details, such as the commands you ran, use the "Changes" section or a paragraph after the checklist.
+
 In the pull request title, follow the same guidelines as the [commit messages](#committing). Differently from commits though, suffix the title with the issue number (e.g. `(#123)`) to make it easier to understand which issue the pull request is related to.
 
 An example of a valid pull request title:
