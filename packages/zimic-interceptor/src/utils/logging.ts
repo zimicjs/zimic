@@ -13,30 +13,32 @@ export const logger = new Logger({
 
 const importUtil = createCachedDynamicImport(() => import('util'));
 
-const undefinedLogToken = '\u0000zimic:undefined\u0000';
-const quotedUndefinedLogToken = JSON.stringify(undefinedLogToken);
+// `JSON.stringify` omits `undefined` properties and writes non-finite numbers as `null`. Wrapping the text of non-string
+// primitives in this token preserves them, and marks which quotes to remove from the output.
+const UNQUOTED_LOG_TOKEN = '\u0000';
+const UNQUOTED_LOG_VALUE_REGEX = /"\\u0000(.*?)\\u0000"/g;
 
 function stringifyJSONToLog(value: unknown): string {
   return JSON.stringify(
     value,
     (_key, value) => {
-      if (value === undefined) {
-        return undefinedLogToken;
-      }
-
-      if (value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+      if (value === null || typeof value === 'string') {
         return value;
       }
 
       // eslint-disable-next-line @typescript-eslint/no-use-before-define
-      return stringifyValueToLog(value, {
+      const stringifiedValue = stringifyValueToLog(value, {
         fallback: (value) => value as string,
       });
+
+      return typeof value === 'object'
+        ? stringifiedValue
+        : `${UNQUOTED_LOG_TOKEN}${stringifiedValue}${UNQUOTED_LOG_TOKEN}`;
     },
     2,
   )
     .replace(/\n\s*/g, ' ')
-    .replaceAll(quotedUndefinedLogToken, 'undefined')
+    .replace(UNQUOTED_LOG_VALUE_REGEX, '$1')
     .replace(/"(File { name: '.*?', type: '.*?', size: \d*? })"/g, '$1')
     .replace(/"(Blob { type: '.*?', size: \d*? })"/g, '$1')
     .replace(/"(\w+ { byteLength: \d*? })"/g, '$1');

@@ -735,6 +735,47 @@ export function declareTimesWebSocketMessageHandlerTests(
         );
       });
 
+      it('should serialize non-finite numbers without quotes in times check errors', async () => {
+        type NumberSchema = WebSocketSchema<{
+          '/': { message: { value: number[] } };
+        }>;
+
+        await usingWebSocketInterceptor<NumberSchema>(
+          { type, baseURL, messageSaving: { enabled: true } },
+          async (interceptor) => {
+            const handler = await interceptor
+              .message()
+              .with({ value: [NaN, Infinity] })
+              .respond({ value: [] })
+              .times(1);
+
+            await usingWebSocketClient<NumberSchema>(baseURL, async (client) => {
+              client.send(JSON.stringify({ value: [NaN, Infinity] }));
+
+              await waitFor(() =>
+                expectWebSocketTimesCheckError(() => handler.checkTimes(), {
+                  handler: 'message',
+                  message: [
+                    'Expected exactly 1 matching message, but got 0.',
+                    '',
+                    'Messages evaluated by this handler:',
+                    '',
+                    `  ${color.green('- Expected')}`,
+                    `  ${color.red('+ Received')}`,
+                    '',
+                    '1: { "value": [ null, null ] }',
+                    '     Data:',
+                    `       ${color.green('- { "value": [ NaN, Infinity ] }')}`,
+                    `       ${color.red('+ { "value": [ null, null ] }')}`,
+                  ].join('\n'),
+                  expectedNumberOfMatches: 1,
+                }),
+              );
+            });
+          },
+        );
+      });
+
       it('should consider messages unmatched due to array buffer data messages in times check errors', async () => {
         await usingWebSocketInterceptor<
           WebSocketSchema<{
