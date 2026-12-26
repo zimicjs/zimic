@@ -69,6 +69,8 @@ overrides:
   minimatch@10: ^11.0.10
   minimatch@11: ^11.0.10
 
+  parse5@7: ^8.1.1
+
   postcss@8: ^8.5.18
 
   postcss-selector-parser@6: ^7.1.8
