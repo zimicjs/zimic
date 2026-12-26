@@ -571,7 +571,10 @@ export function declareTimesWebSocketConnectionHandlerTests(
         );
       });
 
-      // No WebSocket counterpart for "should consider requests unmatched due to JSON body requests in times check errors":
+      // No WebSocket connection counterpart for "should consider requests unmatched due to JSON body requests in times check errors":
+      // a handshake has no body.
+
+      // No WebSocket connection counterpart for "should consider requests unmatched due to exact JSON body requests in times check errors":
       // a handshake has no body.
 
       // No WebSocket connection counterpart for "should serialize non-string JSON values without quotes in times check errors":
@@ -581,7 +584,7 @@ export function declareTimesWebSocketConnectionHandlerTests(
       // without Socket.IO, a handshake carries only search params and protocols, which are always strings.
 
       // No WebSocket counterpart for "should serialize top-level strings with quotes in times check errors":
-      // handshake search params are objects and protocols are arrays.
+      // handshake search params and Socket.IO auth are objects, and protocols are arrays.
 
       it('should serialize strings containing null characters with quotes in times check errors', async () => {
         await usingWebSocketInterceptor<Schema>(
@@ -652,17 +655,23 @@ export function declareTimesWebSocketConnectionHandlerTests(
         );
       });
 
+      // No WebSocket connection counterpart for "should consider messages unmatched due to array buffer data messages in times check errors":
+      // a handshake carries no message data.
+
       // No WebSocket counterpart for "should consider requests unmatched due to search params matched requests in times check errors":
       // a handshake has no body.
 
       // No WebSocket counterpart for "should consider requests unmatched due to form data matched requests in times check errors":
       // a handshake has no body.
 
-      // No WebSocket counterpart for "should consider requests unmatched due to blob body requests in times check errors":
+      // No WebSocket connection counterpart for "should consider requests unmatched due to blob body requests in times check errors":
       // a handshake has no body.
 
-      // No WebSocket counterpart for "should consider requests unmatched due to plain-text matched requests in times check errors":
+      // No WebSocket connection counterpart for "should consider requests unmatched due to plain-text matched requests in times check errors":
       // a handshake has no body.
+
+      // No WebSocket connection counterpart for "should consider messages unmatched due to typed array data messages in times check errors":
+      // a handshake carries no message data.
 
       it('should consider connections unmatched due to protocols restrictions in times check errors', async () => {
         await usingWebSocketInterceptor<Schema>(
@@ -729,6 +738,9 @@ export function declareTimesWebSocketConnectionHandlerTests(
           },
         );
       });
+
+      // No WebSocket connection counterpart for "should consider messages unmatched due to sender restrictions in times
+      // check errors": a connection attempt has no sender to restrict.
 
       // No WebSocket connection counterpart for "should consider messages unmatched due to static sender search params
       // restrictions in times check errors": a connection attempt has no sender, and its own search params are
