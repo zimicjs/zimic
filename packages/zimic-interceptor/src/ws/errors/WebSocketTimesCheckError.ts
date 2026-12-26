@@ -46,13 +46,9 @@ function createTimesCheckErrorHeader({
     limits.min === limits.max ? 'exactly ' : 'at least ',
     limits.min,
 
-    limits.min === limits.max &&
-      (countForPluralForm === 1 ? ` ${subjectPrefix}${subject}` : ` ${subjectPrefix}${subject}s`),
-
     limits.min !== limits.max && Number.isFinite(limits.max) && ` and at most ${limits.max}`,
 
-    limits.min !== limits.max &&
-      (countForPluralForm === 1 ? ` ${subjectPrefix}${subject}` : ` ${subjectPrefix}${subject}s`),
+    countForPluralForm === 1 ? ` ${subjectPrefix}${subject}` : ` ${subjectPrefix}${subject}s`,
 
     ', but got ',
     numberOfMatches,
