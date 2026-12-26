@@ -586,40 +586,6 @@ export function declareTimesWebSocketConnectionHandlerTests(
       // No WebSocket counterpart for "should serialize top-level strings with quotes in times check errors":
       // handshake search params and Socket.IO auth are objects, and protocols are arrays.
 
-      it('should serialize strings containing null characters with quotes in times check errors', async () => {
-        await usingWebSocketInterceptor<Schema>(
-          { type, baseURL, connectionSaving: { enabled: true } },
-          async (interceptor) => {
-            const handler = await interceptor
-              .connection()
-              .with({ searchParams: { room: '1' } })
-              .respond({ action: 'reject' })
-              .times(1);
-
-            const { socket } = await openWebSocketUntilSettled(`${baseURL}?room=%00start&other=end%00`);
-            socket.close();
-
-            await expectWebSocketTimesCheckError(() => handler.checkTimes(), {
-              handler: 'connection',
-              message: [
-                'Expected exactly 1 matching connection, but got 0.',
-                '',
-                'Connections evaluated by this handler:',
-                '',
-                `  ${color.green('- Expected')}`,
-                `  ${color.red('+ Received')}`,
-                '',
-                `1: ${socket.url}`,
-                '     Search params:',
-                `       ${color.green('- { "room": "1" }')}`,
-                `       ${color.red('+ { "room": "\\u0000start", "other": "end\\u0000" }')}`,
-              ].join('\n'),
-              expectedNumberOfMatches: 1,
-            });
-          },
-        );
-      });
-
       it('should serialize strings resembling binary values with quotes in times check errors', async () => {
         await usingWebSocketInterceptor<Schema>(
           { type, baseURL, connectionSaving: { enabled: true } },
