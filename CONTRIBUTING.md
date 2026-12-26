@@ -13,6 +13,7 @@ Thanks for your interest in contributing to Zimic! This document will guide you 
   - [3. Install dependencies](#3-install-dependencies)
 - [Architecture](#architecture)
 - [Implementing changes](#implementing-changes)
+  - [Working on an issue](#working-on-an-issue)
   - [Branches](#branches)
     - [General branches](#general-branches)
     - [`@zimic/http` branches](#zimichttp-branches)
@@ -106,6 +107,14 @@ Zimic is a monorepo managed with [pnpm](https://pnpm.io) and [Turborepo](https:/
 ## Implementing changes
 
 Before making any changes to the project's code, we strongly recommend [opening an issue](https://github.com/zimicjs/zimic/issues/new/choose) first to discuss what you want to address. This way, we can ensure that your proposal is aligned with the project goals and the maintainers can provide guidance and suggestions.
+
+### Working on an issue
+
+Before you start working on an issue, including one you opened:
+
+1. Check that nobody is already working on it. Look at the assignees, the comments, and the open pull requests that mention or address the issue, including drafts. If someone is, comment on the issue or their pull request to offer help instead of opening another pull request.
+2. Comment on the issue to say that you plan to work on it. Ask whether the plan has been decided, and ask a maintainer to assign you, so that others know the issue is taken.
+3. If the issue is labeled `needs triage`, wait for a maintainer to confirm the plan before you start. We have not decided how to address it yet, so it may change or be closed as not planned. For other issues, you can start right after commenting.
 
 ### Branches
 
