@@ -52,6 +52,8 @@ overrides:
   glob@10: ^14.0.6
   glob@13: ^14.0.6
 
+  http-cache-semantics@4: ^4.3.0
+
   lodash@4: ^4.17.23
 
   qs@6: ^6.16.1
@@ -69,8 +71,8 @@ overrides:
 
   postcss@8: ^8.5.18
 
-  postcss-selector-parser@6: ^7.1.6
-  postcss-selector-parser@7: ^7.1.6
+  postcss-selector-parser@6: ^7.1.8
+  postcss-selector-parser@7: ^7.1.8
 
   proxy-addr@2: ^2.0.8
 
