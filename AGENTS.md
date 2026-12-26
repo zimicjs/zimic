@@ -94,7 +94,7 @@ After editing a shared package, rebuild it before exercising services that depen
 
 ## Issues
 
-- Before implementing an issue, check it against [Working on an issue](./CONTRIBUTING.md#working-on-an-issue). If it needs triage or someone else is already working on it, tell the user and ask before continuing. Otherwise, remind the user to comment on the issue if they have not, and continue without waiting. Do not comment on GitHub without the user's approval.
+- Before implementing an issue, check it against [Working on an issue](./CONTRIBUTING.md#working-on-an-issue). If its plan is not decided yet or someone else is already working on it, tell the user and ask before continuing. Otherwise, remind the user to comment on the issue if they have not, and continue without waiting. Do not comment on GitHub without the user's approval.
 - File bug issues with the sections of `.github/ISSUE_TEMPLATE/bug-report.yaml` in order, with System information from its `envinfo` command and a reproduction that was run against a published version.
 
 ## Pull requests
