@@ -34,6 +34,14 @@ overrides:
 
   cross-spawn@7: ^7.1.2
 
+  # domutils 4 removed helpers that css-select 4 and 5 use, so css-select must be overridden with it. Together they break
+  # selectors in cheerio 1.0.0-rc.12, which Docusaurus only uses to generate blog feeds. Remove these overrides once
+  # Docusaurus depends on patched versions, or before enabling a blog with feeds in apps/zimic-web.
+  css-select@4: ^7.0.0
+  css-select@5: ^7.0.0
+  domutils@2: ^4.1.0
+  domutils@3: ^4.1.0
+
   css-what@6: ^8.1.0
 
   dompurify@3: ^3.4.16
@@ -52,6 +60,8 @@ overrides:
   glob@10: ^14.0.6
   glob@13: ^14.0.6
 
+  http-cache-semantics@4: ^4.3.0
+
   lodash@4: ^4.17.23
 
   qs@6: ^6.16.1
@@ -67,10 +77,12 @@ overrides:
   minimatch@10: ^11.0.10
   minimatch@11: ^11.0.10
 
+  parse5@7: ^8.1.1
+
   postcss@8: ^8.5.18
 
-  postcss-selector-parser@6: ^7.1.6
-  postcss-selector-parser@7: ^7.1.6
+  postcss-selector-parser@6: ^7.1.8
+  postcss-selector-parser@7: ^7.1.8
 
   proxy-addr@2: ^2.0.8
 
