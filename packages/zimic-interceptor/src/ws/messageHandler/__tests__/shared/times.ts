@@ -668,7 +668,7 @@ export function declareTimesWebSocketMessageHandlerTests(
         );
       });
 
-      it('should serialize non-string JSON data values without quotes in times check errors', async () => {
+      it('should serialize non-string JSON values without quotes in times check errors', async () => {
         type NonStringDataSchema = WebSocketSchema<{
           '/rooms/:roomId': {
             message: {

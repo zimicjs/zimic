@@ -276,6 +276,41 @@ export function declareConnectionsSocketIOProtocolTests(options: SharedSocketIOP
       );
     });
 
+    it('should serialize non-string auth values without quotes in times check errors', async () => {
+      await usingWebSocketInterceptor<AnySchema>(
+        getSocketIOInterceptorOptions({}, { connectionSaving: { enabled: true } }),
+        async (interceptor) => {
+          const handler = await interceptor
+            .connection()
+            .with({ auth: { token: 1 } })
+            .respond({ action: 'reject' })
+            .times(1);
+
+          await usingSocket(baseURL, { transports, auth: { token: '1' } }, async (socket) => {
+            await waitForSocketConnection(socket);
+
+            await expectWebSocketTimesCheckError(() => handler.checkTimes(), {
+              handler: 'connection',
+              message: [
+                'Expected exactly 1 matching connection, but got 0.',
+                '',
+                'Connections evaluated by this handler:',
+                '',
+                `  ${color.green('- Expected')}`,
+                `  ${color.red('+ Received')}`,
+                '',
+                `1: ${interceptor.clients[0].url}`,
+                '     Auth:',
+                `       ${color.green('- { "token": 1 }')}`,
+                `       ${color.red('+ { "token": "1" }')}`,
+              ].join('\n'),
+              expectedNumberOfMatches: 1,
+            });
+          });
+        },
+      );
+    });
+
     it.each([{ exact: true }])(
       'should match only messages from a restricted sender if contains a static auth restriction and exact $exact',
       async ({ exact }) => {
