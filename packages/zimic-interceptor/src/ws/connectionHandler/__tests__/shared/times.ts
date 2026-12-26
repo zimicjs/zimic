@@ -575,10 +575,10 @@ export function declareTimesWebSocketConnectionHandlerTests(
       // a handshake has no body.
 
       // No WebSocket counterpart for "should serialize non-string JSON values without quotes in times check errors":
-      // handshake search params and protocols are always strings.
+      // without Socket.IO, a handshake carries only search params and protocols, which are always strings.
 
       // No WebSocket counterpart for "should serialize non-finite numbers without quotes in times check errors":
-      // handshake search params and protocols are always strings.
+      // without Socket.IO, a handshake carries only search params and protocols, which are always strings.
 
       // No WebSocket counterpart for "should serialize top-level strings with quotes in times check errors":
       // handshake search params are objects and protocols are arrays.

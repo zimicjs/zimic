@@ -792,8 +792,8 @@ export function declareTimesWebSocketMessageHandlerTests(
         );
       });
 
-      // No WebSocket counterpart for "should serialize top-level strings with quotes in times check errors": a text frame
-      // such as `1` is not parsed as JSON, so it is received as a string and never as a number.
+      // No WebSocket message counterpart for "should serialize top-level strings with quotes in times check errors": a
+      // text frame such as `1` is not parsed as JSON, so it is received as a string and cannot be confused with a number.
 
       it('should consider messages unmatched due to array buffer data messages in times check errors', async () => {
         await usingWebSocketInterceptor<
