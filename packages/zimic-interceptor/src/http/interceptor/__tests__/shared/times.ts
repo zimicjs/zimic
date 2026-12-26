@@ -221,6 +221,37 @@ export function declareTimesHttpInterceptorTests(options: RuntimeSharedHttpInter
       });
     });
 
+    it('should intercept a range starting at multiple requests with no upper bound', async () => {
+      await usingHttpInterceptor<{
+        '/users': { GET: MethodSchema };
+      }>(interceptorOptions, async (interceptor) => {
+        await promiseIfRemote(interceptor.get('/users').respond({ status: 204 }).times(2, Infinity), interceptor);
+
+        await expectHttpTimesCheckError(() => promiseIfRemote(interceptor.checkTimes(), interceptor), {
+          message: 'Expected at least 2 requests, but got 0.',
+          expectedNumberOfRequests: { min: 2, max: Infinity },
+        });
+
+        let response = await fetch(joinURL(baseURL, '/users'), { method: 'GET' });
+        expect(response.status).toBe(204);
+
+        await expectHttpTimesCheckError(() => promiseIfRemote(interceptor.checkTimes(), interceptor), {
+          message: 'Expected at least 2 requests, but got 1.',
+          expectedNumberOfRequests: { min: 2, max: Infinity },
+        });
+
+        response = await fetch(joinURL(baseURL, '/users'), { method: 'GET' });
+        expect(response.status).toBe(204);
+
+        await promiseIfRemote(interceptor.checkTimes(), interceptor);
+
+        response = await fetch(joinURL(baseURL, '/users'), { method: 'GET' });
+        expect(response.status).toBe(204);
+
+        await promiseIfRemote(interceptor.checkTimes(), interceptor);
+      });
+    });
+
     it('should intercept less than the minimum number of requests limited in a range', async () => {
       await usingHttpInterceptor<{
         '/users': { GET: MethodSchema };
