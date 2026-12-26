@@ -832,6 +832,43 @@ export function declareTimesWebSocketMessageHandlerTests(
         );
       });
 
+      it('should serialize strings resembling binary values with quotes in times check errors', async () => {
+        type TextSchema = WebSocketSchema<{
+          '/': { message: { name: string } };
+        }>;
+
+        await usingWebSocketInterceptor<TextSchema>(
+          { type, baseURL, messageSaving: { enabled: true } },
+          async (interceptor) => {
+            const handler = await interceptor.message().with({ name: '1' }).respond({ name: 'response' }).times(1);
+
+            await usingWebSocketClient<TextSchema>(baseURL, async (client) => {
+              client.send(JSON.stringify({ name: "Blob { type: 'text/plain', size: 1 }" }));
+
+              await waitFor(() =>
+                expectWebSocketTimesCheckError(() => handler.checkTimes(), {
+                  handler: 'message',
+                  message: [
+                    'Expected exactly 1 matching message, but got 0.',
+                    '',
+                    'Messages evaluated by this handler:',
+                    '',
+                    `  ${color.green('- Expected')}`,
+                    `  ${color.red('+ Received')}`,
+                    '',
+                    '1: { "name": "Blob { type: \'text/plain\', size: 1 }" }',
+                    '     Data:',
+                    `       ${color.green('- { "name": "1" }')}`,
+                    `       ${color.red('+ { "name": "Blob { type: \'text/plain\', size: 1 }" }')}`,
+                  ].join('\n'),
+                  expectedNumberOfMatches: 1,
+                }),
+              );
+            });
+          },
+        );
+      });
+
       it('should consider messages unmatched due to array buffer data messages in times check errors', async () => {
         await usingWebSocketInterceptor<
           WebSocketSchema<{

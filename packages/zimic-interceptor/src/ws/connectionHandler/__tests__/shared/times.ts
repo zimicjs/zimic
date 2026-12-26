@@ -617,6 +617,41 @@ export function declareTimesWebSocketConnectionHandlerTests(
         );
       });
 
+      it('should serialize strings resembling binary values with quotes in times check errors', async () => {
+        await usingWebSocketInterceptor<Schema>(
+          { type, baseURL, connectionSaving: { enabled: true } },
+          async (interceptor) => {
+            const handler = await interceptor
+              .connection()
+              .with({ searchParams: { room: '1' } })
+              .respond({ action: 'reject' })
+              .times(1);
+
+            const room = encodeURIComponent("Blob { type: 'text/plain', size: 1 }");
+            const { socket } = await openWebSocketUntilSettled(`${baseURL}?room=${room}`);
+            socket.close();
+
+            await expectWebSocketTimesCheckError(() => handler.checkTimes(), {
+              handler: 'connection',
+              message: [
+                'Expected exactly 1 matching connection, but got 0.',
+                '',
+                'Connections evaluated by this handler:',
+                '',
+                `  ${color.green('- Expected')}`,
+                `  ${color.red('+ Received')}`,
+                '',
+                `1: ${socket.url}`,
+                '     Search params:',
+                `       ${color.green('- { "room": "1" }')}`,
+                `       ${color.red('+ { "room": "Blob { type: \'text/plain\', size: 1 }" }')}`,
+              ].join('\n'),
+              expectedNumberOfMatches: 1,
+            });
+          },
+        );
+      });
+
       // No WebSocket counterpart for "should consider requests unmatched due to search params matched requests in times check errors":
       // a handshake has no body.
 
