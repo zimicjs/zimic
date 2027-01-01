@@ -210,10 +210,17 @@ abstract class HttpInterceptorWorker {
     }
   }
 
-  // The requests are found by base URL, because one still being matched belongs to no interceptor yet.
+  // The requests are found by route, because one still being matched belongs to no handler yet.
   async waitForRequestsInProgress(interceptor: AnyHttpInterceptorImplementation) {
+    const interceptorHandlers = Object.values(this.httpHandlersByMethod)
+      .flat()
+      .filter((handler) => handler.interceptor === interceptor);
+
     const resultPromises = Array.from(this.requestsInProgress)
-      .filter(([request]) => isURLUnderBaseURL(request.url, interceptor.baseURLAsString))
+      .filter(([request]) => {
+        const requestURL = createPathMatchingURL(request.url);
+        return interceptorHandlers.some((handler) => this.matchesHandlerRoute(requestURL, handler));
+      })
       .map(([_request, resultPromise]) => resultPromise);
 
     await Promise.allSettled(resultPromises);

@@ -67,15 +67,17 @@ function pausePollingInterceptorStop(polling: SocketIOPollingInterceptor) {
   return { stopStartedPromise, releaseStop: () => stopReleasedPromise.resolve() };
 }
 
-// Only a slow machine makes reading a response body outlast a stop, so the next read waits until released.
-function pauseNextResponseBodyRead(method: 'text' | 'arrayBuffer') {
+// Only a slow machine makes reading a body outlast a stop, so the next read waits until released.
+function pauseNextBodyRead(
+  bodyPrototype: Record<'text' | 'arrayBuffer', () => Promise<unknown>>,
+  method: 'text' | 'arrayBuffer',
+) {
   const readStartedPromise = createPromiseWithResolvers<void>();
   const readReleasedPromise = createPromiseWithResolvers<void>();
 
-  const responsePrototype: Record<typeof method, () => Promise<unknown>> = Response.prototype;
-  const readBody = responsePrototype[method];
+  const readBody = bodyPrototype[method];
 
-  const readSpy = vi.spyOn(responsePrototype, method).mockImplementationOnce(async function (this: Response) {
+  const readSpy = vi.spyOn(bodyPrototype, method).mockImplementationOnce(async function (this: Body) {
     readStartedPromise.resolve();
     await readReleasedPromise;
     return readBody.call(this);
@@ -394,6 +396,23 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
         });
       });
 
+      it('should complete the pending poll when a client upgrades to WebSocket without probing', async () => {
+        await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async () => {
+          const session = await openPollingSession(baseURL);
+
+          await usingUpgradingWebSocket(baseURL, session.id, async (upgradingSocket) => {
+            const { overlappingPoll, pollPromise } = await startPendingPoll(session.url);
+            expect(overlappingPoll.status).toBe(400);
+
+            upgradingSocket.send(UPGRADE_PACKET);
+
+            const poll = await pollPromise;
+            expect(poll.status).toBe(200);
+            expect(await poll.text()).toBe(NOOP_PACKET);
+          });
+        });
+      });
+
       it('should complete new polls immediately while a client upgrades to WebSocket', async () => {
         await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async () => {
           const session = await openPollingSession(baseURL);
@@ -593,29 +612,43 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
       });
     });
 
-    // Saving requests makes the polling interceptor take longer to create a response.
-    it.each([
-      { state: 'disabled', isSavingEnabled: false },
-      { state: 'enabled', isSavingEnabled: true },
-    ])(
-      'should answer pending polls with a close packet when the interceptor stops with request saving $state',
-      async ({ isSavingEnabled }) => {
-        polling.requestSaving.enabled = isSavingEnabled;
+    it('should answer pending polls with a close packet when the interceptor stops', async () => {
+      await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
+        const session = await openPollingSession(baseURL);
 
-        await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
-          const session = await openPollingSession(baseURL);
+        const { overlappingPoll, pollPromise } = await startPendingPoll(session.url);
+        expect(overlappingPoll.status).toBe(400);
 
-          const { overlappingPoll, pollPromise } = await startPendingPoll(session.url);
-          expect(overlappingPoll.status).toBe(400);
+        await interceptor.stop();
 
-          await interceptor.stop();
+        const poll = await pollPromise;
+        expect(poll.status).toBe(200);
+        expect(await poll.text()).toBe(CLOSE_PACKET);
+      });
+    });
 
-          const poll = await pollPromise;
-          expect(poll.status).toBe(200);
-          expect(await poll.text()).toBe(CLOSE_PACKET);
-        });
-      },
-    );
+    it('should answer polls with a close packet when the interceptor stops and reading their requests is slow', async () => {
+      await usingWebSocketInterceptor<AnySchema>(getSocketIOInterceptorOptions(), async (interceptor) => {
+        const session = await openPollingSession(baseURL);
+
+        const { readStartedPromise, releaseRead } = pauseNextBodyRead(Request.prototype, 'text');
+        const pollPromise = fetch(session.url);
+        await readStartedPromise;
+
+        const stopPromise = interceptor.stop();
+
+        try {
+          await waitForNot(() => expect(polling.isRunning).toBe(false));
+        } finally {
+          releaseRead();
+          await stopPromise;
+        }
+
+        const poll = await pollPromise;
+        expect(poll.status).toBe(200);
+        expect(await poll.text()).toBe(CLOSE_PACKET);
+      });
+    });
 
     it('should answer pending polls with a close packet when the interceptor stops and saving their requests is slow', async () => {
       polling.requestSaving.enabled = true;
@@ -626,7 +659,7 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
         const { overlappingPoll, pollPromise } = await startPendingPoll(session.url);
         expect(overlappingPoll.status).toBe(400);
 
-        const { readStartedPromise, releaseRead } = pauseNextResponseBodyRead('text');
+        const { readStartedPromise, releaseRead } = pauseNextBodyRead(Response.prototype, 'text');
         const stopPromise = interceptor.stop();
 
         try {
@@ -652,7 +685,7 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
           const { overlappingPoll, pollPromise } = await startPendingPoll(session.url);
           expect(overlappingPoll.status).toBe(400);
 
-          const { readStartedPromise, releaseRead } = pauseNextResponseBodyRead('arrayBuffer');
+          const { readStartedPromise, releaseRead } = pauseNextBodyRead(Response.prototype, 'arrayBuffer');
           const stopPromise = interceptor.stop();
 
           try {
@@ -671,7 +704,7 @@ export function declarePollingSocketIOProtocolTests(options: PollingSocketIOProt
     }
 
     it('should stop without waiting for pending requests of other HTTP interceptors', async () => {
-      const otherBaseURL = `${getServerBaseURL().replace(/^ws/, 'http')}/other`;
+      const otherBaseURL = `${polling.baseURL}/other`;
 
       await usingHttpInterceptor<{ '/users': { GET: { response: { 204: {} } } } }>(
         { type, baseURL: otherBaseURL },

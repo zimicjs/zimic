@@ -785,6 +785,8 @@ class SocketIOEngine {
           connection.send(UPGRADE_PROBE_REPLY_PACKET);
           pollingTransport.startUpgrade();
         } else if (frame === UPGRADE_PACKET) {
+          // A client that skipped the probe may still have a pending poll, which nothing would complete after the switch.
+          pollingTransport.startUpgrade();
           session.transport = connection;
           session.upgradingConnection = undefined;
           pollingTransport.drainFrames().forEach((queuedFrame) => connection.send(queuedFrame));
