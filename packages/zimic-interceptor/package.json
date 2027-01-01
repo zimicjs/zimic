@@ -113,16 +113,16 @@
     "postinstall": "node --enable-source-maps -e \"try{require('./dist/scripts/postinstall')}catch(error){console.error(error)}\""
   },
   "dependencies": {
-    "@whatwg-node/server": "0.13.3",
+    "@whatwg-node/server": "0.13.5",
     "isomorphic-ws": "5.0.0",
     "msw": "2.15.0",
     "picocolors": "^1.1.1",
-    "ws": "8.23.1",
-    "yargs": "18.2.0",
+    "ws": "8.23.4",
+    "yargs": "18.2.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/ws": "^8.18.2",
     "@types/yargs": "^17.0.35",
     "@typescript/native": "npm:typescript@^7.0.2",
@@ -134,17 +134,17 @@
     "@zimic/tsconfig": "workspace:*",
     "@zimic/utils": "workspace:*",
     "@zimic/vitest-config": "workspace:*",
-    "concurrently": "^10.0.7",
+    "concurrently": "^10.1.0",
     "dotenv-cli": "^11.1.0",
     "engine.io-parser": "^5.2.3",
-    "eslint": "^10.16.0",
-    "playwright": "^1.65.1",
+    "eslint": "^10.17.0",
+    "playwright": "^1.66.1",
     "socket.io-client": "^4.8.4",
     "socket.io-msgpack-parser": "^3.0.2",
-    "socket.io-parser": "^4.2.7",
+    "socket.io-parser": "^4.2.8",
     "tsup": "^9.0.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "vite": "^8.4.0",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },
   "peerDependencies": {
