@@ -231,6 +231,10 @@ class HttpInterceptorImplementation<
     this.worker = undefined;
   }
 
+  async waitForRequestsInProgress() {
+    await this.worker?.waitForRequestsInProgress(this);
+  }
+
   private enqueueLifecycleOperation(operation: () => Promise<void>) {
     const operationPromise = this.lifecycleQueue.then(operation);
 

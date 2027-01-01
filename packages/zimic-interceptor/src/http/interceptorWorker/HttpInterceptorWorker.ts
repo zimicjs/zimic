@@ -89,6 +89,8 @@ abstract class HttpInterceptorWorker {
 
   protected runningInterceptors: AnyHttpInterceptorImplementation[] = [];
 
+  private requestsInProgress = new Map<Pick<HttpRequest, 'url'>, Promise<unknown>>();
+
   private httpHandlersByMethod: {
     [Method in HttpMethod]: HttpHandler[];
   } = {
@@ -196,6 +198,32 @@ abstract class HttpInterceptorWorker {
           ? []
           : this.httpHandlersByMethod[method].filter((handler) => handler.interceptor !== interceptor);
     }
+  }
+
+  protected async trackRequestInProgress<Result>(request: Pick<HttpRequest, 'url'>, resultPromise: Promise<Result>) {
+    this.requestsInProgress.set(request, resultPromise);
+
+    try {
+      return await resultPromise;
+    } finally {
+      this.requestsInProgress.delete(request);
+    }
+  }
+
+  // The requests are found by route, because one still being matched belongs to no handler yet.
+  async waitForRequestsInProgress(interceptor: AnyHttpInterceptorImplementation) {
+    const interceptorHandlers = Object.values(this.httpHandlersByMethod)
+      .flat()
+      .filter((handler) => handler.interceptor === interceptor);
+
+    const resultPromises = Array.from(this.requestsInProgress)
+      .filter(([request]) => {
+        const requestURL = createPathMatchingURL(request.url);
+        return interceptorHandlers.some((handler) => this.matchesHandlerRoute(requestURL, handler));
+      })
+      .map(([_request, resultPromise]) => resultPromise);
+
+    await Promise.allSettled(resultPromises);
   }
 
   // The handlers of all interceptors in the worker are tried together, from the last created to the first, so a newer

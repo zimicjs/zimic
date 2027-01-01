@@ -1,5 +1,7 @@
 import type { PossiblePromise } from '@zimic/utils/types';
 
+import type { AnyHttpInterceptorImplementation } from '@/http/interceptor/HttpInterceptorImplementation';
+
 /** The search params of polling requests read by a Socket.IO protocol. */
 interface SocketIOPollingSearchParams {
   EIO?: string;
@@ -77,4 +79,9 @@ export interface SocketIOPollingInterceptor {
   get: (path: '/') => SocketIOPollingHandler<'GET'>;
   /** @see {@link https://zimic.dev/docs/interceptor/guides/ws/socket-io#polling Socket.IO polling} */
   post: (path: '/') => SocketIOPollingHandler<'POST'>;
+}
+
+/** The internal members of polling interceptors used by a Socket.IO protocol. */
+export interface InternalSocketIOPollingInterceptor extends SocketIOPollingInterceptor {
+  readonly implementation: Pick<AnyHttpInterceptorImplementation, 'waitForRequestsInProgress'>;
 }

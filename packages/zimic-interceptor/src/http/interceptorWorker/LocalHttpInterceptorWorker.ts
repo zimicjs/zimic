@@ -63,7 +63,7 @@ class LocalHttpInterceptorWorker extends HttpInterceptorWorker {
         ({ request }) => !isWebSocketUpgradeRequest(request),
         async (context) => {
           const request = context.request satisfies Request as HttpRequest;
-          const response = await this.createResponseForRequest(request);
+          const response = await this.trackRequestInProgress(request, this.createResponseForRequest(request));
           return response;
         },
       );
