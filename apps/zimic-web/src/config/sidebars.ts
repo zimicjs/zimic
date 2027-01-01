@@ -9,9 +9,6 @@ const sidebars: SidebarsConfig = {
     {
       type: 'category',
       label: 'Getting started',
-      // False positive: `String.prototype.link` is deprecated, but this property is not it even though it shares the
-      // same name.
-      // eslint-disable-next-line @typescript-eslint/no-deprecated
       link: {
         type: 'generated-index',
         slug: 'getting-started',
@@ -54,9 +51,6 @@ const sidebars: SidebarsConfig = {
     {
       type: 'category',
       label: 'API',
-      // False positive: `String.prototype.link` is deprecated, but this property is not it even though it shares the
-      // same name.
-      // eslint-disable-next-line @typescript-eslint/no-deprecated
       link: { type: 'generated-index', slug: 'api' },
       items: [
         {
@@ -88,7 +82,6 @@ const sidebars: SidebarsConfig = {
     {
       type: 'category',
       label: 'CLI',
-      // eslint-disable-next-line @typescript-eslint/no-deprecated -- False positive: resolves to `String.prototype.link`.
       link: { type: 'generated-index', slug: 'cli' },
       items: [
         {
