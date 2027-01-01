@@ -78,3 +78,11 @@ export interface SocketIOPollingInterceptor {
   /** @see {@link https://zimic.dev/docs/interceptor/guides/ws/socket-io#polling Socket.IO polling} */
   post: (path: '/') => SocketIOPollingHandler<'POST'>;
 }
+
+/** The internal members of polling interceptors used by a Socket.IO protocol. */
+export interface InternalSocketIOPollingInterceptor extends SocketIOPollingInterceptor {
+  readonly implementation: {
+    /** Waits for the responses to the requests being handled. */
+    waitForRequestsInProgress: () => Promise<void>;
+  };
+}

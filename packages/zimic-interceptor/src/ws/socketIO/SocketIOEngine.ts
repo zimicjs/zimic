@@ -41,7 +41,12 @@ import SocketIOPollingTransport from './SocketIOPollingTransport';
 import type SocketIOProtocol from './SocketIOProtocol';
 import type { SocketIOMessage } from './types/messages';
 import type { SocketIOParser } from './types/options';
-import type { SocketIOPollingInterceptor, SocketIOPollingRequest, SocketIOPollingResponse } from './types/polling';
+import type {
+  InternalSocketIOPollingInterceptor,
+  SocketIOPollingInterceptor,
+  SocketIOPollingRequest,
+  SocketIOPollingResponse,
+} from './types/polling';
 
 const { PacketType } = defaultParser;
 
@@ -173,23 +178,16 @@ function waitForNativeTimeout(duration: number, options: { keepsProcessAlive?: b
   });
 }
 
-function waitForNextTask() {
-  return waitForNativeTimeout(0);
-}
-
 // Connected clients poll again right after each response, so one that does not poll during these waits is considered
 // gone. A blocked event loop also delays clients that share it, so the time is split for one block to end only one wait.
 const UNDELIVERED_PACKETS_EXPIRATION_WAITS = 10;
 const UNDELIVERED_PACKETS_EXPIRATION_WAIT_DURATION = 50;
 const UNDELIVERED_PACKETS_CHECK_INTERVAL = 10;
 
-// Closing a session completes its pending poll, but the polling interceptor drops responses still being created when it
-// stops, which would reject the poll instead of sending the close packet. If it saves requests, it also reads a clone of
-// each response, which takes several tasks in browsers. An equal read started later completes after it.
-async function waitForPollResponses() {
-  await waitForNextTask();
-  await new Response(CLOSE_PACKET).clone().text();
-  await waitForNextTask();
+// A polling interceptor drops the responses still being created when it stops, which would reject their polls. Polling
+// interceptors come from `createHttpInterceptor`, whose public type does not declare this wait.
+async function waitForPollResponses(polling: SocketIOPollingInterceptor) {
+  await (polling as InternalSocketIOPollingInterceptor).implementation.waitForRequestsInProgress();
 }
 
 // Each engine serves the interceptors of one worker and base URL, and owns its polling interceptor.
@@ -516,7 +514,7 @@ class SocketIOEngine {
 
       if (this.options.polling) {
         await this.waitForUndeliveredPackets();
-        await waitForPollResponses();
+        await waitForPollResponses(this.options.polling);
         await this.options.polling.stop();
       }
     } finally {

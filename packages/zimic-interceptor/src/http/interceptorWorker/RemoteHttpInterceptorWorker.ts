@@ -103,13 +103,13 @@ class RemoteHttpInterceptorWorker extends HttpInterceptorWorker {
   private handleRequest = async (
     message: WebSocketEventMessage<InterceptorServerWebSocketSchema, 'interceptors/http/requests/handle'>,
   ) => {
-    const { requestId } = message.data;
+    const { requestId, request } = message.data;
 
     const abortController = new AbortController();
     this.requestAbortControllers.set(requestId, abortController);
 
     try {
-      return await this.createRequestReply(message, abortController.signal);
+      return await this.trackRequestInProgress(request, this.createRequestReply(message, abortController.signal));
     } finally {
       this.requestAbortControllers.delete(requestId);
     }
