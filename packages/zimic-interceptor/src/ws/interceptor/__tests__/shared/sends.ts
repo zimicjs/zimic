@@ -178,8 +178,8 @@ export function declareSendsWebSocketInterceptorTests(options: SharedWebSocketIn
 
           interceptor.server.send(createBinaryMessage(0x00, 0xff));
 
-          expect(await readBytes((await firstMessagePromise) as Blob | ArrayBuffer)).toEqual([0x00, 0xff]);
-          expect(await readBytes((await secondMessagePromise) as Blob | ArrayBuffer)).toEqual([0x00, 0xff]);
+          expect(await readBytes(await firstMessagePromise)).toEqual([0x00, 0xff]);
+          expect(await readBytes(await secondMessagePromise)).toEqual([0x00, 0xff]);
         });
       });
     });

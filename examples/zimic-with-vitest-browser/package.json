@@ -16,12 +16,12 @@
     "@vitest/browser": "^5.1.2",
     "@vitest/browser-playwright": "^5.1.2",
     "@zimic/interceptor": "latest",
-    "concurrently": "^10.0.7",
+    "concurrently": "^10.1.0",
     "dotenv-cli": "^11.1.0",
-    "playwright": "^1.65.1",
+    "playwright": "^1.66.1",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "@typescript/native": "npm:typescript@^7.0.2",
-    "vite": "^8.4.0",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   }
 }
